@@ -43,3 +43,9 @@ Próxima tarea disponible:
 ```
 
 El siguiente agente debe poder continuar leyendo estos documentos y el código, sin pedir a Santino que copie conversaciones largas. Mantenerlos es parte de cada tarea.
+
+## Última entrega para continuar
+
+Codex, 18/10/2026: implementación funcional de Conductor en `2001197`, publicada en main y codex/integration. Leer CONDUCTOR.md y REGISTRO R-004 para escenarios comprobados, capturas y pendientes; ESTADO conserva IDs de despliegue READY/gru1. Las fixtures de interfaz y smoke se limpiaron. Ningún archivo queda reservado.
+
+Continuar API-01 a API-06 / QA-01. No recrear pantallas existentes ni marcar completos los criterios nativos/contables/privacidad aún pendientes. La vista local de QA usa puerto 8082 y API local 8787 contra movi_test; no es distribución iOS ni otra web publicada.
