@@ -1,5 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { db } from "../db.js";
+import { env } from '../env.js';
 import { sha256 } from "../lib/crypto.js";
 import { unauthorized } from "../lib/errors.js";
 
@@ -33,6 +34,9 @@ async function userFromHeader(header: string | undefined) {
     update sessions s set last_seen_at = now()
     from users u
     where s.token_hash = ${sha256(token)} and s.revoked_at is null and s.expires_at > now() and u.id = s.user_id
+      and (not u.is_review or ${env.mode === 'demo'})
+      and (${env.mode !== 'demo'} or u.phone = any(${env.demoPhones}::text[]))
+      and (${env.mode !== 'demo'} or u.phone = any(${env.demoPhones}::text[]))
     returning s.id as session_id, u.id, u.phone, u.first_name, u.last_name, u.email, u.rating, u.created_at
   `) as Row[];
   const r = rows[0];

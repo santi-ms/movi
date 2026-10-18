@@ -20,9 +20,17 @@ Un mensaje aceptado/en cola no demuestra entrega al teléfono. Referencia oficia
 ## Configuración que se prepararía al aprobar demo
 
 - MOVI_ENV=demo y DEMO_PHONES con lista explícita de números sintéticos/privados, en formato +549 y diez dígitos.
-- DATABASE_URL y SECRET_KEY propios del entorno; nunca las credenciales de producción. PREVIEW_DATABASE_HOST si se usa un preview.
+- DATABASE_URL y SECRET_KEY propios del entorno; nunca las credenciales de producción. DEMO_DATABASE_HOST debe coincidir con el host aislado; PREVIEW_DATABASE_HOST si se usa un preview. Demo rechaza MP_ACCESS_TOKEN.
 - OTP_DEV_MODE=true solo en demo/development/test. La interfaz debe distinguir el demo; el código solo aparece cuando el cliente también permite mostrarlo. Para builds de distribución, usar accesos privados de revisión con código fijo comunicado de forma privada; no depender de __DEV__.
 - SIMULATED_DRIVERS=true, sin Mercado Pago ni cargos reales; DRIVER_AUTO_APPROVE=false y acceso de revisión acotado.
 - URL del build hacia el demo y notas para testers con los dos modos. **Pendiente de integración de Claude**: esta entrega no modifica mobile/, codemagic.yaml, IOS.md ni UX.md.
 
 No guardar teléfonos privados/códigos en este documento ni en las notas públicas de la app. Las credenciales se mantienen fuera de Git y se comparten solo en el canal privado de revisión autorizado. Los detalles de la cuenta de conductor y el contrato de ingreso compartido se documentan junto con su implementación.
+
+## Cuenta privada de revisión de los dos modos
+
+Preparación reproducible desde api/: `node --import tsx scripts/prepare-review.ts`. Solo admite la base fija movi_test de la rama de integración, crea/reutiliza el archivo **ignorado** api/.env.review.local y nunca imprime sus valores. Contiene REVIEW_DRIVER_PHONE y REVIEW_DRIVER_CODE aleatorios, DEMO_PHONES, host aislado y una clave propia. No convierte una cuenta normal en revisión. Provisiona ficha de conductor de prueba aprobada; las demás cuentas siguen pendientes salvo configuración de desarrollo.
+
+La marca is_review persiste en users/driver_accounts: los middleware bloquean estas cuentas fuera de demo aun si se retiraron las variables. Los conductores de revisión tampoco aparecen como disponibles fuera de demo. Los tokens del ensayo se cierran; el número/código sirven para volver a ingresar mediante OTP normal del demo. La prueba usa datos sintéticos y no representa un conductor real verificado.
+
+Servidor local de esa configuración, sin tocar el de Claude: `node --import tsx --env-file=.env.review.local src/dev-server.ts` desde api/ (puerto 8789). Para Apple/TestFlight sigue pendiente aprobar un demo HTTPS aislado, trasladar las variables en privado y que Claude configure el build/notas de revisión hacia ese entorno. **La cuenta no está habilitada en la API pública actual**, deliberadamente. No se puede dar acceso de revisión de conductor en el entorno operativo con esta configuración.

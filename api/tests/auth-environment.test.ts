@@ -5,6 +5,7 @@ import { test } from "node:test";
 process.env.MOVI_ENV = "demo";
 process.env.DEMO_PHONES = "+5491100000000";
 process.env.DATABASE_URL = "postgres://test:test@unreachable.invalid/movi";
+process.env.DEMO_DATABASE_HOST = 'unreachable.invalid';
 process.env.SECRET_KEY = "test-key-with-at-least-thirty-two-characters";
 process.env.TWILIO_ACCOUNT_SID = "";
 process.env.TWILIO_AUTH_TOKEN = "";

@@ -121,6 +121,16 @@ Cambio en `mobile/app.config.ts`: `locationAlwaysPermission: false`, `motionUsag
 
 Verificado: la introspección ahora muestra solo `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription`, ambos en español, con `UIBackgroundModes` `location` y `fetch`; `npm run typecheck`, `expo-doctor` (20/20) y `npm test` en `api/` (22/22). Límite: la introspección usa una plantilla base propia de Expo (por eso muestra `NSAllowsArbitraryLoads`); el valor real de ATS y el resto del `Info.plist` salen de `prebuild` en Linux/macOS, que no se repitió en esta tarea (ver R-006/R-007). Falta confirmar con una build real y con la revisión de Apple.
 
+## R-011 — Verificación compartida entre modos y revisión privada
+
+18/10/2026, Codex. API-02/API-05/INT-01, continuación de APP-01. Se agregaron intercambios autenticados entre modos con verificación original de menos de diez minutos; no generan OTP ni aprueban al conductor y cada rol conserva sus tokens. Pasaron seis escenarios en movi_test: un OTP/dos modos, separación de rol, no elección de teléfono, fecha original, concurrencia, vencimiento y revocación. Typecheck y 22 unitarias pasan. Se corrigió durante la comprobación una importación/registro duplicados de sessionBridge antes de continuar.
+
+Migración 005 aplicada solo en movi_test: phone_verified_at en ambas sesiones y marcas persistentes is_review. La vista de disponibles exige aprobación y expone la marca para excluir revisión fuera de demo. El demo exige DEMO_DATABASE_HOST y bloquea MP_ACCESS_TOKEN; las variables privadas de revisión conductor solo se aceptan en modo demo. Cuenta preparada mediante prepare-review.ts: conductor de prueba aprobado y pasajero de revisión, credenciales aleatorias solo en api/.env.review.local ignorado. Se comprobaron entrada de ambos modos sin SMS y 401 de ambos tokens/intercambio al cambiar la política del proceso de ensayo a producción y retirar la variable privada (siempre contra movi_test); sesiones del ensayo revocadas. La cuenta permanece para revisión local; no se creó ni habilitó en producción.
+
+Durante preparación se corrigieron dos errores del guion antes del cierre: metadatos faltantes del guard del proceso hijo y uso de POST en un perfil que exige PUT. El último ensayo pasó. Se corrigió además el inventario de rutas para que solo cuente registros del router, excluyendo c.get de sesión que generaban rutas ficticias; ahora son 51 rutas, no una reducción de funcionalidad. R-010 de Claude se conservó y esta entrega usa R-011 para evitar colisión de IDs.
+
+Comprobación final: typecheck y 22 unitarias pasaron; siete escenarios OTP repetidos sobre 005 pasaron; seis escenarios de intercambio y el smoke completo de conductor pasaron en movi_test, con limpieza de sus fixtures. El ensayo de revisión mantiene solo la cuenta privada solicitada y revoca sus sesiones de prueba. Se comprobó que el archivo de credenciales está ignorado por Git. No se hicieron push, cambios productivos ni cambios en archivos reservados a Claude. No se certifican entrega SMS real, acceso desde TestFlight/Apple ni auditoría completa de API. Pasos para Claude y decisiones de Santino en COORDINACION y ACCESO-TESTERS.
+
 ## Plantilla de nueva entrega
 
 ```text

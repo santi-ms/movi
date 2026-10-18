@@ -4,14 +4,14 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 
 | Método | Ruta | Acceso | Fuente |
 | --- | --- | --- | --- |
+| POST | `/v1/driver/auth/from-passenger` | Sesión del modo de origen y verificación de teléfono de menos de diez minutos | `api/src/routes/sessionBridge.ts` |
+| POST | `/v1/auth/from-driver` | Sesión del modo de origen y verificación de teléfono de menos de diez minutos | `api/src/routes/sessionBridge.ts` |
 | POST | `/v1/auth/otp/start` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
 | POST | `/v1/auth/otp/verify` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
 | POST | `/v1/auth/logout` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
-| GET | `/v1/authsessionId` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
 | POST | `/v1/driver/auth/otp/start` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
 | POST | `/v1/driver/auth/otp/verify` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
 | POST | `/v1/driver/auth/logout` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
-| GET | `/v1/driver/authdriverSessionId` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
 | GET | `/v1/me` | Pasajero | `api/src/routes/me.ts` |
 | PATCH | `/v1/me` | Pasajero | `api/src/routes/me.ts` |
 | DELETE | `/v1/me` | Pasajero | `api/src/routes/me.ts` |
@@ -25,9 +25,7 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | GET | `/v1/cities/resolve` | Público; waitlist admite sesión | `api/src/routes/geo.ts` |
 | GET | `/v1/drivers/nearby` | Público; waitlist admite sesión | `api/src/routes/geo.ts` |
 | POST | `/v1/waitlist` | Público; waitlist admite sesión | `api/src/routes/geo.ts` |
-| GET | `/v1user` | Público; waitlist admite sesión | `api/src/routes/geo.ts` |
 | POST | `/v1/quotes` | Sesión opcional | `api/src/routes/quotes.ts` |
-| GET | `/v1/quotesuser` | Sesión opcional | `api/src/routes/quotes.ts` |
 | POST | `/v1/rides` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | GET | `/v1/rides/active` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | GET | `/v1/rides` | Pasajero y propiedad | `api/src/routes/rides.ts` |

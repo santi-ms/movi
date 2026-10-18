@@ -12,6 +12,7 @@ import { me } from "./routes/me.js";
 import { quotes } from "./routes/quotes.js";
 import { rides } from "./routes/rides.js";
 import { webhooks } from "./routes/webhooks.js";
+import { sessionBridge } from './routes/sessionBridge.js';
 
 assertEnv();
 
@@ -23,6 +24,7 @@ app.use(cors({ origin: "*", allowHeaders: ["Authorization", "Content-Type"], all
 app.get("/", (c) => c.json({ name: "MOVI API", ok: true }));
 app.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
 
+app.route('/v1', sessionBridge);
 app.route("/v1/auth", auth);
 app.route("/v1/me", me);
 app.route("/v1", geo);

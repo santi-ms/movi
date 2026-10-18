@@ -16,7 +16,7 @@ const protectedUrls = [".env", ".env.production"].flatMap((name) => {
 });
 const childEnv = { ...process.env, ...vars };
 assertIntegrationTarget(childEnv, protectedUrls, target);
-const scripts: Record<string, string> = { passenger: "scripts/smoke.ts", driver: "scripts/smoke-driver.ts", migrate: "db/migrate.ts", 'driver-ui': 'scripts/driver-ui-fixture.ts', otp: 'scripts/test-otp.ts' };
+const scripts: Record<string, string> = { passenger: "scripts/smoke.ts", driver: "scripts/smoke-driver.ts", migrate: "db/migrate.ts", 'driver-ui': 'scripts/driver-ui-fixture.ts', otp: 'scripts/test-otp.ts', sessions: 'scripts/test-session-bridge.ts' };
 const script = scripts[process.argv[2] ?? ""];
 if (!script) throw new Error("Elegí passenger, driver, migrate o driver-ui");
 console.log(`Entorno aislado: ${target.branchId}. Ejecutando ${script}.`);

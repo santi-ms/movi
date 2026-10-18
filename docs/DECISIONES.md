@@ -60,6 +60,12 @@ Adoptada por Claude Code por instrucción de Santino, 18/10/2026 ("unificar todo
 
 Verificación: REGISTRO R-007. Sustituye a: la parte de D-003 sobre apps separadas con diseño copiado, y a la de D-009 sobre un workflow por app.
 
+## D-011 — Una verificación reciente, dos sesiones y revisión aislada
+
+Adoptada técnicamente por Codex, 18/10/2026, a pedido de Santino tras APP-01. Conservar las sesiones separadas de D-010 y reutilizar su teléfono verificado durante diez minutos mediante intercambio autenticado. No se acepta teléfono/rol del cliente, no se renueva la verificación al intercambiar y no se eleva la aprobación del conductor. Alternativas: consumir otra vez el OTP (descartada: rompe un solo uso) o un token único para ambos roles (descartada: mezcla permisos y cambia más el cliente). Claude integra el contrato de API.md.
+
+La cuenta de revisión de conductor existe solo en demo aislado, con marca persistente en las cuentas y rechazo fuera de demo aun sin variables privadas. No se usa REVIEW_PHONE de pasajero para autoaprobar conductores en producción. Se recomienda demo aislado para la primera revisión y SMS real para validar teléfonos reales; **la elección y la activación de entornos/variables/build siguen pendientes de Santino**. Ningún push ni cambio productivo autorizado por esta decisión técnica. Evidencia: R-011.
+
 ## Plantilla de nueva decisión
 
 ```text
