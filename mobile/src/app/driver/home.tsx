@@ -207,7 +207,8 @@ export default function Home() {
   // ---------- Cámara ----------
   const topInset = insets.top + 64;
   const mapPadding = { top: topInset, right: 0, bottom: sheetH - 16, left: 0 };
-  const fitPadding = { top: 50, right: 48, bottom: 36, left: 48 };
+  // Las etiquetas ("Retiro · Plaza San Martín") miden hasta ~220 px y van centradas en el punto: sin margen se cortan.
+  const fitPadding = { top: 50, right: 104, bottom: 36, left: 104 };
   const frameCamera = useEffectEvent(() => {
     const m = map.current;
     if (!m || userMoved) return;
