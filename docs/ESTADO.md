@@ -9,11 +9,11 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 | Área | Estado comprobado | Límites |
 | --- | --- | --- |
 | Pasajeros | Flujo de API con simulador pasó; pantallas existentes y TypeScript/lint pasan | No probado todavía entre teléfonos |
-| Conductor | Scaffold preservado, API probada con cliente sintético y TypeScript/lint pasan | Solo index/layout/home como rutas; faltan ingreso, registro, PIN, chat, cuenta, ganancias/historial |
+| Conductor | Rutas faltantes implementadas; ingreso/registro/recuperación/PIN/chat/fin/efectivo/historial/cuenta probados en web contra movi_test | Falta matriz nativa, concurrencia y auditoría de pagos/privacidad; ver CONDUCTOR.md |
 | API | Producción y preview READY en gru1; salud y consulta a Neon responden 200 | Auditoría/concurrencia, pagos/SMS/push reales pendientes |
 | Configuración | Production seguro, desarrollo/test separados, preview de rama aislado | No es habilitación comercial ni certificación de tiendas |
 | Datos de prueba | Nueva base movi_test en rama movi-integration, migraciones 001–004 desde cero | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers |
-| Calidad | 16 pruebas sin DB; smoke pasajero y conductor; inventario de 52 rutas generado | Smoke in-process no prueba dispositivos, red de cada app ni concurrencia |
+| Calidad | 20 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web | Smoke in-process no prueba dispositivos ni concurrencia; visual parcial |
 | Expo | Config público de ambas apps resuelto con URL/IDs correctos; typecheck y lint pasan | Sin build firmada, TestFlight ni aprobación de tienda |
 
 ## Infraestructura verificada
@@ -38,8 +38,10 @@ El trabajo heredado ya no queda suelto: driver/, smoke-driver y cambios de ubica
 
 Contratos y divergencias: [API](API.md). Inventario: [API-ROUTES](API-ROUTES.md). Los tipos son manuales; no hay OpenAPI ni generación automática de clientes.
 
-## Próxima etapa: Conductor completo
+## Entrega funcional de Conductor
 
-CON-01 a CON-06: ingreso/bienvenida, registro/pendiente, oferta/retiro, PIN/chat, finalización/cobro, cuenta y ganancias/historial. Mantener las pruebas de API como base y sumar navegación, estados de error/recuperación y evidencia visual.
+CON-01 a CON-06 tienen sus rutas y acciones conectadas. [CONDUCTOR](CONDUCTOR.md) registra el recorrido real en navegador, fixtures limpiadas, capturas, comandos y límites. No se cierran todavía los criterios que dependen de API-04/05 o pruebas físicas. El prefijo telefónico compacto se corrigió en el componente fuente de Pasajero y se sincronizó a Conductor.
+
+Próxima etapa: consistencia y seguridad de API (API-01 a API-06 / QA-01), para cerrar transiciones, concurrencia, pagos y privacidad antes de integraciones reales. La infraestructura anterior sigue como última referencia verificada hasta registrar un nuevo despliegue.
 
 Siguen pendientes API-01 a API-06, servicios reales, operación, accesibilidad visual completa, builds y recorridos físicos. No se ha demostrado funcionamiento nativo, cobros/SMS reales, push ni preparación de lanzamiento.

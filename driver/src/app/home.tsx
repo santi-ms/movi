@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/components/ui/Toast';
 import { config } from '@/config';
+import { Feedback } from '@/components/Feedback';
 import { isActive, useDeviceLocation, useShift, useShiftActions } from '@/features/shift/hooks';
 import { OfferPanel } from '@/features/shift/OfferPanel';
 import { OnlineSwitch } from '@/features/shift/OnlineSwitch';
@@ -170,7 +171,7 @@ export default function Home() {
       const ok = await loc.request();
       if (!ok) {
         toast.info('Activá la ubicación', 'MOVI Conductor la necesita para ofrecerte viajes cerca.');
-        Linking.openSettings();
+        if (Platform.OS !== 'web') void Linking.openSettings().catch(() => {});
         return;
       }
     }
@@ -274,9 +275,11 @@ export default function Home() {
       case 'loading':
         return (
           <View key="loading" style={panelStyles.body}>
-            <Skeleton width="60%" height={26} />
-            <Skeleton width="85%" height={16} />
-            <Skeleton height={58} rounded={18} />
+            {shift.error ? <Feedback error={shift.error} retry={() => void shift.refetch()} /> : <>
+              <Skeleton width="60%" height={26} />
+              <Skeleton width="85%" height={16} />
+              <Skeleton height={58} rounded={18} />
+            </>}
           </View>
         );
       case 'offer':
@@ -403,7 +406,7 @@ export default function Home() {
             <OnlineSwitch online={online} busy={actions.online.isPending || actions.offline.isPending || phase === 'loading'} onToggle={toggle} />
           )}
 
-          <PressableScale onPress={goEarnings} accessibilityLabel={today ? `Ganancias de hoy: ${money(today.total)}` : 'Ganancias'} scaleTo={0.94}>
+          <PressableScale onPress={goEarnings} accessibilityLabel={today ? `Importe de hoy: ${money(today.total)}` : 'Ver actividad'} scaleTo={0.94}>
             <Glass interactive style={styles.earnPill}>
               <Wallet size={16} color={t.text} strokeWidth={2.3} />
               <Text variant="subhead" weight="extrabold" tabular>
@@ -420,6 +423,7 @@ export default function Home() {
       </Animated.View>
 
       <MapSheet visibleHeight={visibleHeight} onHeightChange={setSheetH}>
+        {state && shift.error ? <View style={panelStyles.body}><Feedback error={shift.error} retry={() => void shift.refetch()} /><Text variant="footnote" color="textSecondary">Mostrando el último estado recibido. No aceptes pedidos hasta recuperar la conexión.</Text></View> : null}
         {panel}
       </MapSheet>
     </View>

@@ -136,5 +136,12 @@ export type Earnings = {
 
 export type ChatMessage = { id: string; sender: 'rider' | 'driver' | 'system'; body: string; createdAt: string };
 
+export type HistoryRide = {
+  id: string; status: 'completed' | 'canceled'; originTitle: string; destinationTitle: string;
+  fare: number; tip: number; paymentMethod: PaymentMethod; paymentStatus: string;
+  requestedAt: string; completedAt: string | null; canceledAt: string | null;
+};
+export type HistoryPage = { rides: HistoryRide[]; nextCursor: string | null };
+
 /** Lo usan los componentes de mapa compartidos con la app de pasajero. */
 export type NearbyCar = LatLng & { id: string; rideType: RideTypeId; heading: number };

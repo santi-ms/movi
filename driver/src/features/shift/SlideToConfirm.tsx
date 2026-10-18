@@ -1,11 +1,12 @@
 import { ChevronsRight } from 'lucide-react-native';
-import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/ui/Text';
+import { Button } from '@/components/ui/Button';
 import { haptic } from '@/lib/haptics';
 import { brand, motion, radius, useTheme } from '@/theme';
 
@@ -20,6 +21,7 @@ export function SlideToConfirm({ label, onConfirm, loading }: { label: string; o
   const t = useTheme();
   const x = useSharedValue(0);
   const track = useSharedValue(0);
+  const [confirming, setConfirming] = useState(false);
 
   // Si la acción falla (o termina), la perilla vuelve al inicio.
   useEffect(() => {
@@ -27,6 +29,7 @@ export function SlideToConfirm({ label, onConfirm, loading }: { label: string; o
   }, [loading, x]);
 
   const confirm = () => {
+    if (loading) return;
     haptic.success();
     onConfirm();
   };
@@ -52,6 +55,12 @@ export function SlideToConfirm({ label, onConfirm, loading }: { label: string; o
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const fill = useAnimatedStyle(() => ({ width: x.value + KNOB + PAD * 2 }));
   const text = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [0, Math.max(1, track.value * 0.6)], [1, 0], 'clamp') }));
+
+  // La vista web de pruebas también permite teclado, con confirmación explícita.
+  if (Platform.OS === 'web') return <View style={{ gap: 8 }}>
+    <Button title={confirming ? 'Confirmar finalización' : 'Finalizar viaje'} variant="accent" loading={loading} onPress={() => { if (confirming) { setConfirming(false); confirm(); } else setConfirming(true); }} />
+    {confirming ? <Button title="Seguir en viaje" variant="ghost" onPress={() => setConfirming(false)} /> : null}
+  </View>;
 
   return (
     <View

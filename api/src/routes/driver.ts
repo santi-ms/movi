@@ -5,6 +5,7 @@ import { env } from "../env.js";
 import { safeEqual } from "../lib/crypto.js";
 import { ApiError, badRequest, conflict, notFound, parse } from "../lib/errors.js";
 import { bearing, haversine } from "../lib/geo.js";
+import { historyCursor, parseHistoryCursor } from "../lib/history-cursor.js";
 import { currentAccount, operationalDriverId, requireDriverAuth, type DriverEnv } from "../middleware/driverAuth.js";
 import { resolveCity } from "../services/cities.js";
 import { rejectOffer } from "../services/dispatch.js";
@@ -346,4 +347,24 @@ driver.get("/earnings", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
   const { date } = parse(z.object({ date: z.iso.date().optional() }), c.req.query());
   return c.json(await earningsFor(driverId, date ?? todayInAr()));
+});
+
+/** Historial propio, estable incluso cuando dos viajes comparten fecha. Sin datos del pasajero. */
+driver.get('/history', async (c) => {
+  const driverId = operationalDriverId(currentAccount(c));
+  const query = parse(z.object({ limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().optional() }), c.req.query());
+  const before = parseHistoryCursor(query.cursor);
+  const rows = await db()`select id, status, origin_title, dest_title, coalesce(final_price, price_estimate) as fare,
+    tip, payment_method, payment_status, requested_at::text as cursor_at, completed_at, canceled_at
+    from rides where driver_id = ${driverId} and status in ('completed', 'canceled')
+      and (${before.at}::timestamptz is null or (requested_at, id) < (${before.at}::timestamptz, ${before.id}::uuid))
+    order by requested_at desc, id desc limit ${query.limit + 1}`;
+  const page = rows.slice(0, query.limit);
+  const last = page.at(-1);
+  return c.json({ rides: page.map((r) => ({ id: r.id, status: r.status, originTitle: r.origin_title,
+    destinationTitle: r.dest_title, fare: Number(r.fare), tip: Number(r.tip), paymentMethod: r.payment_method,
+    paymentStatus: r.payment_status, requestedAt: new Date(r.cursor_at).toISOString(),
+    completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : null,
+    canceledAt: r.canceled_at ? new Date(r.canceled_at).toISOString() : null,
+  })), nextCursor: rows.length > query.limit && last ? historyCursor(last.cursor_at, last.id) : null });
 });

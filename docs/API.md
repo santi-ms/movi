@@ -27,13 +27,14 @@ Revisión: 18/10/2026. El [inventario generado](API-ROUTES.md) cubre rutas exist
 | Calificación | `rating,tags?,comment?,tip?` | `{ride}`; completado; idempotencia/contabilidad aún en API-04 |
 | Mercado Pago | ID del viaje finalizado | `{url}` de Checkout; webhook consulta proveedor; validaciones completas pendientes INT-03 |
 | Ganancias | `date?` en formato de calendario | Fecha, totales y lista de viajes; no sustituye un sistema de liquidación/conciliación |
+| Historial conductor | `GET /v1/driver/history`, `limit?` 1–50 (20 por defecto), `cursor?` opaco | `{rides,nextCursor}`; propios completados/cancelados, orden requested_at/id descendente, sin datos del pasajero. Cursor inválido: 400 invalid_cursor; requiere conductor aprobado |
+| Salir de Conductor | `POST /v1/driver/auth/logout` | Desconecta pedidos y revoca la sesión actual; 409 ride_in_progress con viaje activo. Atomicidad con aceptación concurrente sigue pendiente API-03/05 |
 
 Estados de viaje: searching → accepted → arrived → in_progress → completed; salidas canceled/no_drivers según reglas. Esta es la secuencia esperada, no prueba de atomicidad: API-01/API-03 deben cubrir transiciones concurrentes y negativas. Cuentas de conductor: pending/approved/suspended.
 
 ## Divergencias y límites detectados
 
-- La app Conductor tiene cliente/contratos y paneles, pero faltan rutas de UI: welcome, auth/phone, auth/code, signup, pending, pin, chat, account y earnings, además de historial dedicado. BASE-01 no las marca implementadas.
-- No hay endpoint independiente de historial de conductor: earnings incluye viajes del día. CON-05 evaluará filtros/paginación para historial sin fingir que ya existe.
+- Las rutas faltantes de Conductor y el historial propio paginado ya están implementados. Recorrido web, alcance y límites: [CONDUCTOR](CONDUCTOR.md). No equivalen a ensayo nativo ni habilitación operativa.
 - Las respuestas de location en primer/segundo plano son distintas intencionalmente; el cliente usa ping/pingBackground separados.
 - Tipos no detectan por sí solos rutas inexistentes ni divergencias de JSON. El inventario y los smoke son una base; la suite de contratos/concurrencia sigue pendiente QA-01.
 - Pagos, contador de viajes/calificación, consumo OTP y despacho concurrente requieren revisión adicional; dos recorridos exitosos no los certifican.

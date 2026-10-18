@@ -17,12 +17,12 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | ENT-01 | Separar demo/pruebas/operación; guardas contra OTP/simulación/autoaprobación accidentales y acceso al demo definido | BASE-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
 | ENT-02 | Base/rama de pruebas identificada; fixtures y limpieza acotada; scripts rechazan destinos operativos por defecto | ENT-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
 | ENT-03 | URL efectiva y configuración validada en ambas apps; build de tienda no cae a localhost; ejemplos sin secretos | ENT-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
-| CON-01 | Bienvenida e ingreso OTP de conductor con sesión, reenvío, errores, logout y navegación real | BASE-03, ENT-02 | A | Pendiente |
-| CON-02 | Registro de persona/vehículo, pendiente/suspendido y acceso según estado; borradores recuperables | CON-01 | A | Pendiente |
-| CON-03 | Conexión, ofertas y retiro; permisos/GPS ausente, expiración/rechazo y cancelación con recuperación | CON-02 | A | Pendiente |
-| CON-04 | PIN, chat/contacto y finalización; rutas existentes y restricciones de estado verificadas | CON-03 | A | Pendiente |
-| CON-05 | Cobro, ganancias e historial con detalle/recibo; totales consistentes y vacío/error/cargando | CON-04, API-04 | A | Pendiente |
-| CON-06 | Cuenta, ajustes, soporte, privacidad y eliminación; detener tracking/sesión cuando corresponde | CON-02, API-05 | A | Pendiente |
+| CON-01 | Bienvenida e ingreso OTP de conductor con sesión, reenvío, errores, logout y navegación real | BASE-03, ENT-02 | A | En curso; implementación y recorrido web R-004; negativos/reenvío exhaustivos con API-02 |
+| CON-02 | Registro de persona/vehículo, pendiente/suspendido y acceso según estado; borradores recuperables | CON-01 | A | En curso; registro/borrador/estados verificados web R-004; revisión documental en OPS-02 |
+| CON-03 | Conexión, ofertas y retiro; permisos/GPS ausente, expiración/rechazo y cancelación con recuperación | CON-02 | A | En curso; smoke ampliado y recuperación de viaje web R-004; matriz GPS/permisos/concurrencia pendiente |
+| CON-04 | PIN, chat/contacto y finalización; rutas existentes y restricciones de estado verificadas | CON-03 | A | En curso; PIN negativo/positivo, chat y fin verificados web R-004; llamada/navegación nativas pendientes |
+| CON-05 | Cobro, ganancias e historial con detalle/recibo; totales consistentes y vacío/error/cargando | CON-04, API-04 | A | En curso; efectivo/historial/detalle web y paginación API R-004; cierre contable depende API-04 |
+| CON-06 | Cuenta, ajustes, soporte, privacidad y eliminación; detener tracking/sesión cuando corresponde | CON-02, API-05 | A | En curso; implementación y QA parcial R-004; auditoría API-05, canales/legales y tracking nativo pendientes |
 | API-01 | Transiciones y propiedad/rol probadas en cada acción de pasajero/conductor; errores útiles | BASE-03, ENT-02 | A | Pendiente |
 | API-02 | OTP de un uso, consumo/intentos atómicos, reenvíos y límites; pruebas concurrentes | API-01 | A | Pendiente |
 | API-03 | Despacho/aceptación atómicos, expiración/reasignación y pérdida de señal; evitar doble asignación | API-01 | A | Pendiente |
@@ -70,7 +70,7 @@ Solicitar respuestas cuando desbloqueen un entregable concreto, agrupadas y con 
 
 ## Próxima sesión
 
-Continuar CON-01 a CON-06 como etapa grande de Conductor. Consolidación/entornos cerrados con pruebas y despliegues verificados. Mantener API-01 a API-06 pendientes: los smoke no sustituyen pruebas de concurrencia ni auditoría.
+Continuar la etapa de consistencia/seguridad: API-01 a API-06 y QA-01. La entrega de implementación de Conductor está documentada en R-004 y CONDUCTOR.md; sus criterios pendientes se cierran con esas dependencias y la matriz nativa, sin volver a crear las pantallas. No hay archivos reservados/en edición al cerrar la entrega.
 
 ## Plantilla de tarea activa
 
@@ -85,3 +85,7 @@ Bloqueo puntual / próximo paso:
 ## Etapa cerrada — consolidación y entornos
 
 Codex, 18/10/2026. Código y configuración guardados, pruebas documentadas, producción y preview verificados en São Paulo. Próxima etapa: completar MOVI Conductor (CON-01 a CON-06). No hay tareas en edición al cerrar esta entrega.
+
+## Entrega de implementación — Conductor
+
+Codex, 18/10/2026. Pantallas faltantes implementadas y circuito web con cuentas sintéticas comprobado; 20 pruebas automáticas, smoke ampliado y lint/typecheck. R-004 y CONDUCTOR.md distinguen evidencia de pendientes. Los estados CON permanecen en curso cuando su criterio completo requiere auditoría o dispositivos. La próxima entrega autónoma es seguridad y consistencia de API.

@@ -33,7 +33,7 @@ export function TextField({ label, icon: Icon, error, hint, prefix, style, onFoc
       <Animated.View style={[styles.field, { backgroundColor: t.bgSubtle }, border]}>
         {Icon && <Icon size={19} color={t.textSecondary} strokeWidth={2.2} />}
         {prefix ? (
-          <Text variant="headline" color="textSecondary">
+          <Text variant="headline" color="textSecondary" numberOfLines={1} style={{ flexShrink: 0 }}>
             {prefix}
           </Text>
         ) : null}
@@ -79,5 +79,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1.5,
   },
-  input: { flex: 1, paddingVertical: 14 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 14 },
 });

@@ -15,7 +15,7 @@ export const SHIFT_KEY = ['shift'] as const;
 export const ACTIVE = ['accepted', 'arrived', 'in_progress'] as const;
 export const isActive = (r: DriverRide | null | undefined): r is DriverRide => Boolean(r && (ACTIVE as readonly string[]).includes(r.status));
 
-export type Pose = LatLng & { heading: number; speed: number | null; accuracy: number | null };
+export type Pose = LatLng & { heading: number; speed: number | null; accuracy: number | null; timestamp: number };
 
 const rad = (d: number) => (d * Math.PI) / 180;
 function bearing(a: LatLng, b: LatLng) {
@@ -31,7 +31,7 @@ export function toPose(loc: Location.LocationObject, prev: Pose | null): Pose {
   let heading = prev?.heading ?? 0;
   if (gps !== null && gps >= 0 && (loc.coords.speed ?? 0) > 1.2) heading = gps;
   else if (prev && haversine(prev, p) > 6) heading = bearing(prev, p);
-  return { ...p, heading, speed: loc.coords.speed, accuracy: loc.coords.accuracy };
+  return { ...p, heading, speed: loc.coords.speed, accuracy: loc.coords.accuracy, timestamp: loc.timestamp };
 }
 
 const toFix = (p: Pose): Fix => ({ lat: p.lat, lng: p.lng, heading: p.heading, speed: p.speed, accuracy: p.accuracy });
@@ -82,9 +82,9 @@ export function useDeviceLocation() {
 
   /** Posición puntual para cuando todavía no llegó ninguna del GPS. */
   const current = async (): Promise<Pose | null> => {
-    if (pose) return pose;
+    if (pose && Date.now() - pose.timestamp < 20_000) return pose;
     const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null);
-    return loc ? toPose(loc, null) : null;
+    return loc && Date.now() - loc.timestamp < 20_000 ? toPose(loc, null) : null;
   };
 
   return { pose, permission, request, current };
@@ -110,7 +110,7 @@ export function useShift(pose: Pose | null) {
       const prev = queryClient.getQueryData<DriverState>(SHIFT_KEY);
       const at = poseRef.current;
       const sharing = Boolean(prev?.online || prev?.ride);
-      const res = sharing && at ? await api.ping(toFix(at)) : await api.state();
+      const res = sharing && at && Date.now() - at.timestamp < 20_000 ? await api.ping(toFix(at)) : await api.state();
       return res.state;
     },
     enabled: Boolean(token) && approved,

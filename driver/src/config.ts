@@ -12,10 +12,10 @@ export const config = {
   apiUrl: resolveApiUrl({ value: process.env.EXPO_PUBLIC_API_URL, hostUri: Constants.expoConfig?.hostUri, development: __DEV__ }),
   /** Si no hay GPS (o se denegó el permiso), el mapa arranca acá: Oberá, Misiones. */
   fallbackLocation: { lat: -27.4862, lng: -55.1196 },
-  supportEmail: 'conductores@movi.ar',
-  supportWhatsapp: '5493755000000',
-  termsUrl: 'https://movi.ar/terminos-conductores',
-  privacyUrl: 'https://movi.ar/privacidad',
+  supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '',
+  supportWhatsapp: process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP ?? '',
+  termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? '',
+  privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? '',
   emergencyNumber: '911',
   googleMapsOnIos: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS === 'true',
   /** Cada cuánto la app manda la ubicación y pregunta por pedidos, con la pantalla abierta. */

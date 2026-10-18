@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
 import { newSessionToken, sha256 } from "../lib/crypto.js";
-import { ApiError, parse } from "../lib/errors.js";
-import { requireDriverAuth, type DriverAccount, type DriverEnv } from "../middleware/driverAuth.js";
+import { ApiError, conflict, parse } from "../lib/errors.js";
+import { currentAccount, requireDriverAuth, type DriverAccount, type DriverEnv } from "../middleware/driverAuth.js";
 import { loadDriver, toAccountDto, toDriverDto } from "../services/drivers.js";
 import { consumeOtp, startOtp } from "../services/otp.js";
 
@@ -47,6 +47,12 @@ driverAuth.post("/otp/verify", async (c) => {
 });
 
 driverAuth.post("/logout", requireDriverAuth, async (c) => {
+  const account = currentAccount(c);
+  if (account.driverId) {
+    const [active] = await db()`select id from rides where driver_id = ${account.driverId} and status in ('accepted', 'arrived', 'in_progress') limit 1`;
+    if (active) throw conflict('Terminá o cancelá el viaje antes de cerrar sesión.', 'ride_in_progress');
+    await db()`update drivers set is_online = false, online_since = null where id = ${account.driverId}`;
+  }
   await db()`update driver_sessions set revoked_at = now() where id = ${c.get("driverSessionId")}`;
   return c.json({ ok: true });
 });

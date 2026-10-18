@@ -55,4 +55,5 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | GET | `/v1/driver/rides/:id/messages` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | POST | `/v1/driver/rides/:id/messages` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/earnings` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
+| GET | `/v1/driver/history` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | POST | `/v1/webhooks/mercadopago` | Proveedor; validación de pago en revisión | `api/src/routes/webhooks.ts` |
