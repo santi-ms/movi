@@ -26,8 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = useSession.getState().token;
+async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${config.apiUrl}${path}`, {
@@ -45,7 +44,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string } };
   if (!res.ok) {
-    if (res.status === 401 && token) useSession.getState().signOut();
+    if (res.status === 401 && token && useSession.getState().token === token) useSession.getState().signOut();
     throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
   }
   return data as T;
@@ -65,6 +64,9 @@ export const api = {
     ),
   verifyOtp: (phone: string, code: string, device?: string) =>
     request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/otp/verify', { phone, code, device }),
+  /** Sin SMS: con la sesión de conductor (verificada hace menos de 10 min) abre la de pasajero. */
+  fromDriver: (driverToken: string, device?: string) =>
+    request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/from-driver', { device }, driverToken),
   logout: () => request<{ ok: true }>('POST', '/v1/auth/logout'),
 
   me: () => request<{ user: User }>('GET', '/v1/me'),

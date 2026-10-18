@@ -50,6 +50,9 @@ export const api = {
       code,
       device,
     }),
+  /** Sin SMS: con la sesión de pasajero (verificada hace menos de 10 min) abre la de conductor. */
+  fromPassenger: (riderToken: string, device?: string) =>
+    request<{ token: string; isNew: boolean; account: Account; driver: Driver | null }>('POST', '/v1/driver/auth/from-passenger', { device }, riderToken),
   logout: () => request<{ ok: true }>('POST', '/v1/driver/auth/logout'),
 
   me: () => request<{ account: Account; driver: Driver | null }>('GET', '/v1/driver/me'),

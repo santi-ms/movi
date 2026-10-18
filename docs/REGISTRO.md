@@ -141,6 +141,16 @@ Verificado: `tsc --noEmit`, `npm run lint:offline` (sin advertencias), `npm test
 
 Límites: solo web; falta el gesto de deslizar, hápticos, sonido, ubicación en segundo plano, texto ampliado y lector (UX-04, QA-03), los casos de oferta vencida/rechazada, cancelación y "No vino", y el viaje con Mercado Pago. Ayuda y privacidad todavía muestra texto de desarrollo hasta que haya canal de soporte y URLs legales (NEG-03, LEG-01). UX-03 sigue en curso hasta cerrar CON-05/CON-06 y la prueba nativa.
 
+## R-013 — La app usa el intercambio de sesión entre modos (un SMS para los dos)
+
+18/10/2026, Claude Code. APP-01, tarea pendiente de Codex (R-011). `mobile/src/driver/lib/mode.ts` integra `POST /v1/driver/auth/from-passenger` y `POST /v1/auth/from-driver`: al tocar "Manejá con MOVI" sin sesión de conductor, la app abre la sesión de conductor con la de pasajero; al pasar a pasajero sin sesión, abre la de pasajero con la de conductor y le copia el nombre del registro (así no salta "¿Cómo te llamás?"). Cada modo conserva su almacén, su token y sus consultas. Si la verificación del celular tiene más de diez minutos (409 `phone_verification_required`), sin conexión o sin sesión de origen, todo sigue como antes con el ingreso por SMS de cada modo; un 401 cierra la sesión de origen vencida. La fila "Manejá con MOVI" muestra "Abriendo tu cuenta…" mientras tanto.
+
+Verificado en web contra movi_test (fase nueva `bridge` de `scripts/ux-modes.mjs`, cuenta sintética 11 0000 0067): el pasajero recién verificado entra al registro de conductor sin la pantalla de celular, con tokens distintos; vuelve a pasajero conservando su sesión; sin sesión de pasajero, volver desde conductor abre una nueva sin SMS y no toca la de conductor. Las fases `modes` y `ride` siguen en verde (la primera ahora también elimina la cuenta de pasajero que abre). `tsc`, `lint:offline` sin advertencias.
+
+Hallazgo durante la prueba: sin copiar el nombre, el pasajero nuevo caía en la pantalla de nombre unos segundos después de llegar al inicio; corregido con `updateMe` desde el nombre del conductor y esperando la sesión antes de cambiar de pantalla.
+
+Límites: no se probó el caso de verificación vencida (409) con una cuenta real (la fase `modes` cubre el ingreso normal por SMS) ni en un iPhone. Limpieza de pruebas: pedir más de unos pocos códigos por hora al mismo celular devuelve 429 (`too_many_codes`) y el guion no puede borrar su cuenta sintética; se pide a Codex ampliar la limpieza de la fixture.
+
 ## Plantilla de nueva entrega
 
 ```text
