@@ -3,6 +3,10 @@
  * completo con el simulador acelerado, chat, calificación, historial y
  * borrado de la cuenta de prueba. Uso: `npm run smoke`
  */
+import { assertIntegrationTarget } from "./lib/integration-guard.js";
+import target from "../integration-target.json" with { type: "json" };
+
+assertIntegrationTarget(process.env, [], target);
 process.env.SIM_TIME_SCALE = "40";
 process.env.OTP_DEV_MODE = "true";
 const { app } = await import("../src/api.js");
@@ -30,6 +34,8 @@ step(`código enviado a ${start.phone}`);
 const verified = await call<{ token: string; isNew: boolean }>("POST", "/v1/auth/otp/verify", { phone: start.phone, code: start.devCode });
 token = verified.token;
 step(`sesión iniciada (nuevo: ${verified.isNew})`);
+
+try {
 
 await call("PATCH", "/v1/me", { firstName: "Prueba", lastName: "MOVI" });
 step("perfil actualizado");
@@ -83,8 +89,12 @@ step("calificado con 5 estrellas y propina");
 const history = await call<{ rides: { price: number }[] }>("GET", "/v1/rides");
 step(`historial: ${history.rides.length} viaje(s), total $${history.rides[0]?.price}`);
 
-await call("DELETE", "/v1/me");
-step("cuenta de prueba eliminada");
+} finally {
+  if (token) {
+    await call("DELETE", "/v1/me");
+    step("cuenta de prueba eliminada");
+  }
+}
 console.log("\nTodo OK ✅");
 
 export {};

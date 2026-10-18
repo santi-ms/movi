@@ -11,6 +11,10 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const VERSION = '1.0.0';
 const iosMapsKey = process.env.IOS_GOOGLE_MAPS_API_KEY;
 const androidMapsKey = process.env.ANDROID_GOOGLE_MAPS_API_KEY;
+const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+if (process.env.NODE_ENV === 'production' && !apiUrl?.startsWith('https://')) {
+  throw new Error('Definí EXPO_PUBLIC_API_URL con una URL HTTPS antes de compilar MOVI.');
+}
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,

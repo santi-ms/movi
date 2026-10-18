@@ -18,6 +18,13 @@ export async function startOtp(rawPhone: string, appName = "MOVI") {
   const phone = normalizeArPhone(rawPhone);
   const isReview = Boolean(env.reviewPhone) && phone === env.reviewPhone;
 
+  if (env.mode === "demo" && !env.demoPhones.includes(phone)) {
+    throw new ApiError(403, "demo_phone_required", "Este entorno solo admite cuentas de prueba autorizadas.");
+  }
+  if (!isReview && !smsEnabled() && !env.otpDevMode) {
+    throw new ApiError(501, "sms_not_configured", "El envío de SMS no está configurado.");
+  }
+
   const [recent] = (await db()`
     select count(*)::int as n, max(created_at) as last from otp_codes
     where phone = ${phone} and created_at > now() - interval '10 minutes'
@@ -55,6 +62,9 @@ export async function startOtp(rawPhone: string, appName = "MOVI") {
 /** Valida y consume el código. Devuelve el celular normalizado (E.164). */
 export async function consumeOtp(rawPhone: string, code: string): Promise<string> {
   const phone = normalizeArPhone(rawPhone);
+  if (env.mode === "demo" && !env.demoPhones.includes(phone)) {
+    throw new ApiError(403, "demo_phone_required", "Este entorno solo admite cuentas de prueba autorizadas.");
+  }
   const [otp] = (await db()`
     select id, code_hash, attempts from otp_codes
     where phone = ${phone} and consumed_at is null and expires_at > now()

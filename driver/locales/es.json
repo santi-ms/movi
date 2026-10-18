@@ -1,0 +1,5 @@
+{
+  "CFBundleDisplayName": "MOVI Conductor",
+  "NSLocationWhenInUseUsageDescription": "MOVI Conductor usa tu ubicación para ofrecerte viajes cerca y mostrarle al pasajero dónde estás mientras vas a buscarlo.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Mientras estás en línea o en un viaje, MOVI Conductor sigue compartiendo tu ubicación con el pasajero aunque estés usando Google Maps o Waze."
+}

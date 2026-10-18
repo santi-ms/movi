@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { assertEnv } from "./env.js";
 import { ApiError } from "./lib/errors.js";
 import type { AppEnv } from "./middleware/auth.js";
 import { auth } from "./routes/auth.js";
@@ -11,6 +12,8 @@ import { me } from "./routes/me.js";
 import { quotes } from "./routes/quotes.js";
 import { rides } from "./routes/rides.js";
 import { webhooks } from "./routes/webhooks.js";
+
+assertEnv();
 
 export const app = new Hono<AppEnv>();
 

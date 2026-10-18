@@ -3,13 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "API de MOVI: login por celular, cotizaciones, viajes y simulador de conductores sobre Neon",
+  "description": "API de MOVI: login por celular, cotizaciones, viajes, app de conductores y simulador sobre Neon",
   "scripts": {
-    "dev": "tsx watch --env-file=.env src/dev-server.ts",
-    "start": "tsx --env-file=.env src/dev-server.ts",
-    "db:migrate": "tsx --env-file=.env db/migrate.ts",
+    "dev": "tsx watch --env-file=.env.development.local src/dev-server.ts",
+    "start": "tsx --env-file=.env.development.local src/dev-server.ts",
+    "db:migrate": "tsx scripts/run-integration.ts migrate",
     "typecheck": "tsc --noEmit",
-    "smoke": "tsx --env-file=.env scripts/smoke.ts"
+    "smoke": "tsx scripts/run-integration.ts passenger",
+    "smoke:driver": "tsx scripts/run-integration.ts driver",
+    "test": "tsx --test tests/environment.test.ts tests/integration-guard.test.ts tests/mobile-config.test.ts tests/auth-environment.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.5",

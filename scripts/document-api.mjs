@@ -1,0 +1,27 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const groups = [
+  ['auth', '/v1/auth', 'Público; logout exige pasajero'],
+  ['driverAuth', '/v1/driver/auth', 'Público; logout exige conductor'],
+  ['me', '/v1/me', 'Pasajero'], ['geo', '/v1', 'Público; waitlist admite sesión'],
+  ['quotes', '/v1/quotes', 'Sesión opcional'], ['rides', '/v1/rides', 'Pasajero y propiedad'],
+  ['driver', '/v1/driver', 'Conductor; acciones operativas exigen aprobación'],
+  ['webhooks', '/v1/webhooks', 'Proveedor; validación de pago en revisión'],
+];
+const rows = [];
+for (const [file, prefix, auth] of groups) {
+  const code = readFileSync(resolve(root, `api/src/routes/${file}.ts`), 'utf8');
+  for (const match of code.matchAll(/\b\w+\.(get|post|put|patch|delete)\("([^"]+)"/g)) {
+    const path = `${prefix}${match[2] === '/' ? '' : match[2]}`.replaceAll('|', '\\|');
+    rows.push(`| ${match[1].toUpperCase()} | \`${path}\` | ${auth} | \`api/src/routes/${file}.ts\` |`);
+  }
+}
+const output = `# Inventario de rutas API\n\nGenerado con \`node scripts/document-api.mjs\`. Fuente: rutas actuales del código; no equivale a certificación funcional ni a especificación OpenAPI. Ver [contratos y límites](API.md). Salud pública: \`GET /\` y \`GET /health\`.\n\n| Método | Ruta | Acceso | Fuente |\n| --- | --- | --- | --- |\n${rows.join('\n')}\n`;
+const path = resolve(root, 'docs/API-ROUTES.md');
+if (process.argv.includes('--check')) {
+  if (readFileSync(path, 'utf8') !== output) throw new Error('Inventario API desactualizado');
+} else { writeFileSync(path, output); }
+console.log(`${rows.length} rutas documentadas.`);

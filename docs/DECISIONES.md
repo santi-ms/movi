@@ -20,7 +20,15 @@ Solicitado por Santino, 17/10/2026. Plan, estado, tareas, evidencia y decisiones
 
 Hecho actual y criterio de calidad: el primer despliegue conserva configuración de desarrollo/simulación. ENT-01 separa entornos y añade guardas antes de beta externa. No activar cobros/SMS reales sin proveedor y reglas, ni presentar simulación como viajes reales.
 
-## Plantilla
+## D-006 — Entornos aislados y defaults seguros
+
+Adoptada técnicamente por Codex, 18/10/2026, dentro del plan autorizado. Desarrollo e integración usan una base nueva movi_test en una rama de Neon, no la copia de datos del padre. Credenciales privadas fuera de Git; el destino autorizado de pruebas guarda solo identificadores/hostname/nombre de base públicos.
+
+Producción no permite OTP de desarrollo, autoaprobación general ni conductores simulados. Demo requiere modo y teléfonos explícitos. Preview de integración usa variables de rama y secreto propio sin alterar la clave de producción. La ausencia de proveedor SMS es un pendiente de integración, no motivo para devolver códigos de login en producción.
+
+El cambio de foreground se conserva en una migración 004 compatible, sin reescribir el historial 003. Los smoke secuenciales no certifican concurrencia ni comportamiento nativo.
+
+## Plantilla de nueva decisión
 
 ```text
 ID / fecha / estado (propuesta, adoptada, sustituida):

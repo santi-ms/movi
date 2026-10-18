@@ -2,7 +2,7 @@
 
 Plataforma de transporte para Argentina desarrollada por Santino con Codex y Claude Code. Incluye pasajeros, conductores y API propia. Objetivo: producto completo y profesional, primero iOS/App Store y después Android/Play Store.
 
-**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo y mantiene configuración demo. Pasajeros tiene implementación amplia; Conductor todavía tiene pantallas pendientes. No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
+**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo; desarrollo y pruebas usan una base aislada. Pasajeros tiene implementación amplia; Conductor todavía tiene pantallas pendientes. No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
 
 ## Continuar el proyecto
 
@@ -32,7 +32,7 @@ Código presente no implica verificación funcional. Ver evidencia y limitacione
 
 ## Desarrollo local
 
-Instalar dependencias en cada carpeta con `npm ci` si el lockfile es consistente. Configurar `api/.env` según `api/.env.example`, con base de desarrollo identificada. Nunca versionar secretos.
+Instalar dependencias en cada carpeta con `npm ci` si el lockfile es consistente. Configurar `api/.env.development.local` y `api/.env.test.local` según [ENTORNOS](docs/ENTORNOS.md), con el destino aislado identificado. Nunca versionar secretos.
 
 En terminales separadas:
 
@@ -73,4 +73,4 @@ Desde `api/`, `npm run smoke` y `npm run smoke:driver` crean/modifican y elimina
 - Base existente en Neon. Credenciales fuera de Git y pruebas separadas de datos operativos.
 - Codemagic tiene workflows de pasajeros; verificar integración/firma/permisos antes de afirmar que distribuye. Falta pipeline de Conductor y evidencia de builds instalables.
 
-El demo actual usa OTP de desarrollo, conductores simulados y autoaprobación. Cerrar ENT-01 de [TAREAS](docs/TAREAS.md) antes de beta externa. Operar requiere servicios reales, soporte, reglas comerciales, privacidad y pruebas nativas; ver [PLAN](docs/PLAN.md).
+Producción desactiva OTP de desarrollo, conductores simulados y autoaprobación; sin proveedor SMS, el ingreso general devuelve un error de servicio no configurado. Las pruebas completas se hacen en la base aislada. Ver [entornos](docs/ENTORNOS.md), [contratos API](docs/API.md) e [inventario de rutas](docs/API-ROUTES.md). Operar requiere servicios reales, soporte, reglas comerciales, privacidad y pruebas nativas; ver [PLAN](docs/PLAN.md).

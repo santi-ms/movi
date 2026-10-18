@@ -1,0 +1,80 @@
+export type EnvironmentSource = Record<string, string | undefined>;
+export type MoviEnvironment = "development" | "test" | "demo" | "production";
+
+function flag(value: string | undefined, fallback: boolean, name: string) {
+  if (value === undefined || value === "") return fallback;
+  if (value === "true" || value === "1") return true;
+  if (value === "false" || value === "0") return false;
+  throw new Error(`${name} debe ser true o false`);
+}
+
+function positive(value: string | undefined, fallback: number, name: string) {
+  if (!value) return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`${name} debe ser un número positivo`);
+  return n;
+}
+
+/** Configuración pura, verificable sin secretos ni conexión a la base. */
+export function readEnvironment(source: EnvironmentSource) {
+  const hosted = source.VERCEL === "1" || Boolean(source.VERCEL_ENV);
+  const productionRuntime = source.NODE_ENV === "production" || source.VERCEL_ENV === "production";
+  const mode = source.MOVI_ENV || (productionRuntime || hosted ? "production" : "development");
+  if (!["development", "test", "demo", "production"].includes(mode)) throw new Error("MOVI_ENV inválido");
+  if ((hosted || productionRuntime) && (mode === "development" || mode === "test")) {
+    throw new Error("Un runtime de producción o Vercel requiere MOVI_ENV=production o demo");
+  }
+  const safeMode = mode === "production";
+  const coverage = source.COVERAGE_MODE || (safeMode ? "strict" : "open");
+  if (coverage !== "strict" && coverage !== "open") throw new Error("COVERAGE_MODE inválido");
+  const config = {
+    mode: mode as MoviEnvironment,
+    isProduction: safeMode,
+    hosted,
+    isPreview: source.VERCEL_ENV === "preview",
+    previewDatabaseHost: source.PREVIEW_DATABASE_HOST ?? "",
+    databaseUrl: source.DATABASE_URL ?? "",
+    secretKey: source.SECRET_KEY || (safeMode || hosted ? "" : "movi-dev-secret"),
+    port: positive(source.PORT, 8787, "PORT"),
+    otpDevMode: flag(source.OTP_DEV_MODE, !safeMode, "OTP_DEV_MODE"),
+    reviewPhone: source.REVIEW_PHONE ?? "",
+    reviewCode: source.REVIEW_CODE ?? "",
+    demoPhones: (source.DEMO_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean),
+    twilio: {
+      accountSid: source.TWILIO_ACCOUNT_SID ?? "",
+      authToken: source.TWILIO_AUTH_TOKEN ?? "",
+      from: source.TWILIO_FROM ?? "",
+    },
+    googleMapsKey: source.GOOGLE_MAPS_API_KEY ?? "",
+    coverageMode: coverage as "open" | "strict",
+    simTimeScale: positive(source.SIM_TIME_SCALE, safeMode ? 1 : 4, "SIM_TIME_SCALE"),
+    simulatedDrivers: flag(source.SIMULATED_DRIVERS, !safeMode, "SIMULATED_DRIVERS"),
+    driverAutoApprove: flag(source.DRIVER_AUTO_APPROVE, !safeMode, "DRIVER_AUTO_APPROVE"),
+    mpAccessToken: source.MP_ACCESS_TOKEN ?? "",
+    publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
+  };
+  if (safeMode && (config.otpDevMode || config.simulatedDrivers || config.driverAutoApprove || config.simTimeScale !== 1)) {
+    throw new Error("Producción no admite OTP de desarrollo, simulación, autoaprobación ni tiempo acelerado");
+  }
+  if (mode === "demo" && config.demoPhones.length === 0) throw new Error("Demo requiere DEMO_PHONES explícitos");
+  return config;
+}
+
+export function validateEnvironment(config: ReturnType<typeof readEnvironment>) {
+  if (!config.databaseUrl) throw new Error("Falta DATABASE_URL");
+  let database: URL;
+  try { database = new URL(config.databaseUrl); } catch { throw new Error("DATABASE_URL inválida"); }
+  if (!["postgres:", "postgresql:"].includes(database.protocol)) throw new Error("DATABASE_URL debe ser Postgres");
+  if (config.isPreview && (!config.previewDatabaseHost || database.hostname.replace(/-pooler(?=\.)/, "") !== config.previewDatabaseHost)) {
+    throw new Error("Preview requiere una base aislada que coincida con PREVIEW_DATABASE_HOST");
+  }
+  if (!config.secretKey || ((config.isProduction || config.hosted) && config.secretKey.length < 32)) {
+    throw new Error("SECRET_KEY requiere al menos 32 caracteres en producción o Vercel");
+  }
+  if (Boolean(config.reviewPhone) !== Boolean(config.reviewCode) || (config.reviewCode && !/^\d{6}$/.test(config.reviewCode))) {
+    throw new Error("REVIEW_PHONE y REVIEW_CODE de seis dígitos deben configurarse juntos");
+  }
+  if ([config.reviewPhone, ...config.demoPhones].filter(Boolean).some((phone) => !/^\+549\d{10}$/.test(phone))) {
+    throw new Error("Los teléfonos de revisión/demo deben usar formato +549 y diez dígitos");
+  }
+}

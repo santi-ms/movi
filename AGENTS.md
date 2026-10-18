@@ -16,6 +16,8 @@ Leer también las instrucciones más específicas del directorio que se vaya a m
 
 ## Autonomía
 
+Santino pidió trabajar por etapas grandes y recibir al cerrar cada una el resultado, las verificaciones y la etapa siguiente. No pedir aprobación por detalles rutinarios ni detenerse al terminar cada subtarea. Mantener actualizaciones de avance breves durante trabajos largos.
+
 - Ejecutar las tareas técnicas autorizadas hasta terminarlas: inspección, implementación, documentación, verificaciones pertinentes y correcciones. No pedir a Santino que haga trabajo técnico que el agente puede realizar.
 - Resolver detalles reversibles de implementación y diseño respetando el producto existente. Documentar las suposiciones; avanzar en tareas independientes si falta una decisión.
 - Pedir únicamente información o autorización realmente necesaria: identidad/cuentas, autenticación humana, compras, decisiones comerciales o legales sin respuesta, acciones destructivas y compromisos externos fuera del alcance autorizado. Conservar autorizaciones anteriores.
