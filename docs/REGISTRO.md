@@ -107,6 +107,12 @@ Verificado: `npm run typecheck`, `npm test` (18/18) y `node --import tsx scripts
 
 Continúa INT-01 (SMS/opciones de testers), contrato de verificación compartida y conductor de revisión aislado. No se tocaron mobile/, codemagic.yaml, IOS.md ni UX.md. API-01/03/04/05/06, OPS-01 y el alcance completo de QA-01 siguen pendientes de cierre.
 
+## R-009 — Adaptador SMS y opciones de acceso para testers
+
+18/10/2026, Codex. INT-01. Adaptador Twilio con fetch inyectable, plazo de 8 s, remitente/Messaging Service, validación de aceptación y errores seguros. Sin reintentos automáticos. Pasaron typecheck, 21 pruebas unitarias y siete escenarios OTP en movi_test: éxito simulado, 400/401/429/5xx, rechazo, timeout y red; reserva invalidada tras fallo SMS. Ningún mensaje real.
+
+ACCESO-TESTERS.md explica el 501 actual y presenta demo aislado (recomendado para primera revisión) o proveedor real. No se modificaron variables productivas, builds ni archivos de Claude. INT-01 mantiene pendiente decisión/activación y entrega real autorizada.
+
 ## Plantilla de nueva entrega
 
 ```text
