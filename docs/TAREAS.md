@@ -1,0 +1,83 @@
+# Backlog ejecutable
+
+Fecha de base: 17/10/2026 (Argentina). Plan: `PLAN.md`.
+
+Estados: pendiente, en curso, bloqueada, verificada. Una tarea verificada debe enlazar evidencia en REGISTRO. Registrar fecha/responsable y archivos al tomarla; una fila pendiente puede tener código parcial.
+
+Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implementación autónoma, cierre depende de acceso/decisión/prueba física; **H** = decisión o acto humano. Una dependencia humana bloquea solo su cierre, no todo el proyecto.
+
+## Cola priorizada
+
+| ID | Entrega y criterio de cierre | Depende de | Autonomía | Estado / responsable |
+| --- | --- | --- | --- | --- |
+| DOC-01 | Documentación compartida, plan, estado, calidad y coordinación; enlaces y consistencia revisados | — | A | Verificada, Codex; REGISTRO R-002 |
+| BASE-01 | Revisar diff heredado e inventariar rutas/contratos; guardar cambios tras verificarlos, sin mezclar trabajo ajeno | DOC-01 | A | Pendiente |
+| BASE-02 | Diagnosticar lint sin salida; comandos reproducibles para API y ambas apps con resultado y versión | BASE-01 | A | Pendiente |
+| BASE-03 | Documentar endpoints/errores/estados a partir del código; detectar divergencias entre clientes y servidor | BASE-01 | A | Pendiente |
+| ENT-01 | Separar demo/pruebas/operación; guardas contra OTP/simulación/autoaprobación accidentales y acceso al demo definido | BASE-01 | A | Pendiente, prioridad alta |
+| ENT-02 | Base/rama de pruebas identificada; fixtures y limpieza acotada; scripts rechazan destinos operativos por defecto | ENT-01 | A | Pendiente |
+| ENT-03 | URL efectiva y configuración validada en ambas apps; build de tienda no cae a localhost; ejemplos sin secretos | ENT-01 | A | Pendiente |
+| CON-01 | Bienvenida e ingreso OTP de conductor con sesión, reenvío, errores, logout y navegación real | BASE-03, ENT-02 | A | Pendiente |
+| CON-02 | Registro de persona/vehículo, pendiente/suspendido y acceso según estado; borradores recuperables | CON-01 | A | Pendiente |
+| CON-03 | Conexión, ofertas y retiro; permisos/GPS ausente, expiración/rechazo y cancelación con recuperación | CON-02 | A | Pendiente |
+| CON-04 | PIN, chat/contacto y finalización; rutas existentes y restricciones de estado verificadas | CON-03 | A | Pendiente |
+| CON-05 | Cobro, ganancias e historial con detalle/recibo; totales consistentes y vacío/error/cargando | CON-04, API-04 | A | Pendiente |
+| CON-06 | Cuenta, ajustes, soporte, privacidad y eliminación; detener tracking/sesión cuando corresponde | CON-02, API-05 | A | Pendiente |
+| API-01 | Transiciones y propiedad/rol probadas en cada acción de pasajero/conductor; errores útiles | BASE-03, ENT-02 | A | Pendiente |
+| API-02 | OTP de un uso, consumo/intentos atómicos, reenvíos y límites; pruebas concurrentes | API-01 | A | Pendiente |
+| API-03 | Despacho/aceptación atómicos, expiración/reasignación y pérdida de señal; evitar doble asignación | API-01 | A | Pendiente |
+| API-04 | Idempotencia de pedido, fin/cobro/calificación; precio/propina coherentes; sin duplicar estadísticas/importes | API-01 | A | Pendiente |
+| API-05 | Datos personales limitados, eliminación/retención documentadas, revocación y tracking verificados | API-01 | A | Pendiente |
+| API-06 | Migraciones contrastadas con esquema aplicado; ensayo aislado, proceso reproducible y recuperación | ENT-02 | A | Pendiente |
+| QA-01 | Suite API de integración/concurrencia con casos negativos, fixtures aislados y evidencia | API-02, API-03, API-04, API-06 | A | Pendiente |
+| INT-01 | SMS: adaptador y fallos/timeouts; entrega real/reenvío en números autorizados con proveedor | API-02 | M | Pendiente |
+| INT-02 | Mapas/rutas: restricciones de claves, cercanía/cobertura/fallos; precisión contrastada en ciudad elegida | ENT-03 | M | Pendiente |
+| INT-03 | Mercado Pago: sandbox, autenticidad, monto/moneda/referencia, idempotencia, estados y conciliación | API-04, NEG-02 | M | Pendiente |
+| INT-04 | Push: tokens/rotación, avisos, enlaces al estado actual, privacidad/deduplicación; bloqueo/background | CON-04, API-03 | M | Pendiente |
+| OPS-01 | Roles y autenticación de operación; ninguna ruta administrativa pública; auditoría | API-01 | A | Pendiente |
+| OPS-02 | Revisión de conductor/vehículo/documentos privados con motivos; aprobación/suspensión efectiva | OPS-01, NEG-03 | M | Pendiente |
+| OPS-03 | Búsqueda de viajes/incidentes, acciones permitidas y soporte sin SQL manual, con trazabilidad | OPS-01, API-04 | A | Pendiente |
+| OPS-04 | Cobertura/tarifas versionadas y conciliación/liquidaciones según reglas confirmadas | OPS-01, INT-03, NEG-01, NEG-02 | M | Pendiente |
+| UX-01 | Inventario visual/sistema de diseño; lenguaje, jerarquía, espaciado, contraste, iconos y estados | BASE-01 | A | Pendiente |
+| UX-02 | Pulir pasajero en claro/oscuro: búsqueda, encuentro, espera, viaje, pago e historial; evidencia por estado | UX-01, API-01 | A | Pendiente |
+| UX-03 | Pulir Conductor con acciones claras y baja carga visual; sincronización de componentes revisada | UX-01, CON-05, CON-06 | A | Pendiente |
+| UX-04 | Accesibilidad/contenido: lector, texto grande, foco/teclado, movimiento reducido y errores accionables | UX-02, UX-03 | M | Pendiente |
+| QA-02 | Viaje entre dos clientes, reintentos, recuperación tras cierre/red caída; sin dobles asignaciones | CON-05, CON-06, QA-01, ENT-03 | A | Pendiente |
+| QA-03 | Builds y dos teléfonos: GPS, bloqueo, navegación externa, push, PIN/chat/cobro; evidencia por escenario | QA-02, INT-04, IOS-01 | M | Pendiente |
+| QA-04 | Medir arranque/interacción, memoria, batería, latencia y costo de polling; corregir cuellos medidos | QA-02 | M | Pendiente |
+| REL-01 | Logs sin datos sensibles, correlación, alertas y runbook de despliegue/reversión/recuperación ensayado | API-06, QA-01 | A | Pendiente |
+| IOS-01 | Pipeline iOS de ambas apps; firma/IDs comprobados y builds instalables con entorno correcto | BASE-02, ENT-03, CON-06 | M | Pendiente |
+| IOS-02 | Beta TestFlight distribuida con instrucciones y registro de errores; smoke nativo completo | IOS-01, QA-02 | M | Pendiente |
+| IOS-03 | Piloto reducido con soporte, conductores verificados, métricas y registro de incidentes | IOS-02, QA-03, OPS-02, OPS-03, OPS-04, NEG-01, NEG-03, LEG-01 | H | Pendiente |
+| IOS-04 | Fichas/privacidad/capturas/acceso de revisión y requisitos vigentes contrastados con código/datos | IOS-02, UX-04, LEG-01 | M | Pendiente |
+| REL-02 | Candidato de lanzamiento con puertas del PLAN cerradas, sin defectos críticos/altos y decisión registrada | IOS-03, IOS-04, REL-01, INT-01, INT-02, INT-03, QA-04 | M | Pendiente |
+| AND-01 | Pipeline/build Android de ambas apps, firma/IDs/permisos y entorno correcto | REL-02 | M | Pendiente |
+| AND-02 | QA Android de GPS, batería, mapas, push, pagos, teclado y accesibilidad en dispositivos | AND-01 | M | Pendiente |
+| AND-03 | Preparación/distribución Play Store según requisitos vigentes y decisión del titular | AND-02, LEG-01 | M | Pendiente |
+
+## Decisiones y aportes humanos pendientes
+
+| ID | Información necesaria | Qué puede avanzar mientras tanto |
+| --- | --- | --- |
+| NEG-01 | Ciudad inicial, categorías y política de tarifas/cancelaciones | Modelos configurables y propuesta; Oberá es referencia técnica, no lanzamiento confirmado |
+| NEG-02 | Comisión, beneficiario del cobro, liquidaciones, propinas y devoluciones | Sandbox y propuesta contable; no cobrar dinero real |
+| NEG-03 | Requisitos de conductor/vehículo/documentos y responsables de soporte | Formularios y revisión configurable; no aprobar personas sin verificación |
+| LEG-01 | Titular/identidad legal, revisión de términos/privacidad/operación y retención | Inventario de datos, borradores identificados y funciones técnicas |
+| ACC-01 | Accesos faltantes a SMS, mapas, pagos, firma/tiendas; contratación si corresponde | Implementación/mocks, pipelines y permisos exactos necesarios |
+| DEV-01 | Teléfonos/personas para pruebas físicas y piloto | Guiones y diagnóstico; no declarar ensayo físico realizado |
+
+Solicitar respuestas cuando desbloqueen un entregable concreto, agrupadas y con opciones preparadas. No hacerlas prerrequisito de todas las tareas técnicas.
+
+## Próxima sesión
+
+BASE-01: leer estado/diff, revisar Conductor heredado y registrar archivos antes de editar. Continuar ENT-01/ENT-02 y BASE-02; luego CON-01. No reconstruir la app ni cambiar el hosting.
+
+## Plantilla de tarea activa
+
+```text
+ID / título / responsable / fecha / entorno:
+Estado / archivos o contratos en edición:
+Criterio de cierre:
+Evidencia / comandos / resultado:
+Bloqueo puntual / próximo paso:
+```
