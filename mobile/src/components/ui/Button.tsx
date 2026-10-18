@@ -59,6 +59,7 @@ export function Button({
       testID={testID}
       onPress={onPress}
       disabled={disabled || loading}
+      hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       feedback={variant === 'primary' || variant === 'accent' || variant === 'ink' ? 'press' : 'tap'}
       accessibilityLabel={trailing ? `${title}, ${trailing}` : title}
       accessibilityHint={accessibilityHint}

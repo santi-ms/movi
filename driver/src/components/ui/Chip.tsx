@@ -24,7 +24,7 @@ export function Chip({
   }));
   const fg = selected ? t.onPrimary : t.text;
   return (
-    <PressableScale onPress={onPress} feedback="select" accessibilityState={{ selected }} accessibilityLabel={label}>
+    <PressableScale onPress={onPress} feedback="select" hitSlop={{ top: 4, bottom: 4 }} accessibilityState={{ selected }} accessibilityLabel={label}>
       <Animated.View style={[styles.chip, bg]}>
         {Icon && <Icon size={16} color={fg} strokeWidth={2.3} />}
         <Text variant="subhead" weight="semibold" color={fg}>

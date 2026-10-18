@@ -8,13 +8,17 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 
 | Área | Estado comprobado | Límites |
 | --- | --- | --- |
-| Pasajeros | Flujo de API con simulador pasó; pantallas existentes y TypeScript/lint pasan | No probado todavía entre teléfonos |
+| Pasajeros | Flujo de API con simulador pasó; recorrido web completo con capturas claro/oscuro/compacto y 16 correcciones de UX ([R-005](REGISTRO.md), [UX](UX.md)) | Sin build nativa ni prueba entre teléfonos; UX-02 cierra con API-01 y evidencia nativa |
 | Conductor | Rutas faltantes implementadas; ingreso/registro/recuperación/PIN/chat/fin/efectivo/historial/cuenta probados en web contra movi_test | Falta matriz nativa, concurrencia y auditoría de pagos/privacidad; ver CONDUCTOR.md |
 | API | Producción y preview READY en gru1; salud y consulta a Neon responden 200 | Auditoría/concurrencia, pagos/SMS/push reales pendientes |
 | Configuración | Production seguro, desarrollo/test separados, preview de rama aislado | No es habilitación comercial ni certificación de tiendas |
 | Datos de prueba | Nueva base movi_test en rama movi-integration, migraciones 001–004 desde cero | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers |
-| Calidad | 20 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web | Smoke in-process no prueba dispositivos ni concurrencia; visual parcial |
+| Calidad | 20 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web; tokens con contraste WCAG AA medido | Smoke in-process no prueba dispositivos ni concurrencia; lector/texto ampliado pendientes (UX-04) |
 | Expo | Config público de ambas apps resuelto con URL/IDs correctos; typecheck y lint pasan | Sin build firmada, TestFlight ni aprobación de tienda |
+
+## Entrega UX del pasajero
+
+Claude Code, 18/10/2026. UX-01 verificada y UX-02 entregada en web: sin ubicación ya no se cotiza desde un punto inventado, el historial distingue error de vacío, los botones deshabilitados se ven deshabilitados en ambas apps, contraste AA en los tokens compartidos y soporte/legales solo desde configuración real. Evidencia y pendientes para API, negocio y legal en [UX](UX.md).
 
 ## Infraestructura verificada
 

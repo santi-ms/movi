@@ -38,8 +38,8 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | OPS-02 | Revisión de conductor/vehículo/documentos privados con motivos; aprobación/suspensión efectiva | OPS-01, NEG-03 | M | Pendiente |
 | OPS-03 | Búsqueda de viajes/incidentes, acciones permitidas y soporte sin SQL manual, con trazabilidad | OPS-01, API-04 | A | Pendiente |
 | OPS-04 | Cobertura/tarifas versionadas y conciliación/liquidaciones según reglas confirmadas | OPS-01, INT-03, NEG-01, NEG-02 | M | Pendiente |
-| UX-01 | Inventario visual/sistema de diseño; lenguaje, jerarquía, espaciado, contraste, iconos y estados | BASE-01 | A | Pendiente |
-| UX-02 | Pulir pasajero en claro/oscuro: búsqueda, encuentro, espera, viaje, pago e historial; evidencia por estado | UX-01, API-01 | A | Pendiente |
+| UX-01 | Inventario visual/sistema de diseño; lenguaje, jerarquía, espaciado, contraste, iconos y estados | BASE-01 | A | Verificada, Claude Code 18/10/2026; inventario, contraste medido y 16 hallazgos en UX.md; REGISTRO R-005 |
+| UX-02 | Pulir pasajero en claro/oscuro: búsqueda, encuentro, espera, viaje, pago e historial; evidencia por estado | UX-01, API-01 | A | En curso, Claude Code 18/10/2026; pulido y evidencia web claro/oscuro/compacto en R-005; cierre con API-01 y capturas nativas (QA-03/UX-04) |
 | UX-03 | Pulir Conductor con acciones claras y baja carga visual; sincronización de componentes revisada | UX-01, CON-05, CON-06 | A | Pendiente |
 | UX-04 | Accesibilidad/contenido: lector, texto grande, foco/teclado, movimiento reducido y errores accionables | UX-02, UX-03 | M | Pendiente |
 | QA-02 | Viaje entre dos clientes, reintentos, recuperación tras cierre/red caída; sin dobles asignaciones | CON-05, CON-06, QA-01, ENT-03 | A | Pendiente |

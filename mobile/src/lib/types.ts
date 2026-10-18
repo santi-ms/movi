@@ -44,7 +44,8 @@ export type RideOption = {
   tagline: string;
   seats: number;
   price: number;
-  pickupEtaMin: number;
+  /** null = sin conductores cerca para estimar la llegada. */
+  pickupEtaMin: number | null;
 };
 
 export type Quote = {

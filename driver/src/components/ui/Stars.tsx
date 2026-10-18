@@ -19,6 +19,7 @@ function StarButton({ index, value, onChange, size }: { index: number; value: nu
     <PressableScale
       feedback="none"
       scaleTo={0.9}
+      hitSlop={4}
       accessibilityLabel={`${index + 1} estrellas: ${LABELS[index]}`}
       accessibilityState={{ selected: index + 1 === value }}
       onPress={() => {
@@ -27,7 +28,7 @@ function StarButton({ index, value, onChange, size }: { index: number; value: nu
         onChange(index + 1);
       }}>
       <Animated.View style={style}>
-        <Star size={size} color={filled ? brand.yellowDeep : t.borderStrong} fill={filled ? brand.yellow : 'transparent'} strokeWidth={1.8} />
+        <Star size={size} color={filled ? brand.yellowDeep : t.control} fill={filled ? brand.yellow : 'transparent'} strokeWidth={1.8} />
       </Animated.View>
     </PressableScale>
   );

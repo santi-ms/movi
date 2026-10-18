@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { ArrowLeft, RotateCw, ShieldCheck, StickyNote, User } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { ArrowLeft, MapPin, RotateCw, ShieldCheck, StickyNote, User } from 'lucide-react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 
 import { VehicleArt } from '@/components/art/Vehicles';
@@ -29,16 +29,20 @@ type Props = {
   onBack: () => void;
   onRetry: () => void;
   onConfirm: () => void;
+  /** Sin GPS ni origen elegido: hay que elegir desde dónde sale el viaje. */
+  needsOrigin?: boolean;
+  onChooseOrigin?: () => void;
 };
 
-function OptionRow({ option, selected, onPress, index, now }: { option: RideOption; selected: boolean; onPress: () => void; index: number; now: number }) {
+function OptionRow({ option, selected, onPress, index, now, compact }: { option: RideOption; selected: boolean; onPress: () => void; index: number; now: number; compact: boolean }) {
   const t = useTheme();
   const box = useAnimatedStyle(() => ({
     borderColor: withTiming(selected ? t.text : 'transparent', { duration: 160 }),
     backgroundColor: withTiming(selected ? t.bgSubtle : t.bgElevated, { duration: 160 }),
   }));
   const art = useAnimatedStyle(() => ({ transform: [{ scale: withSpring(selected ? 1.08 : 1, motion.bouncy) }] }));
-  const arrival = clock(new Date(now + option.pickupEtaMin * 60_000));
+  const eta = option.pickupEtaMin;
+  const arrival = eta ? clock(new Date(now + eta * 60_000)) : null;
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify().damping(18)} layout={LinearTransition.springify().damping(20)}>
@@ -48,11 +52,11 @@ function OptionRow({ option, selected, onPress, index, now }: { option: RideOpti
         scaleTo={0.985}
         accessibilityRole="radio"
         accessibilityState={{ selected }}
-        accessibilityLabel={`${option.name}, ${money(option.price)}, llega en ${option.pickupEtaMin} minutos, ${option.seats} asientos`}
+        accessibilityLabel={`${option.name}, ${money(option.price)}, ${eta ? `llega en ${eta} minutos` : 'sin tiempo de llegada estimado'}, ${option.seats} asientos`}
         testID={`option-${option.rideType}`}>
-        <Animated.View style={[styles.option, box]}>
+        <Animated.View style={[styles.option, compact && styles.optionCompact, box]}>
           <Animated.View style={[styles.art, art]}>
-            <VehicleArt type={option.rideType} width={66} />
+            <VehicleArt type={option.rideType} width={compact ? 54 : 66} />
           </Animated.View>
           <View style={styles.optionTexts}>
             <View style={styles.nameRow}>
@@ -65,9 +69,9 @@ function OptionRow({ option, selected, onPress, index, now }: { option: RideOpti
               </View>
             </View>
             <Text variant="footnote" color="textSecondary" numberOfLines={1}>
-              Llega {arrival} · {option.pickupEtaMin} min
+              {eta ? `Llega ${arrival} · ${eta} min` : 'Sin estimación de llegada'}
             </Text>
-            {selected ? (
+            {selected && !compact ? (
               <Animated.View entering={FadeIn.duration(220)}>
                 <Text variant="caption" weight="semibold" color="textTertiary" numberOfLines={1}>
                   {option.tagline}
@@ -89,6 +93,7 @@ function OptionRow({ option, selected, onPress, index, now }: { option: RideOpti
 export function OptionsPanel(p: Props) {
   const t = useTheme();
   const now = useNow(30_000);
+  const compact = useWindowDimensions().height < 700;
   const selected = p.quote?.options.find((o) => o.rideType === p.rideType) ?? p.quote?.options[0];
 
   return (
@@ -100,10 +105,26 @@ export function OptionsPanel(p: Props) {
             {p.destination.title}
           </Text>
           <Text variant="footnote" color="textSecondary">
-            {p.quote ? `${distance(p.quote.distanceM)} · ${duration(p.quote.durationS)} de viaje` : 'Calculando ruta…'}
+            {p.needsOrigin ? 'Falta el punto de partida' : p.quote ? `${distance(p.quote.distanceM)} · ${duration(p.quote.durationS)} de viaje` : 'Calculando ruta…'}
           </Text>
         </View>
       </View>
+
+      {p.needsOrigin ? (
+        <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.originGate}>
+          <View style={[styles.originCard, { backgroundColor: t.infoSoft }]}>
+            <MapPin size={22} color={t.info} strokeWidth={2.3} />
+            <View style={styles.flex}>
+              <Text variant="headline">¿Desde dónde salís?</Text>
+              <Text variant="subhead" color="textSecondary">
+                No tenemos tu ubicación. Elegí el punto exacto para que el conductor te encuentre y el precio sea correcto.
+              </Text>
+            </View>
+          </View>
+          <Button title="Elegir punto de partida" icon={MapPin} onPress={p.onChooseOrigin} testID="options-choose-origin" />
+        </Animated.View>
+      ) : (
+        <>
 
       <Animated.View layout={LinearTransition.springify()} style={styles.options}>
         {p.loading && !p.quote
@@ -129,7 +150,7 @@ export function OptionsPanel(p: Props) {
         ) : null}
 
         {p.quote?.options.map((o, i) => (
-          <OptionRow key={o.rideType} option={o} index={i} now={now} selected={o.rideType === selected?.rideType} onPress={() => p.onSelect(o.rideType)} />
+          <OptionRow key={o.rideType} option={o} index={i} now={now} compact={compact} selected={o.rideType === selected?.rideType} onPress={() => p.onSelect(o.rideType)} />
         ))}
       </Animated.View>
 
@@ -160,6 +181,8 @@ export function OptionsPanel(p: Props) {
         disabled={!selected}
         testID="options-confirm"
       />
+        </>
+      )}
     </Animated.View>
   );
 }
@@ -170,6 +193,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexShrink: { flexShrink: 1 },
   options: { gap: 6, marginHorizontal: -8 },
+  optionCompact: { paddingVertical: 4 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -187,5 +211,7 @@ const styles = StyleSheet.create({
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, marginHorizontal: 8 },
   trust: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' },
   extras: { flexDirection: 'row', gap: 8 },
+  originGate: { gap: 14 },
+  originCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 16, borderRadius: radius.md },
   notePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: radius.pill },
 });

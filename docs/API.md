@@ -38,3 +38,4 @@ Estados de viaje: searching → accepted → arrived → in_progress → complet
 - Las respuestas de location en primer/segundo plano son distintas intencionalmente; el cliente usa ping/pingBackground separados.
 - Tipos no detectan por sí solos rutas inexistentes ni divergencias de JSON. El inventario y los smoke son una base; la suite de contratos/concurrencia sigue pendiente QA-01.
 - Pagos, contador de viajes/calificación, consumo OTP y despacho concurrente requieren revisión adicional; dos recorridos exitosos no los certifican.
+- Cotización: el cliente de pasajero ya acepta `pickupEtaMin: null` (UX-H13), pero el servidor siempre devuelve un tiempo estimado aunque no haya conductores reales cerca. Ajustarlo en API/INT-02.

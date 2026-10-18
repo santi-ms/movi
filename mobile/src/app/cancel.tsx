@@ -40,7 +40,7 @@ export default function CancelSheet() {
   return (
     <SheetScreen
       title={searching ? '¿Cancelar el pedido?' : '¿Cancelar el viaje?'}
-      subtitle={searching ? 'Todavía no se asignó conductor: no tiene costo.' : 'Tu conductor ya va en camino. Contanos por qué, así mejoramos.'}>
+      subtitle={searching ? 'Todavía no se asignó conductor: no tiene costo.' : 'Le avisamos a tu conductor, que ya va en camino. Contanos por qué, así mejoramos.'}>
       {!searching ? (
         <View style={styles.chips}>
           {REASONS.map((r) => (

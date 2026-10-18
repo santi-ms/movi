@@ -74,6 +74,11 @@ export default function SearchScreen() {
     Keyboard.dismiss();
     if (target === 'origin') {
       trip.setOrigin(stop);
+      // Abierto solo para elegir el origen (por ejemplo, sin GPS): volvemos al pedido.
+      if (params.target === 'origin' && trip.destination) {
+        router.back();
+        return;
+      }
       setOriginText(stop.title);
       setTarget('destination');
       destInput.current?.focus();
