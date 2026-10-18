@@ -8,7 +8,7 @@ import { bearing, haversine } from "../lib/geo.js";
 import { historyCursor, parseHistoryCursor } from "../lib/history-cursor.js";
 import { currentAccount, operationalDriverId, requireDriverAuth, type DriverEnv } from "../middleware/driverAuth.js";
 import { resolveCity } from "../services/cities.js";
-import { rejectOffer } from "../services/dispatch.js";
+import { rejectOffer, DISPATCH_LOCK } from "../services/dispatch.js";
 import {
   DRIVER_ACTIVE,
   driverState,
@@ -178,9 +178,14 @@ driver.post("/online", async (c) => {
 
 driver.post("/offline", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
-  const [offered] = (await db()`select id from rides where offer_driver_id = ${driverId} and status = 'searching'`) as { id: string }[];
-  if (offered) await rejectOffer(offered.id, driverId);
-  await db()`update drivers set is_online = false, online_since = null where id = ${driverId}`;
+  await db().transaction((q) => [
+    q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK}, 0))`,
+    q`update drivers set is_online = false, online_since = null where id = ${driverId}`,
+    q`update ride_offers set status = 'rejected', responded_at = now() where driver_id = ${driverId} and status = 'offered'
+      and ride_id in (select id from rides where offer_driver_id = ${driverId} and status = 'searching')`,
+    q`update rides set offer_driver_id = null, offer_expires_at = null, updated_at = now()
+      where offer_driver_id = ${driverId} and status = 'searching'`,
+  ]);
   return c.json({ state: await state(driverId) });
 });
 
@@ -207,9 +212,12 @@ driver.post("/offers/:rideId/accept", async (c) => {
   if (!isUuid(rideId)) throw notFound("Pedido no encontrado");
   const ride = await loadRide(rideId);
   const gone = () => conflict("El pedido ya no está disponible.", "offer_gone");
-  // Unos segundos de gracia por la demora de la red al tocar "Aceptar".
+  if (ride?.driver_id === driverId && ['accepted', 'arrived', 'in_progress', 'completed'].includes(ride.status)) {
+    return c.json({ ride: toDriverRideDto(ride) });
+  }
+  // Se vuelve a verificar el vencimiento dentro del UPDATE, después de calcular la ruta.
   if (!ride || ride.status !== "searching" || ride.offer_driver_id !== driverId) throw gone();
-  if (new Date(ride.offer_expires_at ?? 0).getTime() < Date.now() - 3000) throw gone();
+  if (new Date(ride.offer_expires_at ?? 0).getTime() <= Date.now()) throw gone();
 
   const me = await loadDriver(driverId);
   const origin = { lat: ride.origin_lat, lng: ride.origin_lng };
@@ -217,22 +225,37 @@ driver.post("/offers/:rideId/accept", async (c) => {
   const approach = from ? await computeRoute(from, origin) : estimateRoute(origin, origin);
 
   try {
-    const updated = (await db()`
+    const result = await db().transaction((q) => [
+      q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK}, 0))`,
+      q`with accepted as (
       update rides set status = 'accepted', driver_id = ${driverId}, accepted_at = now(),
         offer_driver_id = null, offer_expires_at = null,
         approach_polyline = ${approach.polyline}, approach_distance_m = ${approach.distanceM},
         approach_duration_s = ${Math.max(30, approach.durationS)}, updated_at = now()
       where id = ${rideId} and status = 'searching' and offer_driver_id = ${driverId}
-      returning id
-    `) as { id: string }[];
-    if (updated.length === 0) throw gone();
+        and offer_expires_at > clock_timestamp()
+        and exists(select 1 from driver_sessions where id = ${c.get('driverSessionId')}
+          and revoked_at is null and expires_at > clock_timestamp())
+        and exists(select 1 from drivers d join driver_accounts a on a.driver_id = d.id
+          where d.id = ${driverId} and d.is_online and a.status = 'approved'
+            and (not a.is_review or ${env.mode === 'demo'})
+            and d.location_at > clock_timestamp() - interval '45 seconds'
+            and d.app_seen_at > clock_timestamp() - interval '30 seconds')
+      returning id)
+      update ride_offers set status = 'accepted', responded_at = now()
+        where ride_id in (select id from accepted) and driver_id = ${driverId} returning ride_id`,
+    ]);
+    const updated = result[1] ?? [];
+    if (updated.length === 0) {
+      const latest = await loadRide(rideId);
+      if (!latest || latest.driver_id !== driverId || !['accepted','arrived','in_progress','completed'].includes(latest.status)) throw gone();
+    }
   } catch (err) {
     if (String((err as Error).message).includes("rides_driver_one_active_idx")) {
       throw conflict("Ya tenés un viaje en curso.", "driver_busy");
     }
     throw err;
   }
-  await db()`update ride_offers set status = 'accepted', responded_at = now() where ride_id = ${rideId} and driver_id = ${driverId}`;
   return c.json({ ride: toDriverRideDto((await loadRide(rideId))!) });
 });
 
@@ -276,24 +299,30 @@ driver.post("/rides/:id/start", async (c) => {
   }
   if (!safeEqual(pin, ride.pin_code)) {
     const [row] = (await db()`update rides set pin_attempts = pin_attempts + 1 where id = ${ride.id}
+      and status = 'arrived' and pin_attempts < ${PIN_MAX_ATTEMPTS}
       returning pin_attempts`) as { pin_attempts: number }[];
+    if (!row) throw new ApiError(429, 'pin_locked', 'No hay más intentos disponibles o el viaje cambió de estado.');
     const left = PIN_MAX_ATTEMPTS - (row?.pin_attempts ?? PIN_MAX_ATTEMPTS);
     throw badRequest(
-      left > 0 ? `El PIN no coincide. Pedíselo de nuevo al pasajero (te quedan ${left}).` : "El PIN no coincide.",
+      left > 0 ? `El PIN no coincide. Pedíselo de nuevo al pasajero (${left === 1 ? 'te queda 1 intento' : `te quedan ${left} intentos`}).` : "El PIN no coincide.",
       "pin_invalid",
     );
   }
-  await db()`update rides set status = 'in_progress', started_at = now(), updated_at = now() where id = ${ride.id} and status = 'arrived'`;
+  const started = await db()`update rides set status = 'in_progress', started_at = now(), updated_at = now()
+    where id = ${ride.id} and status = 'arrived' and pin_attempts < ${PIN_MAX_ATTEMPTS} returning id`;
+  if (!started.length) throw conflict('El PIN está bloqueado o el viaje cambió de estado.', 'pin_unavailable');
   return c.json({ ride: toDriverRideDto((await loadRide(ride.id))!) });
 });
 
 driver.post("/rides/:id/complete", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
   const ride = await ownedRide(c.req.param("id"), driverId);
-  if (ride.status !== "in_progress") throw conflict("Este viaje no está en curso.", "bad_status");
+  if (ride.status !== "in_progress" && ride.status !== 'completed') throw conflict("Este viaje no está en curso.", "bad_status");
   // Precio cerrado: se cobra lo mismo que vio el pasajero al pedir.
-  await db()`update rides set status = 'completed', completed_at = now(), final_price = price_estimate, updated_at = now()
-    where id = ${ride.id} and status = 'in_progress'`;
+  await db()`with finished as (
+    update rides set status = 'completed', completed_at = now(), final_price = price_estimate, updated_at = now()
+    where id = ${ride.id} and status = 'in_progress' returning driver_id
+  ) update drivers set trips_count = trips_count + 1 where id in (select driver_id from finished)`;
   return c.json({ ride: toDriverRideDto((await loadRide(ride.id))!) });
 });
 
@@ -303,7 +332,11 @@ driver.post("/rides/:id/cash", async (c) => {
   const ride = await ownedRide(c.req.param("id"), driverId);
   if (ride.status !== "completed") throw conflict("Podés cobrar cuando termine el viaje.", "not_completed");
   if (ride.payment_method !== "cash") throw conflict("Este viaje se paga con Mercado Pago.", "not_cash");
-  await db()`update rides set payment_status = 'paid', paid_at = coalesce(paid_at, now()), updated_at = now() where id = ${ride.id}`;
+  await db().transaction((q) => [
+    q`select pg_advisory_xact_lock(hashtextextended(${'ride:' + ride.id},0))`,
+    q`update rides set payment_status = 'paid', paid_at = now(), paid_amount = coalesce(final_price,price_estimate) + tip, updated_at = now()
+      where id = ${ride.id} and status = 'completed' and payment_status <> 'paid'`,
+  ]);
   return c.json({ ride: toDriverRideDto((await loadRide(ride.id))!) });
 });
 

@@ -17,7 +17,7 @@ export async function autocomplete(query: string, near: LatLng): Promise<Place[]
     try {
       return await googleAutocomplete(query, near);
     } catch (err) {
-      console.warn("[places] Google falló:", (err as Error).message);
+      console.warn(JSON.stringify({event:'places_fallback',provider:'google'}));
     }
   }
   return photonSearch(query, near);

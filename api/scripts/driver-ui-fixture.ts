@@ -10,20 +10,25 @@ const { app } = await import('../src/api.js');
 const { db } = await import('../src/db.js');
 const { sha256, newSessionToken } = await import('../src/lib/crypto.js');
 const sql = db();
+if (mode === 'cleanup') {
+  // No OTP/login ni dependencia de la cuenta 0088: también recupera guiones abortados por 429.
+  const phones = ['+5491100000088', '+5491100000089', '+5491100000066', '+5491100000067',
+    ...Array.from({length:10},(_,i)=>`+549110000005${i}`),
+    ...Array.from({length:10},(_,i)=>`+549110000007${i}`)];
+  const result = await sql.transaction((q) => [
+    q`delete from rides where rider_id in (select id from users where phone = any(${phones}::text[]))
+      or driver_id in (select driver_id from driver_accounts where phone = any(${phones}::text[]))`,
+    q`delete from drivers where id in (select driver_id from driver_accounts where phone = any(${phones}::text[])) and not is_simulated`,
+    q`delete from driver_accounts where phone = any(${phones}::text[]) returning id`,
+    q`delete from users where phone = any(${phones}::text[]) returning id`,
+  ]);
+  console.log(`Fixture limpia: ${result[2]?.length ?? 0} cuentas de conductor, ${result[3]?.length ?? 0} pasajeros; sesiones eliminadas por cascada.`);
+  process.exit(0);
+}
 const [account] = await sql`select a.id, a.driver_id from driver_accounts a join drivers d on d.id = a.driver_id
   where a.phone = '+5491100000088' and d.first_name = 'Prueba' and d.last_name = 'Interfaz'`;
 if (!account) throw new Error('Primero registrá Prueba Interfaz con el teléfono sintético 11 0000 0088 en movi_test.');
-if (mode === 'cleanup') {
-  // Solo las dos identidades sintéticas fijadas por este guion y sus viajes.
-  const [rider] = await sql`select id from users where phone = '+5491100000089'`;
-  await sql`delete from rides where driver_id = ${account.driver_id}`;
-  if (rider) {
-    await sql`delete from rides where rider_id = ${rider.id}`;
-    await sql`delete from users where id = ${rider.id}`;
-  }
-  await sql.transaction((q) => [q`delete from drivers where id = ${account.driver_id}`, q`delete from driver_accounts where id = ${account.id}`]);
-  console.log('Fixture de interfaz eliminada.');
-} else if (mode === 'pin') {
+if (mode === 'pin') {
   const [ride] = await sql`select pin_code as pin from rides where driver_id = ${account.driver_id} and status = 'arrived' limit 1`;
   console.log(`PIN de fixture aislada: ${ride?.pin ?? 'sin viaje en llegada'}`);
 } else if (mode !== 'ride') {

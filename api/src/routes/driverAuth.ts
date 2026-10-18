@@ -8,6 +8,7 @@ import { loadDriver, toAccountDto, toDriverDto } from "../services/drivers.js";
 import { consumeOtp, startOtp } from "../services/otp.js";
 import { isDriverReviewPhone } from '../services/review.js';
 import { env } from '../env.js';
+import { DISPATCH_LOCK } from '../services/dispatch.js';
 
 const SESSION_DAYS = 120;
 
@@ -52,11 +53,21 @@ driverAuth.post("/otp/verify", async (c) => {
 
 driverAuth.post("/logout", requireDriverAuth, async (c) => {
   const account = currentAccount(c);
-  if (account.driverId) {
-    const [active] = await db()`select id from rides where driver_id = ${account.driverId} and status in ('accepted', 'arrived', 'in_progress') limit 1`;
-    if (active) throw conflict('Terminá o cancelá el viaje antes de cerrar sesión.', 'ride_in_progress');
-    await db()`update drivers set is_online = false, online_since = null where id = ${account.driverId}`;
-  }
-  await db()`update driver_sessions set revoked_at = now() where id = ${c.get("driverSessionId")}`;
+  const result = await db().transaction(q=>[
+    q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`,
+    q`with revoked as (
+      update driver_sessions set revoked_at = now() where id = ${c.get('driverSessionId')}
+        and not exists(select 1 from rides where driver_id = ${account.driverId}::uuid and status in ('accepted','arrived','in_progress')) returning id
+    ), offline as (
+      update drivers set is_online=false,online_since=null where id=${account.driverId}::uuid and exists(select 1 from revoked)
+    ), rejected as (
+      update ride_offers set status='rejected',responded_at=now() where driver_id=${account.driverId}::uuid and status='offered'
+        and exists(select 1 from revoked)
+    ), released as (
+      update rides set offer_driver_id=null,offer_expires_at=null,updated_at=now()
+        where offer_driver_id=${account.driverId}::uuid and status='searching' and exists(select 1 from revoked)
+    ) select id from revoked`,
+  ]);
+  if (!result[1]?.length) throw conflict('Terminá o cancelá el viaje antes de cerrar sesión.', 'ride_in_progress');
   return c.json({ ok: true });
 });

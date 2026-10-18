@@ -92,6 +92,7 @@ export function toDriverRideDto(ride: RideRow) {
     canceledBy: ride.canceled_by,
     cancelReason: ride.cancel_reason,
     paidAt: toIso(ride.paid_at),
+    paidAmount: ride.paid_amount === null ? null : Number(ride.paid_amount),
     rating: ride.rating,
     serverTime: new Date().toISOString(),
   };
@@ -181,7 +182,7 @@ export const todayInAr = () => new Intl.DateTimeFormat("en-CA", { timeZone: AR_T
 export async function earningsFor(driverId: string, day: string) {
   const rows = (await db()`
     select id, origin_title, dest_title, final_price, price_estimate, tip, payment_method, payment_status,
-      distance_m, started_at, completed_at, rating
+      distance_m, started_at, completed_at, rating, paid_amount
     from rides
     where driver_id = ${driverId} and status = 'completed'
       and completed_at >= (${day}::date)::timestamp at time zone ${AR_TZ}
@@ -200,6 +201,7 @@ export async function earningsFor(driverId: string, day: string) {
     started_at: string | null;
     completed_at: string;
     rating: number | null;
+    paid_amount: string | null;
   }[];
 
   const rides = rows.map((r) => {
@@ -211,7 +213,8 @@ export async function earningsFor(driverId: string, day: string) {
       destinationTitle: r.dest_title,
       fare,
       tip,
-      total: fare + tip,
+      total: Math.round(fare * 100 + tip * 100) / 100,
+      paidAmount: r.paid_amount === null ? null : Number(r.paid_amount),
       paymentMethod: r.payment_method,
       paymentStatus: r.payment_status,
       distanceM: r.distance_m,
@@ -220,13 +223,16 @@ export async function earningsFor(driverId: string, day: string) {
       rating: r.rating,
     };
   });
-  const sum = (pick: (r: (typeof rides)[number]) => number) => rides.reduce((acc, r) => acc + pick(r), 0);
+  const sum = (pick: (r: (typeof rides)[number]) => number) => rides.reduce((acc, r) => acc + Math.round(pick(r) * 100), 0) / 100;
   return {
     date: day,
     totals: {
       total: sum((r) => r.total),
       fares: sum((r) => r.fare),
       tips: sum((r) => r.tip),
+      collected: sum((r) => r.paidAmount ?? 0),
+      outstanding: sum((r) => r.paymentStatus === 'paid' && r.paidAmount === null ? 0 : Math.max(0, r.total - (r.paidAmount ?? 0))),
+      unreconciledPaidTrips: rides.filter((r) => r.paymentStatus === 'paid' && r.paidAmount === null).length,
       cash: sum((r) => (r.paymentMethod === "cash" ? r.total : 0)),
       mercadopago: sum((r) => (r.paymentMethod === "mercadopago" ? r.total : 0)),
       trips: rides.length,

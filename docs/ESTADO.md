@@ -62,3 +62,15 @@ Código de esta entrega guardado y publicado en main/codex/integration como `200
 Próxima etapa: consistencia y seguridad de API (API-01 a API-06 / QA-01), para cerrar transiciones, concurrencia, pagos y privacidad antes de integraciones reales.
 
 Siguen pendientes API-01 a API-06, servicios reales, operación, accesibilidad visual completa, builds y recorridos físicos. No se ha demostrado funcionamiento nativo, cobros/SMS reales, push ni preparación de lanzamiento.
+
+R-014, Codex: limpieza acotada de las cuentas sintéticas ampliada y ejecutada en movi_test (un pasajero eliminado); PIN singular corregido localmente. R-013 de Claude confirma que mobile ya integra ambos intercambios.
+
+## Codex — consistencia/operación local (18/10/2026, R-014–016)
+
+Migraciones 001–006 presentes solo en movi_test; producción conserva el despliegue histórico documentado y no recibió 005/006. Doce escenarios nuevos de consistencia pasan, además de 24 unitarias y typecheck. Incluyen pedidos/ofertas/aceptación/PIN/fin/cobro/rating en paralelo, propina posterior al efectivo (total 1300, recibido 1200, saldo declarado 100), reasignación, cancelación/logout concurrentes, roles operativos y checkout/webhook con mocks. Fixtures propias eliminadas; un pasajero sobrante 0066 eliminado por la limpieza ampliada. Sin SMS/cobros reales.
+
+API de operación implementada sin alta pública ni operadores productivos. Logs correlacionados y sanitizados, runbook de despliegue/reversa/recuperación y plan/variables de demo preparados. Faltan alertas activas, ensayo de restauración/rollback, sandbox de pagos y política/provisión de identidad operativa. Demo no desplegado ni habilitado a testers. Contrato actualizado en API.md; Claude debe refrescar los totales de Home/Actividad y adaptar guiones a una cotización por nuevo pedido, ver BUZON B-007. From-passenger/from-driver ya integrados por Claude en R-013; no se cambiaron en esta etapa.
+
+Se conservaron los cambios simultáneos de Claude en la app, scripts de interfaz, UX, AGENTS/.gitignore y reparto. Esta entrega no modifica mobile/, codemagic.yaml, IOS.md ni UX.md. Sin push ni cambios de variables/DB productivas.
+
+Codex, cierre R-015/R-016 (18/10/2026): smoke conductor final OK, con borrado de las cuentas sintéticas. Las doce pruebas de consistencia y las 24 unitarias pasan; API-03/04 y OPS-01 tienen backend y evidencia parcial, no habilitación operativa. REL-01 conserva como pendientes restauración/rollback remotos y alertas. Próxima etapa técnica: completar API-01/05/06 y negativos entre clientes; Claude verifica la actualización de ganancias y el recorrido MP de interfaz desde el snapshot del commit informado en COORDINACION/B-007. No se habilita el demo sin aprobación de Santino.

@@ -42,6 +42,7 @@ export type RideRow = {
   offer_driver_id: string | null;
   offer_expires_at: string | Date | null;
   paid_at: string | Date | null;
+  paid_amount: string | null;
   match_at: string | Date | null;
   requested_at: string | Date;
   accepted_at: string | Date | null;
