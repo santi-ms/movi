@@ -2,6 +2,21 @@
 
 Revisión: 18/10/2026. El [inventario generado](API-ROUTES.md) cubre rutas existentes, incluidas las de Conductor. Actualizarlo con `node scripts/document-api.mjs` al cambiar rutas.
 
+## Ingreso entre los dos modos de la app única (local, requiere migración 005)
+
+Los endpoints OTP conservan sus solicitudes/respuestas. Una verificación correcta guarda phone_verified_at en la sesión original. Durante **diez minutos** se puede crear la sesión del otro modo sin otro SMS:
+
+| Endpoint | Authorization | Cuerpo | Respuesta |
+| --- | --- | --- | --- |
+| POST /v1/driver/auth/from-passenger | Bearer de pasajero | `{device?:string}` o `{}` | `{token,isNew,account,driver}`, igual que verificar OTP conductor |
+| POST /v1/auth/from-driver | Bearer de conductor | `{device?:string}` o `{}` | `{token,isNew,user}`, igual que verificar OTP pasajero |
+
+El teléfono se deriva del servidor: no se acepta phone/role en el cuerpo. Los tokens son diferentes, conservan sus middleware/permisos y su cierre de sesión independiente. Una cuenta de conductor nueva sigue pending y sin ficha: verificar el teléfono no aprueba a la persona/vehículo. Al intercambiar se copia la fecha **original**; ir y volver no renueva la ventana. Sin sesión, revocada o vencida: 401. Verificación antigua/NULL o destino de revisión no permitido: 409 phone_verification_required. Cuerpo inesperado: 400 validation.
+
+Para Claude: después de un OTP, intercambiar inmediatamente y guardar cada respuesta en su almacén SecureStore correspondiente. Si el segundo paso falla, conservar la sesión ya obtenida y permitir reintentar; si la ventana expiró, pedir un OTP nuevo. No almacenar un token en ambos almacenes ni usarlo contra endpoints del otro modo. Sesiones anteriores a 005 tienen fecha NULL; requieren verificar una vez para intercambiar. No se cambiaron aún los clientes mobile/.
+
+El contrato está probado solo localmente contra movi_test y **no está desplegado**. Antes de publicar hay que aprobar push y aplicar 005 al destino revisado; las variables de producción no se cambiaron.
+
 ## Convenciones
 
 - HTTP JSON bajo `/v1`. Sesiones opacas mediante `Authorization: Bearer <token>`, separadas para pasajero y conductor; almacenamiento nativo mediante SecureStore.

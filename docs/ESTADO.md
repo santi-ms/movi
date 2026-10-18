@@ -12,12 +12,14 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 | Modo conductor | Rutas implementadas; ingreso/registro/recuperación/PIN/chat/fin/efectivo/historial/cuenta probados en web contra movi_test; **dentro de la app MOVI desde APP-01** (entrada, salida, sesión aparte, viaje en curso, PIN y bloqueo de cambio de modo probados en web, [R-007](REGISTRO.md)) | Falta matriz nativa, concurrencia y auditoría de pagos/privacidad; ver CONDUCTOR.md |
 | API | Producción y preview READY en gru1; salud y consulta a Neon responden 200 | Auditoría/concurrencia, pagos/SMS/push reales pendientes |
 | Configuración | Production seguro, desarrollo/test separados, preview de rama aislado | No es habilitación comercial ni certificación de tiendas |
-| Datos de prueba | Nueva base movi_test en rama movi-integration, migraciones 001–004 desde cero | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers |
-| Calidad | 18 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web; tokens con contraste WCAG AA medido | Smoke in-process no prueba dispositivos ni concurrencia; lector/texto ampliado pendientes (UX-04) |
+| Datos de prueba | Base movi_test en rama movi-integration, migraciones 001–005; revisión privada únicamente demo | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers. 005 aún no aplicada a producción |
+| Calidad | 22 pruebas sin DB; siete escenarios OTP concurrentes, seis de sesiones y smoke conductor pasan en movi_test; inventario corregido de 51 rutas y capturas web; tokens con contraste WCAG AA medido | La concurrencia verificada aquí es OTP/intercambio; despacho/cobros siguen pendientes. Lector/texto ampliado pendientes (UX-04) |
 | Expo | Config pública de la app única resuelta con URL/ID correctos (`ar.movi.app`); typecheck, lint, `expo-doctor` y `expo export --platform ios` pasan | Sin build firmada, TestFlight ni aprobación de tienda |
 | Pipeline iOS | `codemagic.yaml` con un solo workflow `ios`, validado contra el esquema oficial; `expo prebuild` en Linux (verificado sobre las dos apps antes de unificar, [R-006](REGISTRO.md)) | Ninguna build corrió en Codemagic; falta la app en App Store Connect y el repo conectado; sin firma ni instalación probadas; el prebuild de la app unificada no se repitió ([IOS](IOS.md)) |
 
 ## Una sola app (APP-01)
+
+API local de APP-01: intercambio de sesión entre modos implementado y probado (R-011), con la fecha del OTP original y ventana de diez minutos. Migración 005 aplicada solo en movi_test. Cuenta de revisión de ambos modos preparada en esa base: conductor aprobado exclusivamente demo y credenciales locales ignoradas; el ensayo comprobó rechazo de sus tokens fuera de demo. Cliente mobile/ aún no integrado por Codex; cambios no desplegados ni pusheados. Para Apple falta elegir/activar el demo HTTPS y configurar el build por Claude con aprobación de Santino.
 
 INT-01, preparación local: adaptador Twilio reforzado y opciones de beta en ACCESO-TESTERS.md (R-009). Recomendación: demo aislado para la primera revisión; SMS real antes de probar números/operación reales. Santino decide la activación. Producción conserva sus variables y su respuesta 501 sin proveedor.
 

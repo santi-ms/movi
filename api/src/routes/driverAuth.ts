@@ -6,6 +6,8 @@ import { ApiError, conflict, parse } from "../lib/errors.js";
 import { currentAccount, requireDriverAuth, type DriverAccount, type DriverEnv } from "../middleware/driverAuth.js";
 import { loadDriver, toAccountDto, toDriverDto } from "../services/drivers.js";
 import { consumeOtp, startOtp } from "../services/otp.js";
+import { isDriverReviewPhone } from '../services/review.js';
+import { env } from '../env.js';
 
 const SESSION_DAYS = 120;
 
@@ -25,15 +27,16 @@ driverAuth.post("/otp/verify", async (c) => {
   const phone = await consumeOtp(body.phone, body.code);
 
   const [row] = (await db()`
-    insert into driver_accounts (phone) values (${phone})
+    insert into driver_accounts (phone, is_review) values (${phone}, ${isDriverReviewPhone(phone)})
     on conflict (phone) do update set updated_at = now()
-    returning id, phone, status, driver_id, created_at, (xmax = 0) as is_new
-  `) as { id: string; phone: string; status: DriverAccount["status"]; driver_id: string | null; created_at: string; is_new: boolean }[];
+      where not driver_accounts.is_review or ${env.mode === 'demo'}
+    returning id, phone, status, driver_id, created_at, is_review, (xmax = 0) as is_new
+  `) as { id: string; phone: string; status: DriverAccount["status"]; driver_id: string | null; created_at: string; is_review: boolean; is_new: boolean }[];
   if (!row) throw new ApiError(500, "account_upsert_failed", "No pudimos crear tu cuenta.");
 
   const token = newSessionToken();
-  await db()`insert into driver_sessions (account_id, token_hash, device, expires_at)
-    values (${row.id}, ${sha256(token)}, ${body.device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval)`;
+  await db()`insert into driver_sessions (account_id, token_hash, device, expires_at, phone_verified_at)
+    values (${row.id}, ${sha256(token)}, ${body.device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval, clock_timestamp())`;
 
   const account: DriverAccount = {
     id: row.id,
@@ -41,6 +44,7 @@ driverAuth.post("/otp/verify", async (c) => {
     status: row.status,
     driverId: row.driver_id,
     createdAt: new Date(row.created_at).toISOString(),
+    isReview: row.is_review,
   };
   const driver = row.driver_id ? await loadDriver(row.driver_id) : null;
   return c.json({ token, isNew: row.is_new, account: toAccountDto(account), driver: driver ? toDriverDto(driver) : null });

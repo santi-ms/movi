@@ -5,6 +5,8 @@ import { newSessionToken, sha256 } from "../lib/crypto.js";
 import { ApiError, parse } from "../lib/errors.js";
 import { requireAuth, type AppEnv } from "../middleware/auth.js";
 import { consumeOtp, startOtp } from "../services/otp.js";
+import { isDriverReviewPhone } from '../services/review.js';
+import { env } from '../env.js';
 
 const SESSION_DAYS = 120;
 
@@ -23,8 +25,9 @@ auth.post("/otp/verify", async (c) => {
   const phone = await consumeOtp(body.phone, body.code);
 
   const [user] = (await db()`
-    insert into users (phone) values (${phone})
+    insert into users (phone, is_review) values (${phone}, ${isDriverReviewPhone(phone)})
     on conflict (phone) do update set updated_at = now()
+      where not users.is_review or ${env.mode === 'demo'}
     returning id, phone, first_name, last_name, email, rating, created_at, (xmax = 0) as is_new
   `) as {
     id: string;
@@ -39,8 +42,8 @@ auth.post("/otp/verify", async (c) => {
   if (!user) throw new ApiError(500, "user_upsert_failed", "No pudimos crear tu cuenta.");
 
   const token = newSessionToken();
-  await db()`insert into sessions (user_id, token_hash, device, expires_at)
-    values (${user.id}, ${sha256(token)}, ${body.device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval)`;
+  await db()`insert into sessions (user_id, token_hash, device, expires_at, phone_verified_at)
+    values (${user.id}, ${sha256(token)}, ${body.device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval, clock_timestamp())`;
 
   return c.json({
     token,

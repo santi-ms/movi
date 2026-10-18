@@ -110,7 +110,7 @@ driver.put("/profile", async (c) => {
   }
 
   // En desarrollo (o con la cuenta de prueba de App Review) quedan aprobados al instante.
-  const autoApprove = env.driverAutoApprove || (Boolean(env.reviewPhone) && account.phone === env.reviewPhone);
+  const autoApprove = env.driverAutoApprove || (env.mode === 'demo' && account.isReview);
   const [updated] = (await db()`
     update driver_accounts set driver_id = ${driverId},
       status = case when status = 'pending' and ${autoApprove} then 'approved' else status end,

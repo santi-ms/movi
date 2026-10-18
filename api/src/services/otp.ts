@@ -4,6 +4,7 @@ import { hmac, otpCode } from "../lib/crypto.js";
 import { ApiError, badRequest } from "../lib/errors.js";
 import { normalizeArPhone } from "../lib/phone.js";
 import { sendOtpSms, smsEnabled } from "./sms.js";
+import { isDriverReviewPhone } from './review.js';
 
 /**
  * Login por celular compartido por las dos apps (pasajero y conductor): el
@@ -16,7 +17,8 @@ const RESEND_AFTER_S = 30;
 
 export async function startOtp(rawPhone: string, appName = "MOVI") {
   const phone = normalizeArPhone(rawPhone);
-  const isReview = Boolean(env.reviewPhone) && phone === env.reviewPhone;
+  const driverReview = isDriverReviewPhone(phone);
+  const isReview = driverReview || (Boolean(env.reviewPhone) && phone === env.reviewPhone);
 
   if (env.mode === "demo" && !env.demoPhones.includes(phone)) {
     throw new ApiError(403, "demo_phone_required", "Este entorno solo admite cuentas de prueba autorizadas.");
@@ -25,7 +27,7 @@ export async function startOtp(rawPhone: string, appName = "MOVI") {
     throw new ApiError(501, "sms_not_configured", "El envío de SMS no está configurado.");
   }
 
-  const code = isReview ? env.reviewCode : otpCode();
+  const code = driverReview ? env.reviewDriverCode : isReview ? env.reviewCode : otpCode();
   // El bloqueo vive en la transacción, también cuando todavía no hay ninguna fila.
   // La segunda sentencia obtiene un snapshot nuevo después de esperar el bloqueo.
   const [, reservation] = await db().transaction((sql) => [

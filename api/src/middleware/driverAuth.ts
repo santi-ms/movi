@@ -1,5 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { db } from "../db.js";
+import { env } from '../env.js';
 import { sha256 } from "../lib/crypto.js";
 import { ApiError, unauthorized } from "../lib/errors.js";
 
@@ -9,6 +10,7 @@ export type DriverAccount = {
   status: "pending" | "approved" | "suspended";
   driverId: string | null;
   createdAt: string;
+  isReview: boolean;
 };
 
 export type DriverEnv = { Variables: { account: DriverAccount | null; driverSessionId: string | null } };
@@ -20,6 +22,7 @@ type Row = {
   status: DriverAccount["status"];
   driver_id: string | null;
   created_at: string | Date;
+  is_review: boolean;
 };
 
 /** Sesión de la app MOVI Conductor (tabla driver_sessions, separada de la del pasajero). */
@@ -31,7 +34,9 @@ export const requireDriverAuth = createMiddleware<DriverEnv>(async (c, next) => 
     update driver_sessions s set last_seen_at = now()
     from driver_accounts a
     where s.token_hash = ${sha256(token)} and s.revoked_at is null and s.expires_at > now() and a.id = s.account_id
-    returning s.id as session_id, a.id, a.phone, a.status, a.driver_id, a.created_at
+      and (not a.is_review or ${env.mode === 'demo'})
+      and (${env.mode !== 'demo'} or a.phone = any(${env.demoPhones}::text[]))
+    returning s.id as session_id, a.id, a.phone, a.status, a.driver_id, a.created_at, a.is_review
   `) as Row[];
   const r = rows[0];
   if (!r) throw unauthorized();
@@ -42,6 +47,7 @@ export const requireDriverAuth = createMiddleware<DriverEnv>(async (c, next) => 
     status: r.status,
     driverId: r.driver_id,
     createdAt: new Date(r.created_at).toISOString(),
+    isReview: r.is_review,
   });
   await next();
 });
