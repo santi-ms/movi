@@ -40,6 +40,14 @@ Adoptada por Claude Code, 18/10/2026, dentro del plan autorizado (UX-01/UX-02). 
 
 Verificación: [UX](UX.md) y REGISTRO R-005. Sustituye a: nada.
 
+## D-009 — Pipeline iOS: configuración versionada y sin revisión beta automática
+
+Adoptada por Claude Code, 18/10/2026, dentro de IOS-01. Se reutiliza Codemagic y el flujo probado de Piki. Cada app tiene su workflow (`ios-pasajero`, `ios-conductor`) con pasos compartidos por anclas YAML y filtros `when` por carpeta. La URL pública de la API (`EXPO_PUBLIC_API_URL`) se fija en `vars` del yaml y un primer paso la valida, porque `expo prebuild` no ejecuta la guarda de `app.config.ts`; el único secreto es `CERTIFICATE_PRIVATE_KEY` (grupo `default`, compartido con Piki). Se retira el grupo `movi`.
+
+`submit_to_testflight: false`: el `.ipa` se sube y queda para testers internos sin enviar a Apple una app que todavía no tiene información de prueba ni forma de ingresar sin SMS; pasar a `true` en IOS-02. Alternativas: grupo de variables en la UI (descartado, la URL no es secreta y conviene revisarla en Git) y `submit_to_testflight: true` como Piki (descartado hasta tener grupo externo e información de prueba). Consecuencia: `expo-asset` pasa a dependencia directa de Conductor, requerida por `expo-audio` según `expo-doctor`.
+
+Verificación: [IOS](IOS.md) y REGISTRO R-006. Sustituye a: nada.
+
 ## Plantilla de nueva decisión
 
 ```text

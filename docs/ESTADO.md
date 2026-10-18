@@ -14,7 +14,8 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 | Configuración | Production seguro, desarrollo/test separados, preview de rama aislado | No es habilitación comercial ni certificación de tiendas |
 | Datos de prueba | Nueva base movi_test en rama movi-integration, migraciones 001–004 desde cero | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers |
 | Calidad | 20 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web; tokens con contraste WCAG AA medido | Smoke in-process no prueba dispositivos ni concurrencia; lector/texto ampliado pendientes (UX-04) |
-| Expo | Config público de ambas apps resuelto con URL/IDs correctos; typecheck y lint pasan | Sin build firmada, TestFlight ni aprobación de tienda |
+| Expo | Config público de ambas apps resuelto con URL/IDs correctos; typecheck, lint, `expo-doctor` y `expo export --platform ios` pasan en las dos | Sin build firmada, TestFlight ni aprobación de tienda |
+| Pipeline iOS | `codemagic.yaml` con `ios-pasajero` y `ios-conductor` validado contra el esquema oficial; `expo prebuild` en Linux genera `ar.movi.app` y `ar.movi.conductor` ([IOS](IOS.md), [R-006](REGISTRO.md)) | Ninguna build corrió en Codemagic; faltan apps en App Store Connect y repo conectado; sin firma ni instalación probadas |
 
 ## Entrega UX del pasajero
 

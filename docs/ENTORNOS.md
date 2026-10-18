@@ -65,6 +65,8 @@ npm run lint:offline
 
 `EXPO_PUBLIC_API_URL` es pública: apunta a API local para el ensayo completo o a la pública para verificaciones limitadas. Se rechaza en distribución una URL ausente, HTTP, localhost/IP o con credenciales/parámetros. Build exige HTTPS explícito; resolver runtime vuelve a validarla. Copiar `.env.example` a un archivo local y ajustar URL, sin secretos.
 
+La regla de `app.config.ts` solo se activa con `NODE_ENV=production` (lo hace `expo export`); `expo config` y `expo prebuild` no la aplican. En Codemagic la URL de producción está fijada en `vars` de cada workflow de `codemagic.yaml` y un primer paso la valida antes de compilar; grupos, secretos y pasos manuales de App Store Connect están en [IOS](IOS.md). Una build de TestFlight apuntando a producción no permite ingresar con un teléfono real mientras no haya proveedor SMS.
+
 ## Producción y demo
 
 La API valida configuración al arrancar en Vercel y local. Producción rechaza banderas de demo activas, velocidad alterada y secretos débiles. Sin proveedor SMS, el inicio general devuelve 501 antes de escribir OTP; la cuenta de revisión explícita mantiene su mecanismo privado. Esto no habilita operación ni garantiza revisión de tienda.

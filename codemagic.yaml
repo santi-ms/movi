@@ -1,95 +1,190 @@
-# MOVI — compilación y publicación en Codemagic (basado en el pipeline probado de Piki).
+# MOVI — compilación y distribución en Codemagic (tarea IOS-01).
 #
-# Antes de la primera compilación:
-#  1. Codemagic > Teams > Integrations: la integración "piki_asc" (App Store Connect API)
-#     sirve igual, es de tu cuenta de Apple, no de cada app.
-#  2. Grupo de variables "default": CERTIFICATE_PRIVATE_KEY (el mismo de Piki, en base64).
-#  3. Grupo de variables "movi":
-#       EXPO_PUBLIC_API_URL       URL pública de la API (ej: https://movi-api.vercel.app)
-#       IOS_GOOGLE_MAPS_API_KEY   opcional: Google Maps en iPhone (si no, Apple Maps)
-#       EXPO_PUBLIC_GOOGLE_MAPS_IOS="true" junto con la clave anterior
-#  4. App Store Connect > Apps > "+": crear MOVI con el bundle ID ar.movi.app.
+# Workflows:
+#   ios-pasajero   MOVI (mobile/)            ar.movi.app        -> App Store Connect / TestFlight
+#   ios-conductor  MOVI Conductor (driver/)  ar.movi.conductor  -> App Store Connect / TestFlight
+#   android-release  (mobile/)  SIN VERIFICAR; pertenece a AND-01 y no se usa todavía.
+#
+# Basado en el pipeline probado de Piki: integración de App Store Connect, firma manual con
+# keychain + fetch-signing-files --create + use-profiles y número de build con `date +%s`.
+#
+# Guía completa (qué crear en Codemagic y App Store Connect, cómo disparar y qué verificar):
+# docs/IOS.md. Resumen de lo que hay que tener antes de la primera build:
+#  1. Integración de App Store Connect llamada "piki_asc" (Teams > Integrations). Es de la cuenta
+#     de Apple, no de cada app: sirve para las tres apps. Si se renombra, cambiarla acá.
+#  2. Grupo de variables "default" con CERTIFICATE_PRIVATE_KEY (base64, el mismo de Piki).
+#  3. En App Store Connect, una app por bundle ID (ar.movi.app y ar.movi.conductor).
+#
+# La URL de la API es pública (no es un secreto) y se fija acá, en Git, para que una build de
+# distribución nunca salga sin ella ni apunte a localhost. Los canales de soporte y las URLs
+# legales (EXPO_PUBLIC_SUPPORT_EMAIL, EXPO_PUBLIC_SUPPORT_WHATSAPP, EXPO_PUBLIC_TERMS_URL,
+# EXPO_PUBLIC_PRIVACY_URL) se agregan en `vars` SOLO cuando estén confirmados (LEG-01/NEG-03):
+# sin ellos las apps no muestran contacto ni enlaces legales inventados.
+
+definitions:
+  ios_triggering: &ios_triggering
+    events:
+      - push
+    branch_patterns:
+      - pattern: main
+        include: true
+    cancel_previous_builds: true
+
+  ios_scripts: &ios_scripts
+    - name: Verificar la configuración de la build
+      script: |
+        set -e
+        # Misma regla que resolveApiUrl() de las apps: HTTPS público, sin credenciales ni parámetros.
+        node -e '
+          const v = (process.env.EXPO_PUBLIC_API_URL || "").trim();
+          let u;
+          try { u = new URL(v); } catch { console.error("EXPO_PUBLIC_API_URL ausente o inválida: " + JSON.stringify(v)); process.exit(1); }
+          const h = u.hostname;
+          const local = h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || /^[\d.]+$/.test(h) || h.includes(":");
+          if (u.protocol !== "https:" || local || u.username || u.password || u.search || u.hash) {
+            console.error("Una build de distribución requiere una API HTTPS pública, sin credenciales ni parámetros. Recibida: " + u.origin);
+            process.exit(1);
+          }
+          console.log("API de la build: " + u.href);
+        '
+        if [ -z "${CERTIFICATE_PRIVATE_KEY:-}" ]; then
+          echo "Falta CERTIFICATE_PRIVATE_KEY: agregarla al grupo de variables \"default\" de Codemagic (ver docs/IOS.md)."
+          exit 1
+        fi
+    - name: Instalar dependencias
+      script: npm ci
+    - name: Verificar tipos y lint
+      script: |
+        set -e
+        npm run typecheck
+        npm run lint:offline
+    - name: Número de build
+      script: |
+        # Siempre creciente (Apple rechaza números repetidos). La versión que ve el usuario
+        # (1.0.0, 1.1.0…) se cambia a mano en app.config.ts y hay que subirla en cada release;
+        # si no, Apple rechaza con 90062/90186 (ver nota en el pipeline de Piki).
+        echo "BUILD_NUMBER=$(date +%s)" >> "$CM_ENV"
+    - name: Generar proyecto iOS (Expo prebuild)
+      script: |
+        set -e
+        # Genera ios/ con CocoaPods. Usa BUILD_NUMBER y EXPO_PUBLIC_API_URL de arriba.
+        npx expo prebuild --platform ios --clean
+        if [ ! -d "ios/$XCODE_NAME.xcworkspace" ]; then
+          echo "Expo no generó ios/$XCODE_NAME.xcworkspace (el nombre sale de \"name\" en app.config.ts). Contenido de ios/:"
+          ls ios
+          exit 1
+        fi
+    - name: Preparar keychain para firmar
+      script: keychain initialize
+    - name: Buscar (o crear si no existe) el perfil de distribución
+      script: |
+        set -e
+        # CERTIFICATE_PRIVATE_KEY está en base64: el campo de texto de Codemagic no conserva los
+        # saltos de línea de un PEM pegado directo. Se decodifica a un archivo temporal y se pasa
+        # con "@file:". --create también registra el Bundle ID si todavía no existe en Apple;
+        # --strict-match-identifier evita que ar.movi.app tome Bundle IDs que empiecen igual.
+        echo "$CERTIFICATE_PRIVATE_KEY" | base64 --decode > /tmp/certificate_key.pem
+        app-store-connect fetch-signing-files "$BUNDLE_ID" \
+          --type IOS_APP_STORE \
+          --strict-match-identifier \
+          --create \
+          --certificate-key "@file:/tmp/certificate_key.pem"
+    - name: Agregar el certificado de firma al keychain
+      script: keychain add-certificates
+    - name: Configurar firma en el proyecto Xcode
+      script: xcode-project use-profiles --project "ios/$XCODE_NAME.xcodeproj"
+    - name: Compilar .ipa firmado
+      script: |
+        # Con CocoaPods hay .xcworkspace (en Piki, con SPM, era .xcodeproj). El .ipa va a
+        # build/ios/ipa en la raíz del repo porque `artifacts` se resuelve desde ahí.
+        xcode-project build-ipa \
+          --workspace "ios/$XCODE_NAME.xcworkspace" \
+          --scheme "$XCODE_NAME" \
+          --ipa-directory "$CM_BUILD_DIR/build/ios/ipa"
+
+  ios_artifacts: &ios_artifacts
+    - build/ios/ipa/*.ipa
+    - /tmp/xcodebuild_logs/*.log
+
+  ios_publishing: &ios_publishing
+    app_store_connect:
+      auth: integration
+      # false: el .ipa se sube y procesa y queda disponible para los testers INTERNOS de TestFlight,
+      # sin pedir la revisión beta de Apple (que exige "Test Information" y una cuenta de prueba
+      # completas; es IOS-02). Pasar a true cuando exista un grupo externo y esos datos.
+      submit_to_testflight: false
+      # No agregar beta_groups con un grupo INTERNO: la API de App Store Connect no lo acepta
+      # y marca el build en rojo aunque el .ipa ya esté subido (aprendido en Piki).
 
 workflows:
-  ios-release:
-    name: MOVI iOS → TestFlight
+  ios-pasajero:
+    name: MOVI Pasajero iOS → TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: mobile
     integrations:
       app_store_connect: piki_asc
     environment:
-      # Igual que en Piki: sin el bloque "ios_signing" (falla antes de correr
-      # nuestros scripts si el perfil no existe). Firmamos a mano más abajo.
+      # Sin el bloque "ios_signing": corre ANTES de nuestros scripts y falla sin log si el perfil
+      # no existe. Se firma a mano en los scripts, que sí crean el perfil.
       groups:
         - default
-        - movi
       vars:
         BUNDLE_ID: "ar.movi.app"
-        XCODE_WORKSPACE: "ios/MOVI.xcworkspace"
-        XCODE_SCHEME: "MOVI"
+        XCODE_NAME: "MOVI"
+        EXPO_PUBLIC_API_URL: "https://movi-kodo-lab.vercel.app"
       node: 22
       xcode: latest
       cocoapods: default
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: main
-          include: true
-      cancel_previous_builds: true
-    scripts:
-      - name: Instalar dependencias
-        script: npm ci
-      - name: Verificar tipos y lint
-        script: |
-          npx tsc --noEmit
-          npx expo lint
-      - name: Número de build
-        script: |
-          # Siempre creciente (Apple rechaza números repetidos). La versión que
-          # ve el usuario (1.0.0, 1.1.0…) se cambia a mano en app.config.ts.
-          echo "BUILD_NUMBER=$(date +%s)" >> $CM_ENV
-      - name: Generar proyecto iOS (Expo prebuild)
-        # Reemplaza a "npx cap sync ios" de Piki. Genera ios/ con CocoaPods.
-        script: npx expo prebuild --platform ios --clean
-      - name: Preparar keychain para firmar
-        script: keychain initialize
-      - name: Buscar (o crear si no existe) el perfil de distribución
-        script: |
-          echo "$CERTIFICATE_PRIVATE_KEY" | base64 --decode > /tmp/certificate_key.pem
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create \
-            --certificate-key "@file:/tmp/certificate_key.pem"
-      - name: Agregar el certificado de firma al keychain
-        script: keychain add-certificates
-      - name: Configurar firma en el proyecto Xcode
-        script: xcode-project use-profiles
-      - name: Compilar .ipa firmado
-        script: |
-          # Con CocoaPods hay .xcworkspace (en Piki, con SPM, era .xcodeproj).
-          xcode-project build-ipa \
-            --workspace "$CM_BUILD_DIR/mobile/$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME" \
-            --ipa-directory "$CM_BUILD_DIR/build/ios/ipa"
-    artifacts:
-      - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
-        # No agregar beta_groups con un grupo INTERNO (falla igual que en Piki).
+    triggering: *ios_triggering
+    when:
+      changeset:
+        includes:
+          - "mobile/**"
+        excludes:
+          - "**/*.md"
+    scripts: *ios_scripts
+    artifacts: *ios_artifacts
+    publishing: *ios_publishing
+
+  ios-conductor:
+    name: MOVI Conductor iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: driver
+    integrations:
+      app_store_connect: piki_asc
+    environment:
+      groups:
+        - default
+      vars:
+        BUNDLE_ID: "ar.movi.conductor"
+        XCODE_NAME: "MOVIConductor"
+        EXPO_PUBLIC_API_URL: "https://movi-kodo-lab.vercel.app"
+      node: 22
+      xcode: latest
+      cocoapods: default
+    triggering: *ios_triggering
+    when:
+      changeset:
+        includes:
+          - "driver/**"
+        excludes:
+          - "**/*.md"
+    scripts: *ios_scripts
+    artifacts: *ios_artifacts
+    publishing: *ios_publishing
 
   android-release:
-    name: MOVI Android → AAB
+    # SIN VERIFICAR: pertenece a AND-01 (después del candidato de lanzamiento). No se probó en
+    # Codemagic ni en un dispositivo; se conserva como punto de partida.
+    name: MOVI Pasajero Android → AAB (sin verificar)
     max_build_duration: 60
     instance_type: linux_x2
     working_directory: mobile
     environment:
-      groups:
-        - movi
+      vars:
+        EXPO_PUBLIC_API_URL: "https://movi-kodo-lab.vercel.app"
       # Creá el keystore una sola vez en Codemagic > Code signing identities
       # > Android keystores, con el nombre "movi_keystore". ¡Guardá una copia!
       android_signing:
@@ -103,7 +198,7 @@ workflows:
       - name: Instalar dependencias
         script: npm ci
       - name: Número de build
-        script: echo "BUILD_NUMBER=$(( $(date +%s) / 60 ))" >> $CM_ENV
+        script: echo "BUILD_NUMBER=$(( $(date +%s) / 60 ))" >> "$CM_ENV"
       - name: Generar proyecto Android
         script: npx expo prebuild --platform android --clean
       - name: Compilar AAB firmado

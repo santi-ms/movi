@@ -46,7 +46,7 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | QA-03 | Builds y dos teléfonos: GPS, bloqueo, navegación externa, push, PIN/chat/cobro; evidencia por escenario | QA-02, INT-04, IOS-01 | M | Pendiente |
 | QA-04 | Medir arranque/interacción, memoria, batería, latencia y costo de polling; corregir cuellos medidos | QA-02 | M | Pendiente |
 | REL-01 | Logs sin datos sensibles, correlación, alertas y runbook de despliegue/reversión/recuperación ensayado | API-06, QA-01 | A | Pendiente |
-| IOS-01 | Pipeline iOS de ambas apps; firma/IDs comprobados y builds instalables con entorno correcto | BASE-02, ENT-03, CON-06 | M | Pendiente |
+| IOS-01 | Pipeline iOS de ambas apps; firma/IDs comprobados y builds instalables con entorno correcto | BASE-02, ENT-03, CON-06 | M | En curso, Claude Code 18/10/2026; pipeline y configuración verificados localmente (R-006, [IOS](IOS.md)); falta la primera build en Codemagic, que requiere acciones de Santino (repo conectado, apps en App Store Connect) |
 | IOS-02 | Beta TestFlight distribuida con instrucciones y registro de errores; smoke nativo completo | IOS-01, QA-02 | M | Pendiente |
 | IOS-03 | Piloto reducido con soporte, conductores verificados, métricas y registro de incidentes | IOS-02, QA-03, OPS-02, OPS-03, OPS-04, NEG-01, NEG-03, LEG-01 | H | Pendiente |
 | IOS-04 | Fichas/privacidad/capturas/acceso de revisión y requisitos vigentes contrastados con código/datos | IOS-02, UX-04, LEG-01 | M | Pendiente |

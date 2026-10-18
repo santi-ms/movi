@@ -72,6 +72,20 @@
 - Para Codex/API: ETA de recogida inventada en la cotización sin conductores reales; geocodificación inversa que toma comercios como origen. Para negocio/legal: copia de categoría "Remisería habilitada" (NEG-03), "precio cerrado / sin tarifa dinámica" y "cancelar no tiene costo" (NEG-01), URLs legales antes de tienda (LEG-01).
 - Los cambios locales de Codex (`api/src/services/otp.ts` y sus filas de TAREAS) quedaron fuera de este commit.
 
+## R-006 — Pipeline iOS de Codemagic para Pasajero y Conductor
+
+18/10/2026, Argentina. Claude Code. IOS-01 en curso: pipeline y configuración verificados desde Windows; **ninguna build corrió en Codemagic**. Guía y pasos humanos: [IOS](IOS.md). Sin cambios en `api/`, migraciones ni datos.
+
+- `codemagic.yaml`: workflows `ios-pasajero` (`mobile/`, `ar.movi.app`) e `ios-conductor` (`driver/`, `ar.movi.conductor`) con pasos compartidos por anclas: guarda de la URL de la API y de `CERTIFICATE_PRIVATE_KEY`, `npm ci`, typecheck y `lint:offline`, número de build, `expo prebuild`, firma manual (keychain, `fetch-signing-files --create --strict-match-identifier`, `use-profiles` con el proyecto explícito), `build-ipa` y subida. El workflow anterior `ios-release` pasó a `ios-pasajero`. `android-release` se conserva sin verificar (AND-01) y deja de depender de un grupo `movi`.
+- `EXPO_PUBLIC_API_URL=https://movi-kodo-lab.vercel.app` queda en `vars` (pública, versionada). Canales de soporte y URLs legales no se definieron: no están confirmados. `submit_to_testflight: false` (D-009).
+- Validación del yaml: se parseó con anclas (js-yaml 4.3.2) y pasó contra el esquema oficial `codemagic.io/codemagic-schema.json` (ajv 6.15; el mismo validador rechaza un `instance_type` inválido y claves desconocidas). Los 10 scripts de cada workflow pasan `bash -n`. La guarda de URL se ejecutó con 8 casos: acepta solo HTTPS público con clave presente; rechaza vacía, HTTP, localhost, IP, credenciales, parámetros y clave ausente.
+- Configuración pública (`expo config --type public` con `NODE_ENV=production`, URL HTTPS, `BUILD_NUMBER`): Pasajero `ar.movi.app`, Conductor `ar.movi.conductor`, `apiUrl` correcta en ambos. Hallazgo: `expo config` no aplica la regla de `app.config.ts` aunque `NODE_ENV=production`; `expo export` sí (falla sin URL).
+- `npx expo-doctor`: Pasajero 20/20; Conductor tenía un fallo real (`expo-asset`, peer requerida por `expo-audio`, podía fallar fuera de Expo Go). Se agregó `expo-asset ~58.0.16` a `driver/package.json`/lockfile (la versión que ya estaba resuelta; sin dependencias nuevas) y pasó 20/20. Typecheck y `lint:offline` pasan en ambas, antes y después.
+- `npx expo export --platform ios` (con URL HTTPS) compila en ambas: bundle Hermes de ~6,8 MB (Pasajero) y ~6,7 MB (Conductor) en una carpeta temporal.
+- `expo prebuild --platform ios` no corre en Windows. Se ensayó en WSL Ubuntu 22.04 con Node 22.16 sobre una copia (`npm ci` + `prebuild --no-install`): generó `ios/MOVI.xcodeproj` y `ios/MOVIConductor.xcodeproj` con esquemas `MOVI` y `MOVIConductor`, `PRODUCT_BUNDLE_IDENTIFIER` correcto, `CFBundleVersion` tomado de `BUILD_NUMBER`, `CFBundleShortVersionString` 1.0.0, `NSAllowsArbitraryLoads` desactivado y `UIBackgroundModes` `location`/`fetch` solo en Conductor. Sin URL, `prebuild` termina bien (de ahí la guarda del workflow).
+- Evidencia NO obtenida: `pod install`, `.xcworkspace`, compilación de Xcode, firma, perfil, subida a App Store Connect, procesamiento en TestFlight e instalación en un iPhone; los filtros `when` y las anclas dentro de Codemagic; permisos de la clave de la API para crear Bundle IDs.
+- Para Santino (agrupado en [IOS](IOS.md)): conectar el repo en Codemagic, comprobar `piki_asc` y el grupo `default`, registrar los dos App IDs y crear las dos apps en App Store Connect (nombre público único), y disparar la primera build. Para Codex/Santino: una TestFlight contra producción no permite ingresar sin proveedor SMS (INT-01) o un entorno demo; decidir antes de QA-03/IOS-02. Pendiente para IOS-04: permisos de ubicación "siempre" y textos genéricos en inglés en Pasajero.
+
 ## Plantilla de nueva entrega
 
 ```text
