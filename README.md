@@ -17,7 +17,7 @@ mobile/             Pasajeros: Expo SDK 58, React Native, TypeScript, Expo Route
 driver/             Conductores: app Expo independiente, implementación funcional en verificación
 api/                Hono + Neon/Postgres; migraciones y scripts de integración
 docs/               Estado, plan, tareas, calidad y continuidad entre agentes
-codemagic.yaml      Workflows actuales de pasajeros iOS/Android
+codemagic.yaml      Workflows iOS de Pasajero y Conductor (Android sin verificar); ver docs/IOS.md
 ```
 
 Las apps usan React Query, Zustand y diseño claro/oscuro. `mobile/` es fuente de componentes compartidos mediante `driver/scripts/sync-design.mjs`; revisar diferencias antes de sincronizar.
@@ -71,6 +71,6 @@ Desde `api/`, `npm run smoke` y `npm run smoke:driver` crean/modifican y elimina
 - Vercel: [KodoLab / movi](https://vercel.com/kodo-lab/movi), raíz `api`, Hono y ejecución `gru1` (São Paulo).
 - Push a `main` dispara despliegue de API. Revisar cambios, variables, esquema y región antes de publicar.
 - Base existente en Neon. Credenciales fuera de Git y pruebas separadas de datos operativos.
-- Codemagic tiene workflows de pasajeros; verificar integración/firma/permisos antes de afirmar que distribuye. Falta pipeline de Conductor y evidencia de builds instalables.
+- Codemagic tiene workflows iOS de Pasajero y Conductor, validados solo desde Windows ([IOS](docs/IOS.md)): ninguna build corrió todavía, así que firma, TestFlight e instalación siguen sin evidencia.
 
 Producción desactiva OTP de desarrollo, conductores simulados y autoaprobación; sin proveedor SMS, el ingreso general devuelve un error de servicio no configurado. Las pruebas completas se hacen en la base aislada. Ver [entornos](docs/ENTORNOS.md), [contratos API](docs/API.md) e [inventario de rutas](docs/API-ROUTES.md). Operar requiere servicios reales, soporte, reglas comerciales, privacidad y pruebas nativas; ver [PLAN](docs/PLAN.md).
