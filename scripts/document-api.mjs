@@ -10,7 +10,8 @@ const groups = [
   ['me', '/v1/me', 'Pasajero'], ['geo', '/v1', 'Público; waitlist admite sesión'],
   ['quotes', '/v1/quotes', 'Sesión opcional'], ['rides', '/v1/rides', 'Pasajero y propiedad'],
   ['driver', '/v1/driver', 'Conductor; acciones operativas exigen aprobación'],
-  ['webhooks', '/v1/webhooks', 'Proveedor; validación de pago en revisión'],
+  ['operations', '/v1/ops', 'Sesión operativa; permisos viewer/reviewer/admin'],
+  ['webhooks', '/v1/webhooks', 'Firma de proveedor y validación de recurso/importe; sandbox real pendiente'],
 ];
 const rows = [];
 for (const [file, prefix, auth] of groups) {

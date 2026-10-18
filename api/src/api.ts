@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { logger } from "hono/logger";
+import { randomUUID } from 'node:crypto';
 import { assertEnv } from "./env.js";
 import { ApiError } from "./lib/errors.js";
 import type { AppEnv } from "./middleware/auth.js";
@@ -13,18 +13,27 @@ import { quotes } from "./routes/quotes.js";
 import { rides } from "./routes/rides.js";
 import { webhooks } from "./routes/webhooks.js";
 import { sessionBridge } from './routes/sessionBridge.js';
+import { operations } from './routes/operations.js';
 
 assertEnv();
 
 export const app = new Hono<AppEnv>();
 
-app.use(logger());
+app.use(async (c, next) => {
+  const requestId = randomUUID();
+  c.header('X-Request-ID', requestId);
+  const started = Date.now();
+  await next();
+  console.log(JSON.stringify({ event: 'http', requestId, method: c.req.method,
+    route: c.req.routePath, status: c.res.status, durationMs: Date.now() - started }));
+});
 app.use(cors({ origin: "*", allowHeaders: ["Authorization", "Content-Type"], allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE"] }));
 
 app.get("/", (c) => c.json({ name: "MOVI API", ok: true }));
 app.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
 
 app.route('/v1', sessionBridge);
+app.route('/v1/ops', operations);
 app.route("/v1/auth", auth);
 app.route("/v1/me", me);
 app.route("/v1", geo);
@@ -44,6 +53,8 @@ app.onError((err, c) => {
   if (err instanceof SyntaxError) {
     return c.json({ error: { code: "invalid_json", message: "El cuerpo no es JSON válido" } }, 400);
   }
-  console.error(err);
+  // Nunca registrar cuerpo, SQL, credenciales, teléfonos ni stack del proveedor.
+  const code = 'code' in err && typeof err.code === 'string' && /^[A-Z0-9]{5}$/.test(err.code) ? err.code : undefined;
+  console.error(JSON.stringify({ event: 'internal_error', requestId: c.res.headers.get('X-Request-ID'), type: err.name, code }));
   return c.json({ error: { code: "internal", message: "Algo salió mal. Probá de nuevo." } }, 500);
 });

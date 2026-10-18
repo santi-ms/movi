@@ -54,4 +54,9 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/driver/rides/:id/messages` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/earnings` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/history` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
-| POST | `/v1/webhooks/mercadopago` | Proveedor; validación de pago en revisión | `api/src/routes/webhooks.ts` |
+| GET | `/v1/ops/me` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
+| POST | `/v1/ops/logout` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
+| GET | `/v1/ops/drivers` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
+| PATCH | `/v1/ops/drivers/:id/status` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
+| GET | `/v1/ops/audit` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
+| POST | `/v1/webhooks/mercadopago` | Firma de proveedor y validación de recurso/importe; sandbox real pendiente | `api/src/routes/webhooks.ts` |

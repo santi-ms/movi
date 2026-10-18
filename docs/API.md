@@ -13,7 +13,7 @@ Los endpoints OTP conservan sus solicitudes/respuestas. Una verificación correc
 
 El teléfono se deriva del servidor: no se acepta phone/role en el cuerpo. Los tokens son diferentes, conservan sus middleware/permisos y su cierre de sesión independiente. Una cuenta de conductor nueva sigue pending y sin ficha: verificar el teléfono no aprueba a la persona/vehículo. Al intercambiar se copia la fecha **original**; ir y volver no renueva la ventana. Sin sesión, revocada o vencida: 401. Verificación antigua/NULL o destino de revisión no permitido: 409 phone_verification_required. Cuerpo inesperado: 400 validation.
 
-Para Claude: después de un OTP, intercambiar inmediatamente y guardar cada respuesta en su almacén SecureStore correspondiente. Si el segundo paso falla, conservar la sesión ya obtenida y permitir reintentar; si la ventana expiró, pedir un OTP nuevo. No almacenar un token en ambos almacenes ni usarlo contra endpoints del otro modo. Sesiones anteriores a 005 tienen fecha NULL; requieren verificar una vez para intercambiar. No se cambiaron aún los clientes mobile/.
+Claude integró el intercambio en R-013. Cada respuesta se guarda en su almacén SecureStore correspondiente; si la ventana expiró se solicita un OTP nuevo. No almacenar un token en ambos almacenes ni usarlo contra endpoints del otro modo. Sesiones anteriores a 005 tienen fecha NULL; requieren verificar una vez para intercambiar. Esta entrega de Codex no modifica mobile/.
 
 El contrato está probado solo localmente contra movi_test y **no está desplegado**. Antes de publicar hay que aprobar push y aplicar 005 al destino revisado; las variables de producción no se cambiaron.
 
@@ -39,11 +39,11 @@ El contrato está probado solo localmente contra movi_test y **no está desplega
 | Inicio | `pin` de cuatro dígitos | `{ride}`; debe estar arrived; intentos limitados |
 | Chat | `body` al enviar | `{message}` o `{messages}`; acceso limitado por propiedad y etapa |
 | Fin/cobro | ID de viaje; endpoint complete/cash | `{ride}`; fin y confirmación de efectivo son acciones diferentes |
-| Calificación | `rating,tags?,comment?,tip?` | `{ride}`; completado; idempotencia/contabilidad aún en API-04 |
+| Calificación | `rating,tags?,comment?,tip?` | `{ride}`; completado; un envío lógico, repetición idéntica 200, modificación 409 rating_conflict |
 | Mercado Pago | ID del viaje finalizado | `{url}` de Checkout; webhook consulta proveedor; validaciones completas pendientes INT-03 |
 | Ganancias | `date?` en formato de calendario | Fecha, totales y lista de viajes; no sustituye un sistema de liquidación/conciliación |
 | Historial conductor | `GET /v1/driver/history`, `limit?` 1–50 (20 por defecto), `cursor?` opaco | `{rides,nextCursor}`; propios completados/cancelados, orden requested_at/id descendente, sin datos del pasajero. Cursor inválido: 400 invalid_cursor; requiere conductor aprobado |
-| Salir de Conductor | `POST /v1/driver/auth/logout` | Desconecta pedidos y revoca la sesión actual; 409 ride_in_progress con viaje activo. Atomicidad con aceptación concurrente sigue pendiente API-03/05 |
+| Salir de Conductor | `POST /v1/driver/auth/logout` | Desconecta, libera ofertas y revoca la sesión actual atómicamente respecto de aceptación; 409 ride_in_progress con viaje activo |
 
 Estados de viaje: searching → accepted → arrived → in_progress → completed; salidas canceled/no_drivers según reglas. Esta es la secuencia esperada, no prueba de atomicidad: API-01/API-03 deben cubrir transiciones concurrentes y negativas. Cuentas de conductor: pending/approved/suspended.
 
@@ -54,3 +54,17 @@ Estados de viaje: searching → accepted → arrived → in_progress → complet
 - Tipos no detectan por sí solos rutas inexistentes ni divergencias de JSON. El inventario y los smoke son una base; la suite de contratos/concurrencia sigue pendiente QA-01.
 - Pagos, contador de viajes/calificación, consumo OTP y despacho concurrente requieren revisión adicional; dos recorridos exitosos no los certifican.
 - Cotización: el cliente de pasajero ya acepta `pickupEtaMin: null` (UX-H13), pero el servidor siempre devuelve un tiempo estimado aunque no haya conductores reales cerca. Ajustarlo en API/INT-02.
+
+## Consistencia e idempotencia (local, migración 006)
+
+`POST /v1/rides` usa `(pasajero,quoteId)` como clave natural persistente. Ocho reintentos devuelven el mismo ride y 201, incluso tras finalizar/cancelar y vencer la cotización. Cambiar rideType/paymentMethod/note para esa clave responde 409 idempotency_conflict; pedir un viaje nuevo requiere cotizar de nuevo. Una cotización privada ajena devuelve 404; las públicas sin usuario siguen utilizables. El índice de un viaje activo por pasajero se conserva.
+
+Despacho, aceptación, rechazo, desconexión, logout y revisión operativa se coordinan mediante un bloqueo transaccional compartido y un snapshot posterior al bloqueo. No hay llamadas a proveedores mientras se mantiene. Es una solución inicial que serializa estas escrituras; falta medir carga antes de particionarla. Empate geográfico: UUID como desempate estable. Un conductor recibe a lo sumo una oferta activa; el vencimiento permite reasignar sin repetir al que ya la recibió. GPS de más de 45 s o presencia de más de 30 s impiden recibir/aceptar. La aceptación confirma viaje e historial de oferta en una transacción y vuelve a comprobar sesión/aprobación/online/GPS/vencimiento después de calcular la ruta. **Ya no hay tres segundos de gracia**. Reintentos del mismo conductor ya asignado devuelven su viaje; otro conductor recibe 409 offer_gone/driver_busy.
+
+PIN: incrementos condicionados al estado arrived y a intentos disponibles, sin superar seis aun con concurrencia. El correcto no saltea el bloqueo. Un intento restante usa singular. Fin de viaje repetido devuelve el mismo viaje y fecha; trips_count se incrementa una vez al finalizar, no por calificar. Confirmación de efectivo repetida conserva paid_at y **paid_amount del primer cobro**.
+
+La primera calificación se guarda una vez; tip admite centavos (0–100000). La propina puede declararse después del cobro en efectivo: se actualiza rides.tip y se recalculan ganancias e historial, sin cambiar la constancia previa ni asumir que se recibió dinero adicional. Earnings.total, fares y tips son importes brutos declarados del día de finalización en Argentina, también si la propina llega otro día. `collected` suma paid_amount conocidos; `outstanding` muestra el saldo declarado no confirmado. Pagos antiguos con paid_amount NULL no se inventan ni se cuentan como deuda: `unreconciledPaidTrips` los identifica. DriverRide añade paidAmount nullable. Home/Actividad deben refrescar earnings al volver o recibir la propina; esto requiere invalidación/polling del cliente de Claude, no se modificó mobile/.
+
+Mercado Pago: un checkout por viaje con importe congelado; múltiples consultas reutilizan URL. Durante creación o ante respuesta incierta: 409 payment_in_progress; primer fallo externo: 502 payment_uncertain. No se vuelve a llamar a ciegas al proveedor. Cambiar la propina después de reservar checkout responde 409 rating_conflict; primero se define propina, luego se pide el link. Viaje en efectivo o ya pagado no genera otro checkout. La respuesta sigue `{url}`. Las aprobaciones del proveedor requieren firma HMAC con MP_WEBHOOK_SECRET, data.id consistente, reloj dentro de cinco minutos, recurso consultado, ID, ARS, referencia e importe exactos. Constancias por provider_id; duplicados no duplican crédito ni una notificación vieja revierte paid. Falta sandbox real y conciliación/reembolsos (INT-03): esto no certifica cobro externo único en todos los casos.
+
+Nuevo acceso de operación `/v1/ops`: ver [OPERACION](OPERACION.md). Correlación X-Request-ID y despliegue/recuperación: [runbook](DESPLIEGUE-RECUPERACION.md). Migración 006 aplicada solo en movi_test. Contrato no desplegado; 005/006 y variables nuevas requieren revisión/aprobación del destino antes de publicar.

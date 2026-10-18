@@ -150,6 +150,7 @@ try {
   step("conductor rechazó el pedido; la pasajera canceló y vuelve a pedir");
 
   // Segundo pedido: lo acepta.
+  order.quoteId = (await call<{ id: string }>('POST','/v1/quotes',riderToken,{origin:ORIGIN,destination:DEST})).id;
   const ride = (await call<{ ride: RiderRide }>("POST", "/v1/rides", riderToken, order)).ride;
   state = (await call<{ state: State }>("POST", "/v1/driver/location", driverToken, DRIVER_START)).state;
   expect(state.offer?.rideId === ride.id, "llega el segundo pedido");
@@ -245,6 +246,7 @@ try {
   expect(earnings.totals.trips === 1 && earnings.totals.total === price + 500, "las ganancias suman tarifa y propina");
   step(`ganancias de hoy (${earnings.date}): $${earnings.totals.total} en ${earnings.totals.trips} viaje(s), propinas $${earnings.totals.tips}`);
 
+  order.quoteId = (await call<{ id: string }>('POST','/v1/quotes',riderToken,{origin:ORIGIN,destination:DEST})).id;
   const canceledOwn = (await call<{ ride: RiderRide }>('POST', '/v1/rides', riderToken, order)).ride;
   await call('POST', '/v1/driver/location', driverToken, DRIVER_START);
   await call('POST', `/v1/driver/offers/${canceledOwn.id}/accept`, driverToken);
@@ -259,6 +261,7 @@ try {
 
   // ---------- Con el simulador activo, si el conductor real rechaza, sigue uno simulado ----------
   env.simulatedDrivers = true;
+  order.quoteId = (await call<{ id: string }>('POST','/v1/quotes',riderToken,{origin:ORIGIN,destination:DEST})).id;
   const third = (await call<{ ride: RiderRide }>("POST", "/v1/rides", riderToken, order)).ride;
   state = (await call<{ state: State }>("POST", "/v1/driver/location", driverToken, DRIVER_START)).state;
   expect(state.offer?.rideId === third.id, "el pedido va primero al conductor real");

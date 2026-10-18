@@ -1,5 +1,38 @@
 # Ingreso de testers y revisión: decisión pendiente
 
+## Plan de primera beta — preparado, sin ejecutar (continuación de R-013)
+
+La app ya integra from-passenger y from-driver (Claude, R-013). No necesita otra implementación de intercambio. Falta que Santino apruebe un demo HTTPS propio y el destino del build. Esta entrega no crea proyectos, ramas, deployments ni variables remotas, ni solicita push implícitamente.
+
+1. Aprobar nombre/destino de un proyecto Vercel de demo, raíz api y región gru1, con dominio distinto del operativo. Git debe publicar únicamente el commit revisado; no enlazar un push automático a main como forma de probarlo.
+2. Preparar DB/rol/credenciales propios en São Paulo, vacíos o con esquema y semillas sintéticas; no copiar personas, sesiones ni pagos reales. No usar la movi_test compartida durante una beta externa. Registrar manifiesto del destino aprobado antes de adaptar el provisionador privado, que hoy solo admite movi_test.
+3. Aplicar 001–006; cargar exclusivamente ciudades/tarifas y vehículos de demostración. Preparar una identidad privada de revisión para ambos modos y comprobar sus marcas is_review. No retirar guardas para reutilizar el helper contra cualquier host.
+4. Transferir variables en privado, verificar salud y flujo ingreso → ambos modos → viaje → efectivo → propina → ganancias. Probar 403 con teléfono ajeno y rechazo de tokens de revisión fuera del demo. Repetir negativos de concurrencia en QA, sin mezclar ensayos destructivos con testers.
+5. Claude configura la URL HTTPS aprobada en el build único y las notas privadas de revisión. Dejar visible que es demostración; cuentas y vehículos sintéticos. Probar en iPhone antes de distribuir TestFlight. Sin Mercado Pago ni SMS reales.
+6. Registrar commit/deployment/URL/DB y resultado; dar acceso privado a los testers aprobados. Los pasos iOS y distribución se mantienen a cargo de Claude/Santino en IOS.md.
+
+| Variable del demo | Valor o procedencia preparada |
+| --- | --- |
+| MOVI_ENV | demo |
+| DATABASE_URL | Secreto nuevo del destino aislado aprobado; no producción ni QA activa |
+| DEMO_DATABASE_HOST | Host exacto de esa DB, normalizado sin -pooler |
+| PREVIEW_DATABASE_HOST | Mismo host si VERCEL_ENV=preview |
+| SECRET_KEY | Aleatoria propia, mínimo 32 caracteres; no reutilizar otra |
+| DEMO_PHONES | Allowlist privada explícita, +549 y diez dígitos |
+| REVIEW_DRIVER_PHONE / REVIEW_DRIVER_CODE | Par privado: teléfono permitido y código de seis dígitos; no incrustar en cliente/MD |
+| REVIEW_PHONE / REVIEW_CODE | Vacíos: el acceso privado compartido de conductor también habilita al pasajero |
+| OTP_DEV_MODE | false para distribución; el acceso privado no depende de __DEV__ ni expone devCode |
+| SIMULATED_DRIVERS | true |
+| DRIVER_AUTO_APPROVE | false; solo revisión marcada se aprueba en demo |
+| SIM_TIME_SCALE | 1 para recorridos de beta; aceleración solo si se comunica y se prueba expresamente |
+| COVERAGE_MODE | strict, con ciudad de demo explícita en semillas |
+| PUBLIC_BASE_URL | URL HTTPS propia del demo aprobado |
+| GOOGLE_MAPS_API_KEY | Clave restringida del entorno, si se aprueba; sin ella el mapa/ruta de desarrollo requiere validar cobertura |
+| TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM / TWILIO_MESSAGING_SERVICE_SID | Vacíos |
+| MP_ACCESS_TOKEN / MP_WEBHOOK_SECRET | Vacíos; demo rechaza token de cobro |
+
+No cargar TEST_DATABASE_HOST/TEST_BRANCH_ID ni credenciales de scripts en Vercel. No sobreescribir variables de Production del proyecto operativo. El archivo privado de revisión actual es evidencia local en movi_test, no un paquete de variables listo para copiar a una DB nueva. Guía de publicación y recuperación: [DESPLIEGUE-RECUPERACION](DESPLIEGUE-RECUPERACION.md).
+
 18/10/2026, Codex. La app única ar.movi.app apunta hoy a la API de producción. Sin SMS configurado, ambos inicios OTP responden 501 sms_not_configured: instalar TestFlight no evita este bloqueo. No se cambiaron variables ni recursos de producción.
 
 ## Opciones concretas para Santino

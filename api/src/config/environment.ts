@@ -55,6 +55,7 @@ export function readEnvironment(source: EnvironmentSource) {
     simulatedDrivers: flag(source.SIMULATED_DRIVERS, !safeMode, "SIMULATED_DRIVERS"),
     driverAutoApprove: flag(source.DRIVER_AUTO_APPROVE, !safeMode, "DRIVER_AUTO_APPROVE"),
     mpAccessToken: source.MP_ACCESS_TOKEN ?? "",
+    mpWebhookSecret: source.MP_WEBHOOK_SECRET ?? '',
     publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
   };
   if (safeMode && (config.otpDevMode || config.simulatedDrivers || config.driverAutoApprove || config.simTimeScale !== 1)) {

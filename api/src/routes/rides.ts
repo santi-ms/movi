@@ -7,6 +7,7 @@ import { ApiError, badRequest, conflict, notFound, parse } from "../lib/errors.j
 import { currentUser, requireAuth, type AppEnv } from "../middleware/auth.js";
 import { hasAvailableDriver } from "../services/dispatch.js";
 import { ACTIVE_STATUSES, advanceSimulation, loadRide, toRideDto, type RideRow } from "../services/rides.js";
+import { checkoutFor } from '../services/checkout.js';
 
 export const rides = new Hono<AppEnv>();
 rides.use(requireAuth);
@@ -31,8 +32,16 @@ rides.post("/", async (c) => {
   );
 
   const [quote] = (await db()`select * from quotes where id = ${body.quoteId}`) as Record<string, unknown>[];
-  if (!quote) throw notFound("La cotización no existe");
-  if (new Date(quote.expires_at as string).getTime() < Date.now()) {
+  if (!quote || (quote.user_id !== null && quote.user_id !== user.id)) throw notFound("La cotización no existe");
+  const [previous] = await db()`select id from rides where rider_id = ${user.id} and quote_id = ${body.quoteId}`;
+  if (previous) {
+    const ride = (await loadRide(previous.id as string))!;
+    if (ride.ride_type !== body.rideType || ride.payment_method !== body.paymentMethod || (ride.note ?? '') !== (body.note || '')) {
+      throw conflict('Esa cotización ya se usó con otro pedido.', 'idempotency_conflict');
+    }
+    return c.json({ ride: toRideDto(ride) },201);
+  }
+  if (!previous && new Date(quote.expires_at as string).getTime() < Date.now()) {
     throw new ApiError(422, "quote_expired", "El precio venció. Volvé a cotizar.");
   }
   const option = (quote.prices as { rideType: string; price: number }[]).find((o) => o.rideType === body.rideType);
@@ -48,15 +57,24 @@ rides.post("/", async (c) => {
       insert into rides (rider_id, city_id, quote_id, ride_type, origin_lat, origin_lng, origin_title, origin_address,
         dest_lat, dest_lng, dest_title, dest_address, distance_m, duration_s, route_polyline, price_estimate,
         payment_method, note, pin_code, dispatch_mode, sim_time_scale, match_at)
-      values (${user.id}, ${quote.city_id as string}, ${body.quoteId}, ${body.rideType},
+      select ${user.id}, ${quote.city_id as string}, ${body.quoteId}, ${body.rideType},
         ${origin.lat}, ${origin.lng}, ${quote.origin_title as string}, ${(quote.origin_address as string) ?? null},
         ${quote.dest_lat as number}, ${quote.dest_lng as number}, ${quote.dest_title as string}, ${(quote.dest_address as string) ?? null},
         ${quote.distance_m as number}, ${quote.duration_s as number}, ${quote.polyline as string}, ${option.price},
         ${body.paymentMethod}, ${body.note || null}, ${pinCode()}, ${real ? "real" : "sim"}, ${real ? 1 : env.simTimeScale},
-        ${real ? null : new Date(Date.now() + matchDelayMs)})
+        ${real ? null : new Date(Date.now() + matchDelayMs)}
+      from quotes q where q.id = ${body.quoteId} and q.expires_at > clock_timestamp()
+      on conflict (rider_id, quote_id) where rider_id is not null and quote_id is not null
+        do update set id = rides.id
       returning id
     `) as { id: string }[];
-    const ride = await loadRide(row!.id);
+    const [concurrent] = row ? [] : await db()`select id from rides where rider_id = ${user.id} and quote_id = ${body.quoteId}`;
+    const id = row?.id ?? concurrent?.id;
+    if (!id) throw new ApiError(422,'quote_expired','El precio venció. Volvé a cotizar.');
+    const ride = await loadRide(id as string);
+    if (ride!.ride_type !== body.rideType || ride!.payment_method !== body.paymentMethod || (ride!.note ?? '') !== (body.note || '')) {
+      throw conflict('Esa cotización ya se usó con otro pedido.', 'idempotency_conflict');
+    }
     return c.json({ ride: toRideDto(ride!) }, 201);
   } catch (err) {
     if (String((err as Error).message).includes("rides_one_active_idx")) {
@@ -142,17 +160,25 @@ rides.post("/:id/rate", async (c) => {
       rating: z.number().int().min(1).max(5),
       tags: z.array(z.string().max(40)).max(8).default([]),
       comment: z.string().trim().max(500).optional(),
-      tip: z.number().min(0).max(100_000).default(0),
+      tip: z.number().min(0).max(100_000).multipleOf(0.01).default(0),
     }),
     await c.req.json(),
   );
   const ride = await ownedRide(c.req.param("id"), user.id);
   if (ride.status !== "completed") throw conflict("Solo podés calificar viajes terminados.", "not_completed");
-  await db()`update rides set rating = ${body.rating}, rating_tags = ${body.tags}, rating_comment = ${body.comment ?? null},
+  const result = await db().transaction((q) => [
+    q`select pg_advisory_xact_lock(hashtextextended(${'ride:' + ride.id},0))`,
+    q`update rides set rating = ${body.rating}, rating_tags = ${body.tags}, rating_comment = ${body.comment ?? null},
       tip = ${body.tip}, rated_at = now(), updated_at = now()
-    where id = ${ride.id}`;
-  if (ride.driver_id) {
-    await db()`update drivers set trips_count = trips_count + 1 where id = ${ride.driver_id}`;
+      where id = ${ride.id} and rated_at is null
+        and (${body.tip} = tip or payment_method = 'cash'
+          or (payment_method = 'mercadopago' and not exists(select 1 from payment_checkouts where ride_id = ${ride.id})))
+      returning id`,
+  ]);
+  const current = (await loadRide(ride.id))!;
+  if (!result[1]?.length && (current.rating !== body.rating || Number(current.tip) !== body.tip
+    || JSON.stringify(current.rating_tags ?? []) !== JSON.stringify(body.tags) || (current.rating_comment ?? '') !== (body.comment ?? ''))) {
+    throw conflict('La calificación ya fue guardada o el importe está cerrado para el cobro.', 'rating_conflict');
   }
   return c.json({ ride: toRideDto((await loadRide(ride.id))!) });
 });
@@ -197,23 +223,5 @@ rides.post("/:id/messages", async (c) => {
 rides.post("/:id/pay/mercadopago", async (c) => {
   const user = currentUser(c);
   const ride = await ownedRide(c.req.param("id"), user.id);
-  if (!env.mpAccessToken) throw new ApiError(501, "mp_not_configured", "Mercado Pago todavía no está activado.");
-  if (ride.status !== "completed") throw conflict("Podés pagar cuando termine el viaje.", "not_completed");
-  const total = Number(ride.final_price ?? ride.price_estimate) + Number(ride.tip);
-
-  const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
-    method: "POST",
-    signal: AbortSignal.timeout(8000),
-    headers: { Authorization: `Bearer ${env.mpAccessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      items: [{ id: ride.id, title: `Viaje MOVI a ${ride.dest_title}`, quantity: 1, unit_price: total, currency_id: "ARS" }],
-      external_reference: ride.id,
-      notification_url: env.publicBaseUrl ? `${env.publicBaseUrl}/v1/webhooks/mercadopago` : undefined,
-      back_urls: { success: "movi://pago/ok", failure: "movi://pago/error", pending: "movi://pago/pendiente" },
-      auto_return: "approved",
-    }),
-  });
-  if (!res.ok) throw new ApiError(502, "mp_error", "Mercado Pago no respondió. Probá de nuevo.");
-  const pref = (await res.json()) as { init_point: string };
-  return c.json({ url: pref.init_point });
+  return c.json(await checkoutFor(ride));
 });

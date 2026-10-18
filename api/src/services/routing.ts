@@ -14,13 +14,13 @@ export async function computeRoute(from: LatLng, to: LatLng): Promise<Route> {
     try {
       return await googleRoute(from, to);
     } catch (err) {
-      console.warn("[routing] Google falló, uso alternativa:", (err as Error).message);
+      console.warn(JSON.stringify({event:'routing_fallback',provider:'google'}));
     }
   }
   try {
     return await osrmRoute(from, to);
   } catch (err) {
-    console.warn("[routing] OSRM falló, estimo en línea recta:", (err as Error).message);
+    console.warn(JSON.stringify({event:'routing_fallback',provider:'osrm'}));
   }
   return estimateRoute(from, to);
 }
