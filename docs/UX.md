@@ -4,7 +4,7 @@ Claude Code, 18/10/2026, Argentina. Evidencia en [evidence/pasajero](evidence/pa
 
 **Entorno de la evidencia:** app web de Expo (`mobile/`) en Chromium headless (Playwright 1.60), 390×844 y 320×568, claro y oscuro, ubicación simulada en Oberá. API local en modo desarrollo contra `movi_test` (simulador de conductores ×4). Cuenta sintética 11 0000 0077, eliminada al final. **No** es evidencia nativa: Liquid Glass, hojas nativas, Apple/Google Maps, hápticos, lector de pantalla y texto grande quedan para builds en teléfono (UX-04, QA-03).
 
-## Sistema de diseño (fuente: `mobile/src/theme`, copiado a `driver/` por `sync-design`)
+## Sistema de diseño (`mobile/src/theme`, compartido por el modo pasajero y el modo conductor)
 
 | Pieza | Inventario |
 | --- | --- |
@@ -62,7 +62,7 @@ Pares que ya cumplían: texto principal (≥16:1), botón primario (19:1), acent
 | --- | --- | --- | --- |
 | UX-H01 | Alta | Sin permiso de ubicación la app cotizaba y permitía pedir desde el centro de Oberá sin avisar: el conductor iría a un lugar equivocado | Aviso "No sabemos dónde estás" con "Activar"; sin ubicación no se cotiza hasta elegir el punto de partida (búsqueda o mapa) |
 | UX-H02 | Media | Historial con falla de red mostraba "Todavía no viajaste" | Estado de error con mensaje y "Reintentar"; indicador al cargar más páginas |
-| UX-H03 | Media | Los botones deshabilitados se veían activos: la opacidad animada pisaba la del estado (ambas apps) | Opacidad dentro del estilo animado de `PressableScale`; `accessibilityState.disabled` |
+| UX-H03 | Media | Los botones deshabilitados se veían activos: la opacidad animada pisaba la del estado (modo pasajero y modo conductor) | Opacidad dentro del estilo animado de `PressableScale`; `accessibilityState.disabled` |
 | UX-H04 | Media | Contraste insuficiente en 9 pares (tabla anterior) | Tokens nuevos, compartidos con Conductor |
 | UX-H05 | Media | Contactos y links legales inventados (`hola@movi.ar`, WhatsApp ficticio, URLs) contra D-007 | `EXPO_PUBLIC_SUPPORT_EMAIL/WHATSAPP`, `EXPO_PUBLIC_TERMS_URL/PRIVACY_URL`; sin valor no se muestran |
 | UX-H06 | Baja | El aviso de invitado tapaba el título y el botón atrás del ingreso | Explicación dentro de la pantalla ("Para pedir tu viaje…") |

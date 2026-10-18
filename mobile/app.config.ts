@@ -1,7 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Configuración de MOVI.
+ * Configuración de MOVI: una sola app con modo pasajero y modo conductor.
  * Variables (se cargan en Codemagic o en un .env local):
  *  - EXPO_PUBLIC_API_URL ......... URL pública de la API (obligatoria en builds de tienda)
  *  - IOS_GOOGLE_MAPS_API_KEY ..... activa Google Maps en iOS (si no, Apple Maps)
@@ -15,6 +15,13 @@ const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 if (process.env.NODE_ENV === 'production' && !apiUrl?.startsWith('https://')) {
   throw new Error('Definí EXPO_PUBLIC_API_URL con una URL HTTPS antes de compilar MOVI.');
 }
+
+// Ubicación: el pasajero solo la usa con la app abierta. "Siempre" se pide únicamente en
+// modo conductor, cuando se conecta para recibir viajes (seguir mandándola con Waze o Google Maps).
+const WHEN_IN_USE =
+  'MOVI usa tu ubicación para buscarte el conductor más cercano y completar desde dónde salís. Si manejás con MOVI, también para ofrecerte viajes cerca.';
+const ALWAYS =
+  'Solo si manejás con MOVI: mientras estás en línea o en un viaje, la app sigue compartiendo tu ubicación con el pasajero aunque estés usando Google Maps o Waze.';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -35,12 +42,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       CFBundleDevelopmentRegion: 'es',
       CFBundleAllowMixedLocalizations: true,
-      NSLocationWhenInUseUsageDescription:
-        'MOVI usa tu ubicación para buscarte el conductor más cercano y completar automáticamente desde dónde salís.',
-      NSLocationAlwaysAndWhenInUseUsageDescription:
-        'MOVI usa tu ubicación para buscarte el conductor más cercano mientras esperás tu viaje.',
+      NSLocationWhenInUseUsageDescription: WHEN_IN_USE,
+      NSLocationAlwaysAndWhenInUseUsageDescription: ALWAYS,
       ITSAppUsesNonExemptEncryption: false,
-      LSApplicationQueriesSchemes: ['whatsapp', 'tel'],
+      // Modo conductor: navegar con Google Maps o Waze, llamar y escribir por WhatsApp al pasajero.
+      LSApplicationQueriesSchemes: ['comgooglemaps', 'waze', 'tel', 'whatsapp'],
     },
   },
   android: {
@@ -75,10 +81,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-location',
       {
-        locationWhenInUsePermission:
-          'MOVI usa tu ubicación para buscarte el conductor más cercano y completar automáticamente desde dónde salís.',
+        locationWhenInUsePermission: WHEN_IN_USE,
+        locationAlwaysAndWhenInUsePermission: ALWAYS,
+        // Modo conductor: seguir mandando la ubicación con Waze o Google Maps adelante
+        // (requiere build propio, no Expo Go).
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
       },
     ],
+    // Solo reproduce el aviso de pedido entrante: sin micrófono ni audio en segundo plano.
+    ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     [
       'react-native-maps',
       {

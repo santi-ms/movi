@@ -9,7 +9,10 @@ export default function Gate() {
   const user = useSession((s) => s.user);
   const seenWelcome = usePrefs((s) => s.seenWelcome);
   const askedLocation = usePrefs((s) => s.askedLocation);
+  const mode = usePrefs((s) => s.mode);
 
+  // Quien eligió manejar vuelve directo al modo conductor.
+  if (mode === 'driver') return <Redirect href="/driver" />;
   if (!token && !seenWelcome) return <Redirect href="/welcome" />;
   if (token && !user?.firstName) return <Redirect href="/auth/name" />;
   if (!askedLocation) return <Redirect href="/permissions" />;

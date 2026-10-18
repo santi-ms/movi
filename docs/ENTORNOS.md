@@ -53,7 +53,7 @@ npm run smoke:driver
 
 `db:migrate` prueba por defecto en la rama aislada. Fuera de test, el migrador exige `MIGRATION_DATABASE_HOST` igual al hostname exacto del destino revisado. Antes de aplicar en main: revisar SQL, ensayar en test y validar entorno. La migración 003 permanece igual a Git; 004 contiene el cambio de presencia en foreground y admite que la columna ya exista.
 
-Desde mobile/ y driver/:
+Desde mobile/ (modo pasajero y modo conductor):
 
 ```text
 npm run typecheck

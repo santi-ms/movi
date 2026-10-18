@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { CircleHelp, FileText, Lock, LogOut, MapPin, Shield, Star, Trash2, User, Wallet } from 'lucide-react-native';
+import { Car, CircleHelp, FileText, Lock, LogOut, MapPin, Shield, Star, Trash2, User, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import { Card, Divider, ListRow } from '@/components/ui/ListRow';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/components/ui/Toast';
+import { enterDriverMode } from '@/driver/lib/mode';
 import { paymentInfo } from '@/features/ride/parts';
 import { api } from '@/lib/api';
 import { fullName, prettyPhone } from '@/lib/format';
@@ -131,6 +132,10 @@ export default function Account() {
           <ListRow icon={Wallet} title="Forma de pago" subtitle={paymentInfo[paymentMethod].label} onPress={() => router.push('/payment')} />
         </Group>
       ) : null}
+
+      <Group title="Conductores" delay={90}>
+        <ListRow icon={Car} title="Manejá con MOVI" subtitle="Aceptá viajes y generá ingresos" onPress={enterDriverMode} />
+      </Group>
 
       <Group title="Seguridad" delay={100}>
         <ListRow icon={Shield} title="Centro de seguridad" subtitle="PIN, compartir viaje y emergencias" onPress={() => router.push('/safety')} />

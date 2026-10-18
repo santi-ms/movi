@@ -1,5 +1,7 @@
 # MOVI Conductor: implementación y comprobaciones
 
+> **Desde APP-01 (D-010, [R-007](REGISTRO.md)) el conductor es un modo de la app MOVI**, no una app aparte. El código está en `mobile/src/app/driver` (pantallas) y `mobile/src/driver` (API, sesión, seguimiento y pantallas de la jornada), con las rutas bajo `/driver/...`: donde este documento dice `/home`, `/pin`, `/history`, etc., hoy es `/driver/home`, `/driver/pin`, `/driver/history`. Se entra desde `Cuenta → Manejá con MOVI`. La carpeta `driver/`, `sync-design` y el Bundle ID `ar.movi.conductor` ya no existen; los comandos de `driver/` se corren en `mobile/`. Las comprobaciones descritas abajo se hicieron antes de la unificación y se repitieron después en lo esencial (ver R-007).
+
 Entrega funcional de Codex, 18/10/2026. Entorno de verificación: API local y Neon `movi_test`, rama `movi-integration`. No se usaron cuentas operativas ni pagos/SMS reales.
 
 ## Qué puede hacerse
@@ -33,10 +35,10 @@ Capturas en [evidence/conductor](evidence/conductor): [jornada oscura](evidence/
 ## Comandos reproducibles
 
 - API: `npm test`, `npm run typecheck`, `npm run smoke:driver` desde api/. El smoke incluye cancelados/completados paginados, cursor inválido y bloqueo de logout con viaje activo.
-- Apps: `npm run typecheck` y `npm run lint:offline` en driver/ y mobile/; para el wrapper de Expo usar EXPO_OFFLINE=1 y EXPO_NO_TELEMETRY=1 con `npm run lint`.
-- Contrato/diseño: `node scripts/document-api.mjs --check` y `node driver/scripts/sync-design.mjs --check` desde la raíz.
+- App: `npm run typecheck` y `npm run lint:offline` en mobile/; para el wrapper de Expo usar EXPO_OFFLINE=1 y EXPO_NO_TELEMETRY=1 con `npm run lint`.
+- Contrato: `node scripts/document-api.mjs --check` desde la raíz.
 - API local: `npm start` desde api/, carga exclusivamente .env.development.local.
-- Conductor web: definir EXPO_PUBLIC_API_URL=http://127.0.0.1:8787 y ejecutar `node node_modules/expo/bin/cli start --web --port 8082` desde driver/. Para un teléfono usar IP LAN. Esta vista no compila iOS.
+- Conductor web: definir EXPO_PUBLIC_API_URL=http://127.0.0.1:8787 y ejecutar `node node_modules/expo/bin/cli start --web --port 8082` desde mobile/ y entrar por `Cuenta → Manejá con MOVI` (o directo a `/driver`). Para un teléfono usar IP LAN. Esta vista no compila iOS.
 
 Fixture manual, únicamente movi_test: registrar **Prueba Interfaz**, teléfono sintético **11 0000 0088**, Auto. Desde api/ ejecutar `node --import tsx scripts/run-integration.ts driver-ui ride` para preparar un viaje en llegada y un mensaje de pasajero. La fixture usa el pasajero sintético 11 0000 0089; `pin` consulta su PIN, `pending`/`suspended`/`approved` cambian solo el estado de esa identidad, `cleanup` elimina ambas identidades y sus viajes de fixture. No correr junto con otro tester; `ride` requiere cuenta aprobada y ningún viaje activo. Son comandos que escriben: usan las mismas guardas de destino que el smoke. La fixture de esta entrega se limpió correctamente.
 

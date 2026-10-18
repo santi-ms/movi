@@ -1,8 +1,8 @@
-# MOVI — compilación y distribución en Codemagic (tarea IOS-01).
+# MOVI — compilación y distribución en Codemagic (IOS-01, unificado en APP-01).
 #
+# MOVI es UNA sola app con modo pasajero y modo conductor (mobile/), un solo Bundle ID.
 # Workflows:
-#   ios-pasajero   MOVI (mobile/)            ar.movi.app        -> App Store Connect / TestFlight
-#   ios-conductor  MOVI Conductor (driver/)  ar.movi.conductor  -> App Store Connect / TestFlight
+#   ios   MOVI (mobile/)  ar.movi.app  -> App Store Connect / TestFlight
 #   android-release  (mobile/)  SIN VERIFICAR; pertenece a AND-01 y no se usa todavía.
 #
 # Basado en el pipeline probado de Piki: integración de App Store Connect, firma manual con
@@ -11,9 +11,9 @@
 # Guía completa (qué crear en Codemagic y App Store Connect, cómo disparar y qué verificar):
 # docs/IOS.md. Resumen de lo que hay que tener antes de la primera build:
 #  1. Integración de App Store Connect llamada "piki_asc" (Teams > Integrations). Es de la cuenta
-#     de Apple, no de cada app: sirve para las tres apps. Si se renombra, cambiarla acá.
+#     de Apple, no de cada app: sirve para MOVI y Piki. Si se renombra, cambiarla acá.
 #  2. Grupo de variables "default" con CERTIFICATE_PRIVATE_KEY (base64, el mismo de Piki).
-#  3. En App Store Connect, una app por bundle ID (ar.movi.app y ar.movi.conductor).
+#  3. En App Store Connect, una app con el bundle ID ar.movi.app.
 #
 # La URL de la API es pública (no es un secreto) y se fija acá, en Git, para que una build de
 # distribución nunca salga sin ella ni apunte a localhost. Los canales de soporte y las URLs
@@ -117,8 +117,8 @@ definitions:
       # y marca el build en rojo aunque el .ipa ya esté subido (aprendido en Piki).
 
 workflows:
-  ios-pasajero:
-    name: MOVI Pasajero iOS → TestFlight
+  ios:
+    name: MOVI iOS → TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: mobile
@@ -141,34 +141,7 @@ workflows:
       changeset:
         includes:
           - "mobile/**"
-        excludes:
-          - "**/*.md"
-    scripts: *ios_scripts
-    artifacts: *ios_artifacts
-    publishing: *ios_publishing
-
-  ios-conductor:
-    name: MOVI Conductor iOS → TestFlight
-    max_build_duration: 60
-    instance_type: mac_mini_m2
-    working_directory: driver
-    integrations:
-      app_store_connect: piki_asc
-    environment:
-      groups:
-        - default
-      vars:
-        BUNDLE_ID: "ar.movi.conductor"
-        XCODE_NAME: "MOVIConductor"
-        EXPO_PUBLIC_API_URL: "https://movi-kodo-lab.vercel.app"
-      node: 22
-      xcode: latest
-      cocoapods: default
-    triggering: *ios_triggering
-    when:
-      changeset:
-        includes:
-          - "driver/**"
+          - "codemagic.yaml"
         excludes:
           - "**/*.md"
     scripts: *ios_scripts
@@ -178,7 +151,7 @@ workflows:
   android-release:
     # SIN VERIFICAR: pertenece a AND-01 (después del candidato de lanzamiento). No se probó en
     # Codemagic ni en un dispositivo; se conserva como punto de partida.
-    name: MOVI Pasajero Android → AAB (sin verificar)
+    name: MOVI Android → AAB (sin verificar)
     max_build_duration: 60
     instance_type: linux_x2
     working_directory: mobile

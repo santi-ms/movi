@@ -40,18 +40,19 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | OPS-04 | Cobertura/tarifas versionadas y conciliación/liquidaciones según reglas confirmadas | OPS-01, INT-03, NEG-01, NEG-02 | M | Pendiente |
 | UX-01 | Inventario visual/sistema de diseño; lenguaje, jerarquía, espaciado, contraste, iconos y estados | BASE-01 | A | Verificada, Claude Code 18/10/2026; inventario, contraste medido y 16 hallazgos en UX.md; REGISTRO R-005 |
 | UX-02 | Pulir pasajero en claro/oscuro: búsqueda, encuentro, espera, viaje, pago e historial; evidencia por estado | UX-01, API-01 | A | En curso, Claude Code 18/10/2026; pulido y evidencia web claro/oscuro/compacto en R-005; cierre con API-01 y capturas nativas (QA-03/UX-04) |
-| UX-03 | Pulir Conductor con acciones claras y baja carga visual; sincronización de componentes revisada | UX-01, CON-05, CON-06 | A | Pendiente |
+| UX-03 | Pulir el modo conductor con acciones claras y baja carga visual; componentes compartidos con el modo pasajero revisados | UX-01, CON-05, CON-06 | A | Pendiente |
 | UX-04 | Accesibilidad/contenido: lector, texto grande, foco/teclado, movimiento reducido y errores accionables | UX-02, UX-03 | M | Pendiente |
 | QA-02 | Viaje entre dos clientes, reintentos, recuperación tras cierre/red caída; sin dobles asignaciones | CON-05, CON-06, QA-01, ENT-03 | A | Pendiente |
 | QA-03 | Builds y dos teléfonos: GPS, bloqueo, navegación externa, push, PIN/chat/cobro; evidencia por escenario | QA-02, INT-04, IOS-01 | M | Pendiente |
 | QA-04 | Medir arranque/interacción, memoria, batería, latencia y costo de polling; corregir cuellos medidos | QA-02 | M | Pendiente |
 | REL-01 | Logs sin datos sensibles, correlación, alertas y runbook de despliegue/reversión/recuperación ensayado | API-06, QA-01 | A | Pendiente |
-| IOS-01 | Pipeline iOS de ambas apps; firma/IDs comprobados y builds instalables con entorno correcto | BASE-02, ENT-03, CON-06 | M | En curso, Claude Code 18/10/2026; pipeline y configuración verificados localmente (R-006, [IOS](IOS.md)); falta la primera build en Codemagic, que requiere acciones de Santino (repo conectado, apps en App Store Connect) |
+| APP-01 | Una sola app: el modo conductor entra en `mobile/` (rutas `/driver`, sesiones separadas, ubicación en segundo plano solo al conectarse), se retira `driver/` y queda un único pipeline iOS | UX-01, IOS-01 | A | Verificada en web, Claude Code 18/10/2026; D-010 y [R-007](REGISTRO.md). Sin prueba nativa: ubicación en segundo plano, "Siempre" solo en modo conductor, Apple con dos modos (IOS-04) y ensayo con dos teléfonos (QA-03) |
+| IOS-01 | Pipeline iOS de la app (un workflow, `ar.movi.app`); firma/IDs comprobados y builds instalables con entorno correcto | BASE-02, ENT-03, CON-06 | M | En curso, Claude Code 18/10/2026; pipeline y configuración verificados localmente (R-006 y R-007, [IOS](IOS.md)); falta la primera build en Codemagic, que requiere acciones de Santino (aceptar contrato de Apple, registrar `ar.movi.app`, crear la app en App Store Connect, conectar el repo) |
 | IOS-02 | Beta TestFlight distribuida con instrucciones y registro de errores; smoke nativo completo | IOS-01, QA-02 | M | Pendiente |
 | IOS-03 | Piloto reducido con soporte, conductores verificados, métricas y registro de incidentes | IOS-02, QA-03, OPS-02, OPS-03, OPS-04, NEG-01, NEG-03, LEG-01 | H | Pendiente |
 | IOS-04 | Fichas/privacidad/capturas/acceso de revisión y requisitos vigentes contrastados con código/datos | IOS-02, UX-04, LEG-01 | M | Pendiente |
 | REL-02 | Candidato de lanzamiento con puertas del PLAN cerradas, sin defectos críticos/altos y decisión registrada | IOS-03, IOS-04, REL-01, INT-01, INT-02, INT-03, QA-04 | M | Pendiente |
-| AND-01 | Pipeline/build Android de ambas apps, firma/IDs/permisos y entorno correcto | REL-02 | M | Pendiente |
+| AND-01 | Pipeline/build Android de la app, firma/IDs/permisos y entorno correcto | REL-02 | M | Pendiente |
 | AND-02 | QA Android de GPS, batería, mapas, push, pagos, teclado y accesibilidad en dispositivos | AND-01 | M | Pendiente |
 | AND-03 | Preparación/distribución Play Store según requisitos vigentes y decisión del titular | AND-02, LEG-01 | M | Pendiente |
 

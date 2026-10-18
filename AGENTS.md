@@ -2,7 +2,7 @@
 
 ## Objetivo y contexto
 
-Santino desarrolla MOVI con Codex y Claude Code: una plataforma de transporte profesional con app de pasajeros, app de conductores y operación interna. Primero iOS/App Store; después Android/Play Store. La API se aloja en Vercel, en São Paulo (`gru1`), y los datos en Neon. Mantener estas decisiones salvo que Santino las cambie.
+Santino desarrolla MOVI con Codex y Claude Code: una plataforma de transporte profesional con **una sola app** (modo pasajero y modo conductor) y operación interna. Primero iOS/App Store; después Android/Play Store. La API se aloja en Vercel, en São Paulo (`gru1`), y los datos en Neon. Mantener estas decisiones salvo que Santino las cambie.
 
 ## Leer al comenzar
 
@@ -12,7 +12,7 @@ Santino desarrolla MOVI con Codex y Claude Code: una plataforma de transporte pr
 4. `docs/CALIDAD.md`: contrato de UX/UI y matriz de pruebas.
 5. `docs/COORDINACION.md`: convivencia entre agentes y entrega de contexto.
 
-Leer también las instrucciones más específicas del directorio que se vaya a modificar. `mobile/AGENTS.md` aplica a la app de pasajeros. Consultar documentación vigente y versionada antes de usar APIs de Expo/React Native o servicios externos. No actualizar dependencias por memoria.
+Leer también las instrucciones más específicas del directorio que se vaya a modificar. `mobile/AGENTS.md` aplica a la app, en sus dos modos. Consultar documentación vigente y versionada antes de usar APIs de Expo/React Native o servicios externos. No actualizar dependencias por memoria.
 
 ## Autonomía
 
@@ -30,7 +30,7 @@ Santino pidió trabajar por etapas grandes y recibir al cerrar cada una el resul
 - Una tarea activa por grupo de archivos compartidos. Registrar responsable y alcance antes de trabajar; coordinar si existe solapamiento. No iniciar otros agentes automáticamente.
 - Commits enfocados; preparar archivos explícitamente, nunca `git add .` sobre un árbol con trabajo ajeno. No publicar una rama con cambios ajenos accidentalmente.
 - Mantener Expo Router, TypeScript, Hono y el diseño existente; no reescribir el stack sin necesidad demostrada.
-- El diseño compartido tiene su fuente en `mobile/`. Revisar `driver/scripts/sync-design.mjs` antes de copiar: no sobrescribir modificaciones específicas de Conductor. Considerar extracción a un paquete común solo con una necesidad real.
+- MOVI es una sola app (`mobile/`, bundle `ar.movi.app`). El modo pasajero vive en `src/app` y el modo conductor en `src/app/driver` (rutas `/driver/...`) y `src/driver` (sesión, API, seguimiento y pantallas propias). Los dos modos comparten tema, componentes y mapa, pero **sesiones y consultas separadas**: las claves de React Query del conductor empiezan con `'driver'`. Ya no existen la carpeta `driver/` ni `sync-design` (D-010).
 
 ## Datos y despliegue
 
