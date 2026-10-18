@@ -20,11 +20,11 @@ function TodayCard({ today, onPress }: { today: TodaySummary; onPress: () => voi
     <PressableScale
       onPress={onPress}
       scaleTo={0.98}
-      accessibilityLabel={today ? `Hoy ganaste ${money(today.total)} en ${today.trips} viajes. Ver ganancias` : 'Ver ganancias'}
+      accessibilityLabel={today ? `Importe registrado hoy ${money(today.total)} en ${today.trips} viajes. Ver actividad` : 'Ver actividad'}
       style={[styles.today, { backgroundColor: t.bgSubtle }]}>
       <View style={panelStyles.flex}>
         <Text variant="caption" color="textTertiary">
-          Hoy
+          Importe de hoy
         </Text>
         <Text variant="title2" tabular>
           {today ? money(today.total) : '—'}

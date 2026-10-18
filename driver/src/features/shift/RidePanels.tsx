@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Banknote, KeyRound, MessageCircle, Phone, Siren, UserX, X } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
 
@@ -247,6 +247,7 @@ export function TripPanel({
 
 export function CollectPanel({ ride, collecting, onCollect }: { ride: DriverRide; collecting: boolean; onCollect: () => void }) {
   const t = useTheme();
+  const [confirming, setConfirming] = useState(false);
   return (
     <Animated.View entering={FadeInDown.springify().damping(16)} style={panelStyles.body} accessibilityLiveRegion="polite">
       <View style={styles.collectHead}>
@@ -259,14 +260,15 @@ export function CollectPanel({ ride, collecting, onCollect }: { ride: DriverRide
         <Text variant="title3" align="center">
           Cobrale a {ride.rider.firstName} en efectivo
         </Text>
-        <Text style={styles.amount} tabular accessibilityLabel={`Monto a cobrar ${money(ride.price)}`}>
-          {money(ride.price)}
+        <Text style={styles.amount} tabular accessibilityLabel={`Monto a cobrar ${money(ride.price + ride.tip)}`}>
+          {money(ride.price + ride.tip)}
         </Text>
         <Text variant="footnote" color="textSecondary" align="center">
-          Precio cerrado: es lo mismo que vio al pedir.
+          Tarifa {money(ride.price)}{ride.tip > 0 ? ` + propina registrada ${money(ride.tip)}` : ''}. Confirmá solo cuando recibiste el efectivo.
         </Text>
       </View>
-      <Button title="Ya cobré" variant="accent" onPress={onCollect} loading={collecting} testID="ride-collect" />
+      <Button title={confirming ? 'Confirmar efectivo recibido' : 'Ya cobré'} variant="accent" onPress={() => confirming ? onCollect() : setConfirming(true)} loading={collecting} testID="ride-collect" />
+      {confirming ? <Button title="Todavía no recibí el efectivo" variant="ghost" disabled={collecting} onPress={() => setConfirming(false)} /> : null}
     </Animated.View>
   );
 }

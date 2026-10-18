@@ -42,6 +42,21 @@
 - Inicio OTP público de pasajero/conductor: 501 sms_not_configured; flota cercana pública sin simuladores (cero conductores en la comprobación). No se generaron cuentas ni SMS en esas comprobaciones públicas.
 - No se verificaron teléfonos, builds firmadas, SMS real, Mercado Pago real ni entrega push. Las tareas de seguridad/concurrencia siguen pendientes.
 
+## R-004 — Implementación funcional de MOVI Conductor
+
+18/10/2026, Argentina. Codex. CON-01 a CON-06, entrega de implementación con límites pendientes; ver [CONDUCTOR](CONDUCTOR.md) para escenarios, capturas y reproducción. Cambios propios desde árbol limpio, preservando stack/diseño.
+
+- Se agregaron bienvenida, auth/phone y auth/code, registro con borrador por cuenta, pendiente/suspendido, PIN, chat, cuenta/ajustes, eliminación con confirmación escrita, ayuda, actividad, historial y detalle. Guards de Expo Router, recuperación de perfil/sesión, limpieza de caché y solicitud de detener tracking al salir/suspenderse. OTP solo en memoria; se protegen los resultados de solicitudes de sesiones anteriores.
+- API: historial propio paginado, cursor con fecha+UUID y precisión de PostgreSQL; inválidos 400. Logout rechaza viaje activo y desconecta pedidos antes de revocar la sesión. La atomicidad frente a acciones concurrentes sigue pendiente.
+- Red: timeout de 15 s, JSON roto no se acepta como éxito, jornada con salida de error/reintento. GPS antiguo deja de enviarse como fresco. Se corrigió el prefijo telefónico que se partía en pantalla compacta, en mobile/ como fuente y driver/ sincronizado.
+- Importe/propina/estado se muestran separados y no como neto liquidado. Efectivo requiere segundo paso de confirmación. No se inventaron comisiones ni canales de soporte/documentos legales; pasan a configuración pública explícita.
+- Pasaron `npm test` (20 casos), typecheck de API/ambas apps y lint directo de ambas apps. El smoke ampliado se repitió tras el cambio final de cursor y pasó. Inventario de 53 rutas, enlaces locales y check de diseño compartido correctos; diff sin errores de whitespace.
+- Pasó `npm run smoke:driver` en movi_test: viaje completo, logout activo rechazado, propio cancelado/completado en páginas distintas y cursor inválido. El primer intento no pudo resolver Neon dentro del sandbox; con acceso de red autorizado pasó. No se tocó producción para el smoke.
+- Navegador integrado: sesión OTP de desarrollo, registro/borrador recuperado tras recarga, viaje recuperado, chat enviado, PIN inválido/válido, fin confirmado, efectivo confirmado, historial/detalle/ayuda. Estados pendiente/suspendido con fixture explícita. Logout y enlace privado rechazado; error de red con API local detenida. Claro/oscuro parcial a 390×844; ingreso compacto a 320×568 y corrección visual verificada.
+- Nueva fixture driver-ui usa las mismas guardas de integración, solo identidades sintéticas fijas; se limpiaron sus cuentas/viajes. Los primeros intentos del helper de PIN usaron una columna inexistente; se corrigió a pin_code y la lectura pasó. No quedó una migración ni un cambio de esquema por ello.
+- Evidencia NO obtenida: builds/teléfonos, background real, llamadas/navegación instaladas, lector/texto ampliado, entrega SMS/push, Mercado Pago, concurrencia y auditoría de retención. CON-05/06 no quedan certificados antes de API-04/05. No hay habilitación comercial ni publicación de tiendas.
+- Próxima etapa autónoma: API-01 a API-06 y QA-01, comenzando por transiciones/propiedad y concurrencia OTP/despacho. Sin archivos reservados al cerrar esta entrega.
+
 ## Plantilla de nueva entrega
 
 ```text

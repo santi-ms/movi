@@ -200,6 +200,8 @@ try {
   const started = (await call<{ ride: DriverRide }>("POST", `/v1/driver/rides/${ride.id}/start`, driverToken, { pin: seen.pin })).ride;
   expect(started.status === "in_progress", "viaje iniciado con el PIN correcto");
   step("viaje iniciado con el PIN de la pasajera");
+  await fails('ride_in_progress', 'POST', '/v1/driver/auth/logout', driverToken);
+  step('cerrar sesión con un viaje activo está bloqueado');
 
   // ---------- Viaje ----------
   const route = decodePolyline(started.polyline);
@@ -242,6 +244,18 @@ try {
   );
   expect(earnings.totals.trips === 1 && earnings.totals.total === price + 500, "las ganancias suman tarifa y propina");
   step(`ganancias de hoy (${earnings.date}): $${earnings.totals.total} en ${earnings.totals.trips} viaje(s), propinas $${earnings.totals.tips}`);
+
+  const canceledOwn = (await call<{ ride: RiderRide }>('POST', '/v1/rides', riderToken, order)).ride;
+  await call('POST', '/v1/driver/location', driverToken, DRIVER_START);
+  await call('POST', `/v1/driver/offers/${canceledOwn.id}/accept`, driverToken);
+  await call('POST', `/v1/driver/rides/${canceledOwn.id}/cancel`, driverToken, { reason: 'Prueba de historial' });
+  const history = await call<{ rides: { id: string; status: string }[]; nextCursor: string | null }>('GET', '/v1/driver/history?limit=1', driverToken);
+  expect(history.rides.length === 1 && history.rides[0]!.id === canceledOwn.id && history.rides[0]!.status === 'canceled', 'historial incluye cancelados propios');
+  expect(Boolean(history.nextCursor), 'historial ofrece página siguiente');
+  const next = await call<{ rides: { id: string }[] }>('GET', `/v1/driver/history?limit=1&cursor=${encodeURIComponent(history.nextCursor!)}`, driverToken);
+  expect(next.rides.length === 1 && next.rides[0]!.id === ride.id, 'paginación incluye completado sin repetir viaje');
+  await fails('invalid_cursor', 'GET', '/v1/driver/history?cursor=invalid!', driverToken);
+  step('historial propio paginado y cursor inválido verificados');
 
   // ---------- Con el simulador activo, si el conductor real rechaza, sigue uno simulado ----------
   env.simulatedDrivers = true;

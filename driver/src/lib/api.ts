@@ -1,7 +1,7 @@
 import { config } from '@/config';
 import { useSession } from '@/store/session';
 
-import type { Account, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput } from './types';
+import type { Account, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -14,10 +14,12 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
-  let res: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
   try {
-    res = await fetch(`${config.apiUrl}${path}`, {
+    const res = await fetch(`${config.apiUrl}${path}`, {
       method,
+      signal: controller.signal,
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -25,16 +27,18 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
+    // Leer el cuerpo también entra en el timeout; nunca aceptar HTML/JSON roto como éxito.
+    if (res.status === 401 && token && useSession.getState().token === token) useSession.getState().signOut();
+    const data = (await res.json()) as { error?: { code: string; message: string } };
+    if (!res.ok) throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
+    return data as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw new ApiError(0, 'network', 'Sin conexión. Revisá tu señal e intentá de nuevo.');
+  } finally {
+    clearTimeout(timeout);
   }
 
-  const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string } };
-  if (!res.ok) {
-    if (res.status === 401 && token) useSession.getState().signOut();
-    throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
-  }
-  return data as T;
 }
 
 const fixBody = (f: Fix) => ({ lat: f.lat, lng: f.lng, heading: f.heading ?? null, speed: f.speed ?? null, accuracy: f.accuracy ?? null });
@@ -80,4 +84,5 @@ export const api = {
   sendMessage: (id: string, body: string) => request<{ message: ChatMessage }>('POST', `/v1/driver/rides/${id}/messages`, { body }),
 
   earnings: (date?: string) => request<Earnings>('GET', `/v1/driver/earnings${date ? `?date=${date}` : ''}`),
+  history: (cursor?: string) => request<HistoryPage>('GET', `/v1/driver/history${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
 };

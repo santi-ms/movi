@@ -14,8 +14,8 @@ const groups = [
 const rows = [];
 for (const [file, prefix, auth] of groups) {
   const code = readFileSync(resolve(root, `api/src/routes/${file}.ts`), 'utf8');
-  for (const match of code.matchAll(/\b\w+\.(get|post|put|patch|delete)\("([^"]+)"/g)) {
-    const path = `${prefix}${match[2] === '/' ? '' : match[2]}`.replaceAll('|', '\\|');
+  for (const match of code.matchAll(/\b\w+\.(get|post|put|patch|delete)\((["'])([^"']+)\2/g)) {
+    const path = `${prefix}${match[3] === '/' ? '' : match[3]}`.replaceAll('|', '\\|');
     rows.push(`| ${match[1].toUpperCase()} | \`${path}\` | ${auth} | \`api/src/routes/${file}.ts\` |`);
   }
 }

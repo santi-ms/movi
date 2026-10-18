@@ -2,7 +2,7 @@
 
 Plataforma de transporte para Argentina desarrollada por Santino con Codex y Claude Code. Incluye pasajeros, conductores y API propia. Objetivo: producto completo y profesional, primero iOS/App Store y después Android/Play Store.
 
-**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo; desarrollo y pruebas usan una base aislada. Pasajeros tiene implementación amplia; Conductor todavía tiene pantallas pendientes. No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
+**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo; desarrollo y pruebas usan una base aislada. Conductor tiene sus pantallas conectadas y un recorrido web verificado; [evidencia y límites](docs/CONDUCTOR.md). No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
 
 ## Continuar el proyecto
 
@@ -14,7 +14,7 @@ Instrucciones compartidas: [AGENTS.md](AGENTS.md). Entrada para Claude: [CLAUDE.
 
 ```text
 mobile/             Pasajeros: Expo SDK 58, React Native, TypeScript, Expo Router
-driver/             Conductores: app Expo independiente, implementación parcial
+driver/             Conductores: app Expo independiente, implementación funcional en verificación
 api/                Hono + Neon/Postgres; migraciones y scripts de integración
 docs/               Estado, plan, tareas, calidad y continuidad entre agentes
 codemagic.yaml      Workflows actuales de pasajeros iOS/Android
@@ -25,7 +25,7 @@ Las apps usan React Query, Zustand y diseño claro/oscuro. `mobile/` es fuente d
 ## Implementación existente
 
 - Pasajero: ingreso por celular, mapa, direcciones, cotización, categorías, pedido, estados del viaje, PIN, chat, seguridad/contacto, calificación/propina, historial, pagos y cuenta.
-- Conductor: home/mapa, paneles de jornada/viaje, cliente API, sesión y tracking; faltan rutas de ingreso, registro, PIN, chat, cuenta y ganancias/historial.
+- Conductor: bienvenida/OTP, registro recuperable, revisión de estado, jornada/ofertas, PIN/chat, fin/efectivo, cuenta/ajustes, actividad/historial/detalle y ayuda. Tracking requiere todavía ensayo nativo; contabilidad y privacidad mantienen su auditoría pendiente.
 - API: autenticación, cotizaciones, ciudades/tarifas, viajes, despacho real/simulado, cuentas de conductor, mensajería y componentes de Mercado Pago.
 
 Código presente no implica verificación funcional. Ver evidencia y limitaciones en [ESTADO](docs/ESTADO.md).
@@ -62,7 +62,7 @@ npx tsc --noEmit
 npm run lint
 ```
 
-Desde `api/`, `npm run smoke` y `npm run smoke:driver` crean/modifican y eliminan datos; el segundo pertenece al trabajo local pendiente de consolidación. Identificar/aislar la base antes de ejecutarlos. No usarlos como comprobación de salud de producción.
+Desde `api/`, `npm run smoke` y `npm run smoke:driver` crean/modifican y eliminan datos sintéticos en movi_test mediante guardas de destino. La fixture de interfaz y su limpieza están en [CONDUCTOR](docs/CONDUCTOR.md). No usarlos como comprobación de salud de producción.
 
 ## Infraestructura y distribución
 

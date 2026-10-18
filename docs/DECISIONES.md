@@ -28,6 +28,12 @@ Producción no permite OTP de desarrollo, autoaprobación general ni conductores
 
 El cambio de foreground se conserva en una migración 004 compatible, sin reescribir el historial 003. Los smoke secuenciales no certifican concurrencia ni comportamiento nativo.
 
+## D-007 — Entrega funcional de Conductor y alcance financiero
+
+Adoptada por Codex, 18/10/2026, dentro del plan autorizado. Mantener Expo Router y componentes compartidos; proteger rutas según sesión/ficha/aprobación y reconciliar el perfil con el servidor. El borrador pertenece a una sola cuenta y el OTP no se persiste.
+
+Historial separado, propio y paginado por fecha/ID; el cursor preserva la precisión de PostgreSQL para no omitir filas. Los importes se presentan como actividad, con tarifa/propina/estado separados, sin inventar comisiones ni liquidación. Soporte/documentos requieren canales confirmados mediante configuración pública; retirar los placeholders heredados. La revisión nativa y la auditoría financiera/privacidad mantienen sus criterios pendientes.
+
 ## Plantilla de nueva decisión
 
 ```text
