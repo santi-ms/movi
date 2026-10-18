@@ -20,8 +20,8 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 
 - GitHub: `santi-ms/movi`, producción `main`, pruebas `codex/integration`.
 - Vercel: KodoLab, proyecto `prj_h24gpJpeAPlh9h5XJKo8MMfRe0DF`, raíz api, framework Hono, región de ejecución `gru1` (São Paulo).
-- Producción: https://movi-kodo-lab.vercel.app ; despliegue de código verificado `dpl_HTe4UVKzFSLemTC3s1WTZjBxeZmK`.
-- Preview: https://movi-git-codex-integration-kodo-lab.vercel.app ; despliegue verificado `dpl_DNp12Lh64dkQqd8pRiPWFn7ocfaX`, target null (preview), rama codex/integration.
+- Producción: https://movi-kodo-lab.vercel.app ; despliegue de código verificado `dpl_GbKo9bpLwwBzieHsbVsgS5irwYQc`, commit `2001197`, READY/gru1.
+- Preview: https://movi-git-codex-integration-kodo-lab.vercel.app ; despliegue verificado `dpl_CZQyjnLqstQL4nw5uDyvzKNFXWxQ`, commit `2001197`, READY/gru1, target null (preview), rama codex/integration.
 - Neon: proyecto `bitter-dream-52726858`, región aws-sa-east-1. Main `br-delicate-haze-b6a07lom`, base movi; integración `br-cool-bonus-b6r8tnag`, base nueva movi_test.
 
 ## Configuración efectiva
@@ -42,6 +42,8 @@ Contratos y divergencias: [API](API.md). Inventario: [API-ROUTES](API-ROUTES.md)
 
 CON-01 a CON-06 tienen sus rutas y acciones conectadas. [CONDUCTOR](CONDUCTOR.md) registra el recorrido real en navegador, fixtures limpiadas, capturas, comandos y límites. No se cierran todavía los criterios que dependen de API-04/05 o pruebas físicas. El prefijo telefónico compacto se corrigió en el componente fuente de Pasajero y se sincronizó a Conductor.
 
-Próxima etapa: consistencia y seguridad de API (API-01 a API-06 / QA-01), para cerrar transiciones, concurrencia, pagos y privacidad antes de integraciones reales. La infraestructura anterior sigue como última referencia verificada hasta registrar un nuevo despliegue.
+Código de esta entrega guardado y publicado en main/codex/integration como `2001197`. API desplegada en ambas ramas: READY/gru1, salud 200; historial de preview sin sesión 401. No se publicó una app en tiendas ni se alojó la interfaz web de Conductor en Vercel: la vista de QA es local.
+
+Próxima etapa: consistencia y seguridad de API (API-01 a API-06 / QA-01), para cerrar transiciones, concurrencia, pagos y privacidad antes de integraciones reales.
 
 Siguen pendientes API-01 a API-06, servicios reales, operación, accesibilidad visual completa, builds y recorridos físicos. No se ha demostrado funcionamiento nativo, cobros/SMS reales, push ni preparación de lanzamiento.

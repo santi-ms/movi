@@ -56,6 +56,7 @@
 - Nueva fixture driver-ui usa las mismas guardas de integración, solo identidades sintéticas fijas; se limpiaron sus cuentas/viajes. Los primeros intentos del helper de PIN usaron una columna inexistente; se corrigió a pin_code y la lectura pasó. No quedó una migración ni un cambio de esquema por ello.
 - Evidencia NO obtenida: builds/teléfonos, background real, llamadas/navegación instaladas, lector/texto ampliado, entrega SMS/push, Mercado Pago, concurrencia y auditoría de retención. CON-05/06 no quedan certificados antes de API-04/05. No hay habilitación comercial ni publicación de tiendas.
 - Próxima etapa autónoma: API-01 a API-06 y QA-01, comenzando por transiciones/propiedad y concurrencia OTP/despacho. Sin archivos reservados al cerrar esta entrega.
+- Código publicado en `200119729f2fe2ea3f9f22c7bd84fee717307933`, main y codex/integration. Vercel producción `dpl_GbKo9bpLwwBzieHsbVsgS5irwYQc` y preview `dpl_CZQyjnLqstQL4nw5uDyvzKNFXWxQ`: READY, región de ejecución gru1. Salud de los dos alias 200, salud de la URL exacta de producción 200, historial de preview sin sesión 401. La interfaz web de Conductor se verificó localmente, no se desplegó como otro producto web.
 
 ## Plantilla de nueva entrega
 
