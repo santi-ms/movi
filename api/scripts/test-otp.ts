@@ -11,7 +11,7 @@ process.env.TWILIO_FROM = '';
 const { startOtp, consumeOtp } = await import('../src/services/otp.js');
 const { db } = await import('../src/db.js');
 const { app } = await import('../src/api.js');
-const phones = Array.from({ length: 5 }, (_, index) => `+549110009${String((randomInt(0, 2000) * 5 + index) % 10000).padStart(4, '0')}`);
+const phones = Array.from({ length: 6 }, (_, index) => `+549110009${String((randomInt(0, 1600) * 6 + index) % 10000).padStart(4, '0')}`);
 assert.equal(new Set(phones).size, phones.length);
 const existing = await db()`select phone from otp_codes where phone = any(${phones}::text[])
   union select phone from users where phone = any(${phones}::text[])
@@ -60,6 +60,23 @@ try {
   assert.equal(responses.filter((r) => r.status === 200).length, 1);
   assert.ok(responses.every((r) => r.status === 200 || r.status === 400));
   check('las dos rutas compiten por una sola verificación, sin duplicar sesiones');
+
+  const { env } = await import('../src/env.js');
+  const previousSms = { ...env.twilio };
+  const previousFetch = globalThis.fetch;
+  let sent = 0;
+  try {
+    Object.assign(env.twilio, { accountSid: `AC${'a'.repeat(32)}`, authToken: 'synthetic-only', from: '+15550000000' });
+    globalThis.fetch = async (input, init) => {
+      if (String(input).startsWith('https://api.twilio.com/')) { sent++; return new Response('', { status: 503 }); }
+      return previousFetch(input, init);
+    };
+    await assert.rejects(startOtp(phones[5]!), rejectCode('sms_provider_error'));
+    const [failed] = await db()`select consumed_at from otp_codes where phone = ${phones[5]}`;
+    assert.ok(failed?.consumed_at);
+    assert.equal(sent, 1);
+    check('fallo SMS invalida la reserva y no reintenta ni envía mensajes reales');
+  } finally { globalThis.fetch = previousFetch; Object.assign(env.twilio, previousSms); }
 } finally {
   await db().transaction((sql) => [
     sql`delete from driver_accounts where phone = any(${phones}::text[])`,

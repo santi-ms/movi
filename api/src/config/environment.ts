@@ -44,6 +44,7 @@ export function readEnvironment(source: EnvironmentSource) {
       accountSid: source.TWILIO_ACCOUNT_SID ?? "",
       authToken: source.TWILIO_AUTH_TOKEN ?? "",
       from: source.TWILIO_FROM ?? "",
+      messagingServiceSid: source.TWILIO_MESSAGING_SERVICE_SID ?? "",
     },
     googleMapsKey: source.GOOGLE_MAPS_API_KEY ?? "",
     coverageMode: coverage as "open" | "strict",

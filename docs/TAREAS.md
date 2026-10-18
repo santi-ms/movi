@@ -30,7 +30,7 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | API-05 | Datos personales limitados, eliminación/retención documentadas, revocación y tracking verificados | API-01 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
 | API-06 | Migraciones contrastadas con esquema aplicado; ensayo aislado, proceso reproducible y recuperación | ENT-02 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
 | QA-01 | Suite API de integración/concurrencia con casos negativos, fixtures aislados y evidencia | API-02, API-03, API-04, API-06 | A | En curso, Codex 18/10/2026; integración y concurrencia en movi_test |
-| INT-01 | SMS: adaptador y fallos/timeouts; entrega real/reenvío en números autorizados con proveedor | API-02 | M | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
+| INT-01 | SMS: adaptador y fallos/timeouts; entrega real/reenvío en números autorizados con proveedor | API-02 | M | En curso, Codex; adaptador y mocks R-009; decisión demo/SMS y entrega real pendientes, ACCESO-TESTERS.md |
 | INT-02 | Mapas/rutas: restricciones de claves, cercanía/cobertura/fallos; precisión contrastada en ciudad elegida | ENT-03 | M | Pendiente |
 | INT-03 | Mercado Pago: sandbox, autenticidad, monto/moneda/referencia, idempotencia, estados y conciliación | API-04, NEG-02 | M | Pendiente |
 | INT-04 | Push: tokens/rotación, avisos, enlaces al estado actual, privacidad/deduplicación; bloqueo/background | CON-04, API-03 | M | Pendiente |
