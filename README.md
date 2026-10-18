@@ -1,90 +1,76 @@
 # MOVI
 
-App de viajes tipo Uber/DiDi pensada para **ciudades chicas de Argentina**: autos, motos y remises con **precio cerrado** antes de subir, pago en efectivo o Mercado Pago.
+Plataforma de transporte para Argentina desarrollada por Santino con Codex y Claude Code. Incluye pasajeros, conductores y API propia. Objetivo: producto completo y profesional, primero iOS/App Store y después Android/Play Store.
 
-App nativa para iPhone (y Android con el mismo código), hecha con **Expo + React Native** (TypeScript). Backend propio sobre **Neon** (Postgres).
+**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo y mantiene configuración demo. Pasajeros tiene implementación amplia; Conductor todavía tiene pantallas pendientes. No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
 
-```
-MOVI/
-├── mobile/          App (Expo SDK 58, React Native 0.88, expo-router)
-│   ├── src/app/         Pantallas (cada archivo es una ruta)
-│   ├── src/features/    Flujo del viaje (paneles, hooks)
-│   ├── src/components/  Sistema de diseño, mapa, ilustraciones
-│   ├── src/theme/       Colores, tipografía, animaciones (claro/oscuro)
-│   └── app.config.ts    Nombre, bundle ID, permisos, ícono
-├── api/             API (Hono + Neon), lista para Vercel
-│   ├── src/routes/      auth, me, places, quotes, rides, webhooks
-│   ├── src/services/    rutas, direcciones, simulador de conductores, SMS
-│   └── db/migrations/   esquema y datos iniciales (ciudades, tarifas, flota)
-└── codemagic.yaml   Compilación y subida a TestFlight (basado en Piki)
-```
+## Continuar el proyecto
 
-## Qué incluye
+Leer [estado real](docs/ESTADO.md), [plan maestro](docs/PLAN.md) y [tareas priorizadas](docs/TAREAS.md). La [guía de coordinación](docs/COORDINACION.md) permite retomar entre IAs sin copiar chats. El [estándar de calidad](docs/CALIDAD.md) define UX/UI, pruebas y criterios de cierre.
 
-**Pasajero (v1)**
-- Bienvenida animada, ingreso con celular argentino y código SMS (autocompletado de iOS), nombre.
-- Se puede ver el mapa y **cotizar sin cuenta**; la cuenta se pide recién al confirmar (guía 5.1.1 de Apple).
-- Mapa con autos cerca, búsqueda de direcciones (prioriza tu ciudad), elegir punto en el mapa, Casa/Trabajo y recientes.
-- Moto, Auto, Remis y XL con precio cerrado, hora de llegada y tiempo de espera.
-- Búsqueda de conductor con radar, conductor en camino con **PIN de seguridad**, patente Mercosur, chat, compartir viaje, centro de seguridad con 911.
-- Viaje en curso con progreso y hora de llegada; llegada con confeti, calificación, etiquetas y propina.
-- Historial con recorrido y recibo; cuenta, lugares guardados, forma de pago, modo claro/oscuro, **borrado de cuenta** (obligatorio en App Store).
-- Liquid Glass en iOS 26, vibraciones, animaciones a 60/120 fps y ícono en el formato nuevo de iOS 26.
+Instrucciones compartidas: [AGENTS.md](AGENTS.md). Entrada para Claude: [CLAUDE.md](CLAUDE.md). [Decisiones](docs/DECISIONES.md) y [registro de entregas](docs/REGISTRO.md).
 
-**Backend**
-- Base real en Neon (proyecto `movi`, región São Paulo).
-- Ciudades con tarifas propias y modo `COVERAGE_MODE`, y lista de espera para ciudades nuevas.
-- **Conductores simulados**: mientras no exista la app de conductor, el servidor asigna un conductor y lo mueve sobre la ruta real. No necesita ningún proceso en segundo plano.
-- Rutas y direcciones: Google si cargás la clave; si no, OpenStreetMap (solo para desarrollo).
+## Estructura
 
-## Probarlo ya en tu iPhone (sin compilar nada)
-
-1. Instalá **Expo Go** desde la App Store.
-2. En una terminal, levantá la API:
-   ```bash
-   cd api && npm install && npm run dev
-   ```
-3. En otra terminal, levantá la app:
-   ```bash
-   cd mobile && npm install && npx expo start
-   ```
-4. Escaneá el QR con la cámara del iPhone. El celular y la PC tienen que estar en la **misma Wi‑Fi**: la app detecta sola la IP de tu PC.
-
-En desarrollo no se mandan SMS: la pantalla del código te muestra el código para completarlo con un toque. El simulador mueve los autos 4 veces más rápido (`SIM_TIME_SCALE`).
-
-Para correr de nuevo la prueba de punta a punta de la API contra la base real:
-
-```bash
-cd api && npm run smoke
+```text
+mobile/             Pasajeros: Expo SDK 58, React Native, TypeScript, Expo Router
+driver/             Conductores: app Expo independiente, implementación parcial
+api/                Hono + Neon/Postgres; migraciones y scripts de integración
+docs/               Estado, plan, tareas, calidad y continuidad entre agentes
+codemagic.yaml      Workflows actuales de pasajeros iOS/Android
 ```
 
-## Publicar
+Las apps usan React Query, Zustand y diseño claro/oscuro. `mobile/` es fuente de componentes compartidos mediante `driver/scripts/sync-design.mjs`; revisar diferencias antes de sincronizar.
 
-### 1. API en internet
-La app compilada necesita una URL pública. La forma más simple es Vercel:
+## Implementación existente
 
-```bash
-cd api && npx vercel --prod
+- Pasajero: ingreso por celular, mapa, direcciones, cotización, categorías, pedido, estados del viaje, PIN, chat, seguridad/contacto, calificación/propina, historial, pagos y cuenta.
+- Conductor: home/mapa, paneles de jornada/viaje, cliente API, sesión y tracking; faltan rutas de ingreso, registro, PIN, chat, cuenta y ganancias/historial.
+- API: autenticación, cotizaciones, ciudades/tarifas, viajes, despacho real/simulado, cuentas de conductor, mensajería y componentes de Mercado Pago.
+
+Código presente no implica verificación funcional. Ver evidencia y limitaciones en [ESTADO](docs/ESTADO.md).
+
+## Desarrollo local
+
+Instalar dependencias en cada carpeta con `npm ci` si el lockfile es consistente. Configurar `api/.env` según `api/.env.example`, con base de desarrollo identificada. Nunca versionar secretos.
+
+En terminales separadas:
+
+```text
+# api/
+npm run dev
+
+# mobile/
+npm run start
+
+# driver/
+npm run start
 ```
 
-Cargá estas variables en Vercel: `DATABASE_URL` (Neon), `SECRET_KEY` (un valor largo y aleatorio), `OTP_DEV_MODE=false`, `REVIEW_PHONE` y `REVIEW_CODE`, `COVERAGE_MODE`, `SIM_TIME_SCALE=1` y, cuando los tengas, `GOOGLE_MAPS_API_KEY`, `TWILIO_*` y `MP_ACCESS_TOKEN`. Ver `api/.env.example`.
+Las apps usan `EXPO_PUBLIC_API_URL` si existe; de lo contrario intentan detectar el host de Expo en el puerto 8787. En LAN, teléfono y PC necesitan conectividad entre sí. Verificar URL efectiva antes de ensayar.
 
-### 2. iPhone con Codemagic (desde Windows)
-1. Subí el proyecto a un repositorio de GitHub y conectalo en Codemagic.
-2. En App Store Connect creá la app **MOVI** con el bundle ID `ar.movi.app`.
-3. En Codemagic, creá el grupo de variables `movi` con `EXPO_PUBLIC_API_URL`. La integración `piki_asc` y el grupo `default` (certificado) se reutilizan de Piki.
-4. Cada `push` a `main` compila y sube a **TestFlight** (`workflows.ios-release`).
+Expo Go sirve para pruebas compatibles; tracking en segundo plano de Conductor requiere build propia y permisos del dispositivo. Web no verifica comportamiento nativo.
 
-### 3. Revisión de Apple: checklist
-- **Cuenta de prueba**: en las notas de revisión poné el celular `REVIEW_PHONE` y el código `REVIEW_CODE`. Ese número entra siempre con ese código, sin SMS.
-- **Privacidad (App Privacy)**: ubicación precisa (funcionalidad de la app), número de teléfono y nombre (cuenta). Sin rastreo publicitario.
-- Borrado de cuenta dentro de la app: ✅ (Cuenta → Eliminar cuenta).
-- Funciona sin señal sin quedar en blanco (guía 2.1): ✅ mensajes claros de "Sin conexión".
-- Antes de enviar a revisión, reemplazá los links de Términos y Privacidad (`mobile/src/config.ts`) y el WhatsApp de soporte por los reales.
+## Verificaciones
 
-## Próximos pasos recomendados
-1. **App de conductor**: recibir pedidos, navegar, ganancias. La API ya separa conductores simulados de los reales (`drivers.is_simulated`).
-2. **SMS reales** con Twilio (o WhatsApp): completar `TWILIO_*`.
-3. **Google Maps** (Places + Routes) para direcciones precisas en ciudades chicas.
-4. **Mercado Pago**: cargar `MP_ACCESS_TOKEN`; el cobro y el webhook ya están programados.
-5. Notificaciones push ("Tu conductor llegó") y seguimiento en la Dynamic Island (Live Activities).
+```text
+# api/
+npm run typecheck
+
+# mobile/ y driver/, en cada carpeta
+npx tsc --noEmit
+npm run lint
+```
+
+Desde `api/`, `npm run smoke` y `npm run smoke:driver` crean/modifican y eliminan datos; el segundo pertenece al trabajo local pendiente de consolidación. Identificar/aislar la base antes de ejecutarlos. No usarlos como comprobación de salud de producción.
+
+## Infraestructura y distribución
+
+- GitHub: [santi-ms/movi](https://github.com/santi-ms/movi).
+- API: [movi-kodo-lab.vercel.app](https://movi-kodo-lab.vercel.app).
+- Vercel: [KodoLab / movi](https://vercel.com/kodo-lab/movi), raíz `api`, Hono y ejecución `gru1` (São Paulo).
+- Push a `main` dispara despliegue de API. Revisar cambios, variables, esquema y región antes de publicar.
+- Base existente en Neon. Credenciales fuera de Git y pruebas separadas de datos operativos.
+- Codemagic tiene workflows de pasajeros; verificar integración/firma/permisos antes de afirmar que distribuye. Falta pipeline de Conductor y evidencia de builds instalables.
+
+El demo actual usa OTP de desarrollo, conductores simulados y autoaprobación. Cerrar ENT-01 de [TAREAS](docs/TAREAS.md) antes de beta externa. Operar requiere servicios reales, soporte, reglas comerciales, privacidad y pruebas nativas; ver [PLAN](docs/PLAN.md).
