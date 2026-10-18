@@ -1,0 +1,5 @@
+{
+  "CFBundleDisplayName": "MOVI",
+  "NSLocationWhenInUseUsageDescription": "MOVI usa tu ubicación para buscarte el conductor más cercano y completar automáticamente desde dónde salís.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "MOVI usa tu ubicación para buscarte el conductor más cercano mientras esperás tu viaje."
+}
