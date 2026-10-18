@@ -113,6 +113,14 @@ Continúa INT-01 (SMS/opciones de testers), contrato de verificación compartida
 
 ACCESO-TESTERS.md explica el 501 actual y presenta demo aislado (recomendado para primera revisión) o proveedor real. No se modificaron variables productivas, builds ni archivos de Claude. INT-01 mantiene pendiente decisión/activación y entrega real autorizada.
 
+## R-010 — Permisos de iOS sin textos genéricos en inglés
+
+18/10/2026, Claude Code. IOS-04 (preparación). Al revisar la configuración nativa de la app unificada con `npx expo config --type introspect` (corre en Windows y ejecuta los plugins sin generar `ios/`) aparecieron cuatro permisos con el texto por defecto de Expo en inglés que MOVI no usa: `NSLocationAlwaysUsageDescription` (clave antigua), `NSMotionUsageDescription`, `NSFaceIDUsageDescription` y `NSLocationTemporaryUsageDescriptionDictionary`. Apple suele observar permisos declarados sin uso ni explicación real.
+
+Cambio en `mobile/app.config.ts`: `locationAlwaysPermission: false`, `motionUsagePermission: false`, `locationFullAccuracyPermission: false` (expo-location) y `faceIDPermission: false` (expo-secure-store; el código no usa autenticación biométrica ni `requireAuthentication`).
+
+Verificado: la introspección ahora muestra solo `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription`, ambos en español, con `UIBackgroundModes` `location` y `fetch`; `npm run typecheck`, `expo-doctor` (20/20) y `npm test` en `api/` (22/22). Límite: la introspección usa una plantilla base propia de Expo (por eso muestra `NSAllowsArbitraryLoads`); el valor real de ATS y el resto del `Info.plist` salen de `prebuild` en Linux/macOS, que no se repitió en esta tarea (ver R-006/R-007). Falta confirmar con una build real y con la revisión de Apple.
+
 ## Plantilla de nueva entrega
 
 ```text
