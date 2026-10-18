@@ -1,0 +1,82 @@
+import { config } from '@/config';
+import { ApiError } from '@/lib/api';
+import { useSession } from '@/driver/store/session';
+
+import type { Account, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
+
+// Mismo error que la API del pasajero: así `instanceof ApiError` vale en toda la app.
+export { ApiError };
+
+async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const res = await fetch(`${config.apiUrl}${path}`, {
+      method,
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    // Leer el cuerpo también entra en el timeout; nunca aceptar HTML/JSON roto como éxito.
+    if (res.status === 401 && token && useSession.getState().token === token) useSession.getState().signOut();
+    const data = (await res.json()) as { error?: { code: string; message: string } };
+    if (!res.ok) throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
+    return data as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(0, 'network', 'Sin conexión. Revisá tu señal e intentá de nuevo.');
+  } finally {
+    clearTimeout(timeout);
+  }
+
+}
+
+const fixBody = (f: Fix) => ({ lat: f.lat, lng: f.lng, heading: f.heading ?? null, speed: f.speed ?? null, accuracy: f.accuracy ?? null });
+
+export const api = {
+  startOtp: (phone: string) =>
+    request<{ phone: string; channel: 'sms' | 'dev' | 'review'; resendAfterS: number; devCode?: string }>(
+      'POST',
+      '/v1/driver/auth/otp/start',
+      { phone },
+    ),
+  verifyOtp: (phone: string, code: string, device?: string) =>
+    request<{ token: string; isNew: boolean; account: Account; driver: Driver | null }>('POST', '/v1/driver/auth/otp/verify', {
+      phone,
+      code,
+      device,
+    }),
+  logout: () => request<{ ok: true }>('POST', '/v1/driver/auth/logout'),
+
+  me: () => request<{ account: Account; driver: Driver | null }>('GET', '/v1/driver/me'),
+  saveProfile: (input: ProfileInput) => request<{ account: Account; driver: Driver }>('PUT', '/v1/driver/profile', input),
+  deleteMe: () => request<{ ok: true }>('DELETE', '/v1/driver/me'),
+
+  state: () => request<{ state: DriverState }>('GET', '/v1/driver/state'),
+  goOnline: (f: Fix) => request<{ state: DriverState }>('POST', '/v1/driver/online', fixBody(f)),
+  goOffline: () => request<{ state: DriverState }>('POST', '/v1/driver/offline'),
+  /** Ubicación + estado (pedidos, viaje) en una sola llamada, cada pocos segundos. */
+  ping: (f: Fix) => request<{ state: DriverState }>('POST', '/v1/driver/location', fixBody(f)),
+  /** Desde la tarea de segundo plano: solo mueve el auto en el mapa del pasajero. */
+  pingBackground: (f: Fix, token: string) =>
+    request<{ ok: true }>('POST', '/v1/driver/location', { ...fixBody(f), background: true }, token),
+
+  accept: (rideId: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/offers/${rideId}/accept`),
+  reject: (rideId: string) => request<{ state: DriverState }>('POST', `/v1/driver/offers/${rideId}/reject`),
+
+  ride: (id: string) => request<{ ride: DriverRide }>('GET', `/v1/driver/rides/${id}`),
+  arrive: (id: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/arrive`),
+  start: (id: string, pin: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/start`, { pin }),
+  complete: (id: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/complete`),
+  collectCash: (id: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/cash`),
+  cancel: (id: string, reason?: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/cancel`, { reason }),
+  messages: (id: string) => request<{ messages: ChatMessage[] }>('GET', `/v1/driver/rides/${id}/messages`),
+  sendMessage: (id: string, body: string) => request<{ message: ChatMessage }>('POST', `/v1/driver/rides/${id}/messages`, { body }),
+
+  earnings: (date?: string) => request<Earnings>('GET', `/v1/driver/earnings${date ? `?date=${date}` : ''}`),
+  history: (cursor?: string) => request<HistoryPage>('GET', `/v1/driver/history${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
+};

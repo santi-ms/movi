@@ -1,34 +1,36 @@
 # Compilar e instalar MOVI en iPhone (Codemagic → TestFlight)
 
-Tarea IOS-01. Responsable: Claude Code, 18/10/2026. El pipeline está en [`codemagic.yaml`](../codemagic.yaml) y reutiliza lo probado en Piki (integración de App Store Connect, firma manual con `keychain` + `fetch-signing-files --create` + `use-profiles`, número de build con `date +%s`).
+Tarea IOS-01, unificada por APP-01. Responsable: Claude Code, 18/10/2026. El pipeline está en [`codemagic.yaml`](../codemagic.yaml) y reutiliza lo probado en Piki (integración de App Store Connect, firma manual con `keychain` + `fetch-signing-files --create` + `use-profiles`, número de build con `date +%s`).
 
-**Estado honesto:** el pipeline está escrito y su configuración verificada desde Windows ([REGISTRO R-006](REGISTRO.md)), pero **todavía no corrió ninguna build en Codemagic**: la firma, la subida a App Store Connect y la instalación en un iPhone no están probadas. Eso necesita las acciones de la sección [Qué tiene que hacer Santino](#qué-tiene-que-hacer-santino).
+**Estado honesto:** el pipeline está escrito y su configuración verificada desde Windows ([REGISTRO R-006 y R-007](REGISTRO.md)), pero **todavía no corrió ninguna build en Codemagic**: la firma, la subida a App Store Connect y la instalación en un iPhone no están probadas. Eso necesita las acciones de la sección [Qué tiene que hacer Santino](#qué-tiene-que-hacer-santino).
 
-## Las dos apps
+## Una sola app
 
-| | Pasajero | Conductor |
-| --- | --- | --- |
-| Carpeta | `mobile/` | `driver/` |
-| Nombre en el teléfono | MOVI | MOVI Conductor |
-| Bundle ID (iOS) | `ar.movi.app` | `ar.movi.conductor` |
-| Proyecto Xcode / esquema | `MOVI` | `MOVIConductor` (Expo quita el espacio del nombre) |
-| Esquema de enlaces | `movi://` | `moviconductor://` |
-| Workflow de Codemagic | `ios-pasajero` | `ios-conductor` |
-| Se dispara con cambios en | `mobile/**` | `driver/**` |
-| Segundo plano | no | ubicación (`UIBackgroundModes`: `location`, `fetch`) |
+MOVI es **una app con dos modos**: pasajero (pedir viajes) y conductor (manejar), elegidos desde `Cuenta → Manejá con MOVI` y recordados al abrir. Un solo Bundle ID, una sola ficha en App Store Connect, una sola revisión y una sola build (decisión D-010).
 
-Los Bundle IDs, nombres, esquemas y el modo de ubicación en segundo plano salen del proyecto Xcode que Expo genera con `expo prebuild`; se comprobaron en una corrida real de `prebuild` (ver R-006). El workflow `android-release` queda como estaba, **sin verificar** (AND-01).
+| | |
+| --- | --- |
+| Carpeta | `mobile/` |
+| Nombre en el teléfono | MOVI |
+| Bundle ID (iOS) | `ar.movi.app` |
+| Proyecto Xcode / esquema | `MOVI` |
+| Esquema de enlaces | `movi://` |
+| Workflow de Codemagic | `ios` |
+| Se dispara con cambios en | `mobile/**` o `codemagic.yaml` |
+| Ubicación en segundo plano | Declarada para toda la app (`UIBackgroundModes`: `location`, `fetch`), pero **solo se pide en modo conductor**, cuando se conecta para recibir viajes |
+
+El Bundle ID, nombre, esquema y el modo de ubicación salen del proyecto Xcode que Expo genera con `expo prebuild`. El workflow `android-release` queda como estaba, **sin verificar** (AND-01).
 
 ## Variables
 
 | Nombre | Dónde se define | Valor | Secreto |
 | --- | --- | --- | --- |
-| `EXPO_PUBLIC_API_URL` | `vars` de cada workflow en `codemagic.yaml` | `https://movi-kodo-lab.vercel.app` (producción, `gru1`) | No: va dentro de la app |
-| `BUNDLE_ID`, `XCODE_NAME` | `vars` de cada workflow | Ver tabla de arriba | No |
+| `EXPO_PUBLIC_API_URL` | `vars` del workflow en `codemagic.yaml` | `https://movi-kodo-lab.vercel.app` (producción, `gru1`) | No: va dentro de la app |
+| `BUNDLE_ID`, `XCODE_NAME` | `vars` del workflow | `ar.movi.app`, `MOVI` | No |
 | `BUILD_NUMBER` | La genera el workflow (`date +%s`) | Creciente; se usa como `CFBundleVersion` | No |
 | `CERTIFICATE_PRIVATE_KEY` | Codemagic → grupo de variables **`default`** | Clave privada del certificado de distribución, **en base64** (la misma de Piki) | **Sí** |
 | `APP_STORE_CONNECT_*` | Las inyecta la integración `piki_asc` | — | Sí, no se copian |
-| `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_SUPPORT_WHATSAPP`, `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` | **No definidas a propósito.** Agregarlas en `vars` solo cuando estén confirmadas (LEG-01, NEG-03) | Sin ellas las apps no muestran contacto ni enlaces legales | No |
+| `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_SUPPORT_WHATSAPP`, `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` | **No definidas a propósito.** Agregarlas en `vars` solo cuando estén confirmadas (LEG-01, NEG-03) | Sin ellas la app no muestra contacto ni enlaces legales | No |
 | `IOS_GOOGLE_MAPS_API_KEY` + `EXPO_PUBLIC_GOOGLE_MAPS_IOS="true"` | No definidas: iOS usa Apple Maps | Activar con INT-02, con una clave restringida por bundle ID | La clave sí: no se versiona; va a un grupo de Codemagic |
 
 Reglas:
@@ -41,35 +43,36 @@ Reglas:
 
 Todo es de la cuenta de Apple/Codemagic (identidad y autenticación humana); el resto lo hace el pipeline. Una sola vez:
 
-1. **Codemagic:** agregar la app desde el repo de GitHub `santi-ms/movi` (misma cuenta o equipo donde ya está la integración de Piki) y elegir configuración por `codemagic.yaml`. Comprobar que ahí se ven la integración **`piki_asc`** (Teams → Integrations) y el grupo **`default`** con `CERTIFICATE_PRIVATE_KEY`. Si la integración tiene otro nombre, cambiar `app_store_connect:` en el yaml.
-2. **Apple Developer** ([Identifiers](https://developer.apple.com/account/resources/identifiers/list)): registrar dos *App IDs* explícitos, `ar.movi.app` y `ar.movi.conductor`, sin capacidades extra. (El pipeline también puede registrarlos con `--create`, pero App Store Connect solo deja crear la app si el identificador ya existe; por eso conviene hacerlo antes.)
-3. **App Store Connect → Apps → "+" → Nueva app**, dos veces: plataforma iOS, idioma principal español, el Bundle ID correspondiente y un SKU libre (por ejemplo `movi-pasajero` y `movi-conductor`). **El nombre público tiene que ser único en toda la App Store**: si "MOVI" o "MOVI Conductor" están tomados, usar otro nombre solo en App Store Connect; el nombre bajo el ícono sigue siendo el de `app.config.ts`. La API de Apple no permite crear estos registros, por eso es manual.
-4. Confirmar que la clave de la API de App Store Connect de la integración tiene rol *App Manager* o *Admin* (la de Piki ya crea perfiles y sube builds, así que probablemente alcanza).
+1. **Apple Developer:** aceptar el contrato de licencia actualizado (cartel amarillo en App Store Connect; solo el titular de la cuenta puede). Sin eso Apple no deja crear apps nuevas.
+2. **Apple Developer** ([Identifiers](https://developer.apple.com/account/resources/identifiers/list)): registrar un *App ID* explícito, `ar.movi.app`, sin capacidades extra. (El pipeline también puede registrarlo con `--create`, pero App Store Connect solo deja crear la app si el identificador ya existe; por eso conviene hacerlo antes.) **No** hace falta `ar.movi.conductor`: ya no existe una segunda app.
+3. **App Store Connect → Apps → "+" → Nueva app**: plataforma iOS, idioma principal español, el Bundle ID `ar.movi.app` y un SKU libre (por ejemplo `movi`). **El nombre público tiene que ser único en toda la App Store**: si "MOVI" está tomado, usar otro nombre solo en App Store Connect; el nombre bajo el ícono sigue siendo el de `app.config.ts`. La API de Apple no permite crear estos registros, por eso es manual.
+4. **Codemagic:** agregar la app desde el repo de GitHub `santi-ms/movi` (misma cuenta o equipo donde ya está la integración de Piki) y elegir configuración por `codemagic.yaml`. Comprobar que ahí se ven la integración **`piki_asc`** (Settings → Integrations) y el grupo **`default`** con `CERTIFICATE_PRIVATE_KEY`. Si la integración tiene otro nombre, cambiar `app_store_connect:` en el yaml.
+5. Confirmar que la clave de la API de App Store Connect de la integración tiene rol *App Manager* o *Admin* (la de Piki ya crea perfiles y sube builds, así que probablemente alcanza).
 
 Después, para **disparar una build**:
 
-- Automático: un `git push` a `main` con cambios en `mobile/` dispara `ios-pasajero`; con cambios en `driver/`, `ios-conductor`; un cambio en `codemagic.yaml` dispara ambos. Los cambios solo de `*.md` no. Esto sigue el patrón de Piki y los filtros `when` no se probaron en Codemagic todavía.
-- Manual: Codemagic → app MOVI → *Start new build* → rama `main` → workflow `ios-pasajero` o `ios-conductor`.
+- Automático: un `git push` a `main` con cambios en `mobile/` (o en `codemagic.yaml`) dispara el workflow `ios`. Los cambios solo de `*.md` no. Esto sigue el patrón de Piki y los filtros `when` no se probaron en Codemagic todavía.
+- Manual: Codemagic → app MOVI → *Start new build* → rama `main` → workflow `ios`.
 
-Resultado esperado de cada build: se genera `ios/`, se firma con un perfil `IOS_APP_STORE`, se sube el `.ipa` y a los pocos minutos aparece en App Store Connect → TestFlight de esa app. Para instalar: agregar testers internos (personas con rol en App Store Connect) e instalar con la app TestFlight del iPhone. `submit_to_testflight` está en `false`: no se pide revisión beta de Apple (ver más abajo).
+Resultado esperado: se genera `ios/`, se firma con un perfil `IOS_APP_STORE`, se sube el `.ipa` y a los pocos minutos aparece en App Store Connect → TestFlight. Para instalar: agregar testers internos (personas con rol en App Store Connect) e instalar con la app TestFlight del iPhone. `submit_to_testflight` está en `false`: no se pide revisión beta de Apple (ver más abajo).
 
 **Cuándo sumar los datos pendientes** (no bloquean la primera build): contacto de soporte y URLs legales → `vars`; revisión beta externa → pasar `submit_to_testflight` a `true` cuando exista un grupo externo y la información de prueba (IOS-02).
 
 ## Cada release
 
-- La versión que ve el usuario (`VERSION` en `mobile/app.config.ts` y `driver/app.config.ts`) se sube a mano; el número de build se genera solo. Si se repite una versión ya cerrada, Apple rechaza con los errores 90062/90186 (mismo caso que en Piki).
+- La versión que ve el usuario (`VERSION` en `mobile/app.config.ts`) se sube a mano; el número de build se genera solo. Si se repite una versión ya cerrada, Apple rechaza con los errores 90062/90186 (mismo caso que en Piki).
 - Mantener `xcode: latest`: el ícono `movi.icon` (Icon Composer) requiere Xcode reciente. Si una Xcode nueva rompe la build, fijar la versión anterior en el yaml y registrarlo en [DECISIONES](DECISIONES.md).
 
 ## Límites y observaciones
 
-- **API para testers.** La URL de producción hoy no tiene proveedor SMS: el ingreso general devuelve `501 sms_not_configured` y solo funciona la cuenta de revisión privada ([ENTORNOS](ENTORNOS.md)). Una TestFlight apuntando a producción **no permite que un tester entre con su teléfono**. Para QA-03/IOS-02 hace falta decidir entre un proveedor SMS real (INT-01), un entorno de demostración con `MOVI_ENV=demo` y `DEMO_PHONES` (hoy no habilitado en Vercel) o la preview de integración con un OTP controlado. Es decisión de Santino/Codex; no se cambió ninguna variable de la API.
-- **Sin evidencia nativa todavía:** firma, instalación, GPS en calle, ubicación en segundo plano de Conductor, mapas, hápticos y lector de pantalla. QA-03 los cubre.
-- **Pendientes para IOS-04 (Apple los puede observar):** Pasajero declara `NSLocationAlwaysAndWhenInUseUsageDescription` pero su código no pide ubicación en segundo plano (solo Conductor lo hace, en `driver/src/lib/tracking.ts`); además los plugins agregan textos genéricos en inglés (`NSLocationAlwaysUsageDescription` de `expo-location` y `NSFaceIDUsageDescription` de `expo-secure-store`). Revisar qué permisos se piden de verdad y sus textos antes de enviar a revisión.
+- **API para testers.** La URL de producción hoy no tiene proveedor SMS: el ingreso general devuelve `501 sms_not_configured` y solo funciona la cuenta de revisión privada ([ENTORNOS](ENTORNOS.md)). Una TestFlight apuntando a producción **no permite que un tester entre con su teléfono**, ni como pasajero ni como conductor. Para QA-03/IOS-02 hace falta decidir entre un proveedor SMS real (INT-01), un entorno de demostración con `MOVI_ENV=demo` y `DEMO_PHONES` (hoy no habilitado en Vercel) o la preview de integración con un OTP controlado. Es decisión de Santino/Codex; no se cambió ninguna variable de la API.
+- **Sin evidencia nativa todavía:** firma, instalación, GPS en calle, ubicación en segundo plano del modo conductor, mapas, hápticos y lector de pantalla. QA-03 los cubre.
+- **Revisión de Apple (IOS-04), lo que Apple va a mirar por ser una app con ubicación en segundo plano:** el permiso "Siempre" se pide únicamente al conectarse en modo conductor (`mobile/src/driver/lib/tracking.ts`), pero la app lo declara para todos. Las notas de revisión tienen que explicar los dos modos y dar **acceso de prueba a cada uno** (hoy la cuenta de revisión privada cubre solo el ingreso de pasajero; falta una cuenta de conductor aprobada, ligada a NEG-03). Además los plugins agregan textos genéricos en inglés (`NSLocationAlwaysUsageDescription` de `expo-location` y `NSFaceIDUsageDescription` de `expo-secure-store`). Revisar qué permisos se piden de verdad y sus textos antes de enviar.
 - Los textos de permisos, nombres e íconos no son aprobación de tienda.
 
 ## Reproducir las verificaciones locales (Windows)
 
-Desde `mobile/` y `driver/` (cada una):
+Desde `mobile/`:
 
 ```bash
 export EXPO_PUBLIC_API_URL=https://movi-kodo-lab.vercel.app
@@ -80,6 +83,6 @@ npm run lint:offline
 npx expo export --platform ios --output-dir <carpeta temporal>
 ```
 
-`expo prebuild --platform ios` **no corre en Windows** (se omite la generación nativa). Para ensayarlo: copiar `mobile/` y `driver/` sin `node_modules` ni `ios/` a una carpeta de Linux/WSL, instalar con `npm ci` bajo Node 22 y ejecutar `npx expo prebuild --platform ios --no-install --clean` con `EXPO_PUBLIC_API_URL` y `BUILD_NUMBER`. No genera el `.xcworkspace` ni compila: eso lo hace CocoaPods y Xcode en el Mac de Codemagic.
+`expo prebuild --platform ios` **no corre en Windows** (se omite la generación nativa). Para ensayarlo: copiar `mobile/` sin `node_modules` ni `ios/` a una carpeta de Linux/WSL, instalar con `npm ci` bajo Node 22 y ejecutar `npx expo prebuild --platform ios --no-install --clean` con `EXPO_PUBLIC_API_URL` y `BUILD_NUMBER`. No genera el `.xcworkspace` ni compila: eso lo hace CocoaPods y Xcode en el Mac de Codemagic.
 
 Validar el yaml: parsearlo (con anclas) y comprobarlo contra el esquema oficial `https://codemagic.io/codemagic-schema.json`.

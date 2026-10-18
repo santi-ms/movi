@@ -10,7 +10,7 @@ Confirmado por Santino y verificado, 17/10/2026. API en Vercel, equipo KodoLab, 
 
 ## D-003 — Stack y diseño existentes
 
-Base observada, criterio de continuidad: Expo/React Native + TypeScript + Expo Router en ambas apps; Hono/Neon en API. `mobile/` es fuente visual copiada a `driver/` por script. Evaluar divergencia/impacto en builds antes de extraer paquetes comunes. Detalles reversibles se resuelven con criterio técnico.
+Base observada, criterio de continuidad: Expo/React Native + TypeScript + Expo Router en ambas apps; Hono/Neon en API. Hasta D-010 `mobile/` fue la fuente visual copiada a `driver/` por script; hoy es una sola app. Evaluar divergencia/impacto en builds antes de extraer paquetes comunes. Detalles reversibles se resuelven con criterio técnico.
 
 ## D-004 — Documentación compartida
 
@@ -36,17 +36,29 @@ Historial separado, propio y paginado por fecha/ID; el cursor preserva la precis
 
 ## D-008 — Accesibilidad y veracidad en la interfaz del pasajero
 
-Adoptada por Claude Code, 18/10/2026, dentro del plan autorizado (UX-01/UX-02). Los tokens de color cumplen WCAG AA medido (texto 4.5:1, controles 3:1); se cambian en `mobile/` y se copian a Conductor con `sync-design`. Sin ubicación real no se cotiza ni se pide un viaje hasta que el pasajero elija el punto de partida. Soporte y documentos legales del pasajero llegan por `EXPO_PUBLIC_*`, igual que en Conductor (D-007): sin valor no se muestran. La app acepta `pickupEtaMin: null` para que la API pueda dejar de estimar llegadas sin conductores.
+Adoptada por Claude Code, 18/10/2026, dentro del plan autorizado (UX-01/UX-02). Los tokens de color cumplen WCAG AA medido (texto 4.5:1, controles 3:1); se cambian en `mobile/` y valen para los dos modos de la app. Sin ubicación real no se cotiza ni se pide un viaje hasta que el pasajero elija el punto de partida. Soporte y documentos legales del pasajero llegan por `EXPO_PUBLIC_*`, igual que en Conductor (D-007): sin valor no se muestran. La app acepta `pickupEtaMin: null` para que la API pueda dejar de estimar llegadas sin conductores.
 
 Verificación: [UX](UX.md) y REGISTRO R-005. Sustituye a: nada.
 
 ## D-009 — Pipeline iOS: configuración versionada y sin revisión beta automática
 
-Adoptada por Claude Code, 18/10/2026, dentro de IOS-01. Se reutiliza Codemagic y el flujo probado de Piki. Cada app tiene su workflow (`ios-pasajero`, `ios-conductor`) con pasos compartidos por anclas YAML y filtros `when` por carpeta. La URL pública de la API (`EXPO_PUBLIC_API_URL`) se fija en `vars` del yaml y un primer paso la valida, porque `expo prebuild` no ejecuta la guarda de `app.config.ts`; el único secreto es `CERTIFICATE_PRIVATE_KEY` (grupo `default`, compartido con Piki). Se retira el grupo `movi`.
+Adoptada por Claude Code, 18/10/2026, dentro de IOS-01. Se reutiliza Codemagic y el flujo probado de Piki. Cada app tiene su workflow (`ios-pasajero`, `ios-conductor`) con pasos compartidos por anclas YAML y filtros `when` por carpeta. La URL pública de la API (`EXPO_PUBLIC_API_URL`) se fija en `vars` del yaml y un primer paso la valida, porque `expo prebuild` no ejecuta la guarda de `app.config.ts`; el único secreto es `CERTIFICATE_PRIVATE_KEY` (grupo `default`, compartido con Piki). Se retira el grupo `movi`. (D-010 deja un solo workflow, `ios`.)
 
 `submit_to_testflight: false`: el `.ipa` se sube y queda para testers internos sin enviar a Apple una app que todavía no tiene información de prueba ni forma de ingresar sin SMS; pasar a `true` en IOS-02. Alternativas: grupo de variables en la UI (descartado, la URL no es secreta y conviene revisarla en Git) y `submit_to_testflight: true` como Piki (descartado hasta tener grupo externo e información de prueba). Consecuencia: `expo-asset` pasa a dependencia directa de Conductor, requerida por `expo-audio` según `expo-doctor`.
 
 Verificación: [IOS](IOS.md) y REGISTRO R-006. Sustituye a: nada.
+
+## D-010 — Una sola app con modo pasajero y modo conductor
+
+Adoptada por Claude Code por instrucción de Santino, 18/10/2026 ("unificar todo"), después de comparar la carga de publicar dos apps (dos fichas, dos revisiones de Apple, dos pruebas en Play) con la de una. Para Play, la [ayuda oficial de Google](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-GB) exige a las cuentas personales nuevas una prueba cerrada de 12 testers durante 14 días antes de pedir producción; no se confirmó si se repite por app ni si las cuentas de organización quedan exentas (verificar en la consola antes de AND-03).
+
+**Decisión.** El conductor deja de ser una app (`driver/`, `ar.movi.conductor`) y pasa a ser un modo de `mobile/` (`ar.movi.app`): pantallas en `src/app/driver` (rutas `/driver/...`) y módulos propios en `src/driver`. Cada modo conserva su sesión (la API ya separa cuentas de pasajero y de conductor; no se cambió) y sus consultas, con prefijo `driver` en las claves de React Query. Comparten tema, componentes, mapa, apariencia y el cliente de errores. El modo elegido se guarda en preferencias y se vuelve a él al abrir. Cambiar a pasajero desconecta al conductor de los pedidos y se bloquea con un viaje activo o un cobro pendiente. El permiso de ubicación "Siempre" se declara para toda la app pero se pide solo en modo conductor.
+
+**Alternativas.** Dos apps: permisos y releases separados, pero el doble de fichas y revisiones para una sola persona; descartada. Es reversible: si el volumen lo justifica se puede volver a separar.
+
+**Consecuencias.** Un solo Bundle ID, un solo `app.config.ts` y un solo workflow de Codemagic (`ios`). Apple revisará una app con ubicación en segundo plano: las notas de revisión tienen que explicar los dos modos y dar acceso de prueba a ambos (IOS-04). Un arreglo del modo conductor obliga a publicar la app de todos. Una misma persona tiene sesión de pasajero y de conductor por separado (dos códigos SMS); unificar el ingreso requiere cambios de API y queda pendiente.
+
+Verificación: REGISTRO R-007. Sustituye a: la parte de D-003 sobre apps separadas con diseño copiado, y a la de D-009 sobre un workflow por app.
 
 ## Plantilla de nueva decisión
 

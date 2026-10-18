@@ -7,7 +7,7 @@ Revisión: 18/10/2026. El [inventario generado](API-ROUTES.md) cubre rutas exist
 - HTTP JSON bajo `/v1`. Sesiones opacas mediante `Authorization: Bearer <token>`, separadas para pasajero y conductor; almacenamiento nativo mediante SecureStore.
 - Errores: `{error:{code,message}}`. Validación 400, sin sesión 401, acceso no permitido 403, recurso ajeno/inexistente 404, transición incompatible 409, cotización vencida 422, límites 429 y proveedor no configurado 501. No usar el texto como identificador de comportamiento.
 - Fechas de transporte ISO; ganancias agrupan según fecha argentina. Coordenadas `{lat,lng}`; importes actuales ARS en unidades monetarias, no centavos. Revisar reglas contables antes de cobrar.
-- Cliente pasajero: `mobile/src/lib/api.ts` y `types.ts`. Conductor: `driver/src/lib/api.ts` y `types.ts`. Hoy son tipos manuales; no afirmar que hay generación o validación automática de respuestas.
+- Cliente pasajero: `mobile/src/lib/api.ts` y `types.ts`. Modo conductor: `mobile/src/driver/lib/api.ts` y `types.ts` (reutiliza el `ApiError` del pasajero). Hoy son tipos manuales; no afirmar que hay generación o validación automática de respuestas.
 
 ## Solicitudes y respuestas principales
 

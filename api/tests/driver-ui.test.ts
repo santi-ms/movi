@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { argentinaPhone, argentinaDay, profileError } from '../../driver/src/lib/forms.js';
+import { argentinaPhone, argentinaDay, profileError } from '../../mobile/src/driver/lib/forms.js';
 import { historyCursor, parseHistoryCursor } from '../src/lib/history-cursor.js';
 
 test('conductor: teléfono argentino y código de área sin prefijos ambiguos', () => {

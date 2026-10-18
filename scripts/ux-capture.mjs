@@ -80,7 +80,9 @@ async function chooseTerminal(page) {
   await text(page, /de viaje|Falta el punto de partida/, 30000);
 }
 
+let lastPage = null;
 async function rideToEnd(page, suffix, { extras = false } = {}) {
+  lastPage = page;
   await tap(page, page.getByTestId('options-confirm'));
   await text(page, 'Buscando tu conductor', 15000);
   await shot(page, `searching-${suffix}`, 700);
@@ -105,11 +107,11 @@ async function rideToEnd(page, suffix, { extras = false } = {}) {
     await tap(page, page.getByText(/No, seguir con el viaje|Seguir buscando/));
     await page.waitForTimeout(800);
   }
-  await text(page, 'Tu conductor llegó', 90000);
+  await text(page, 'Tu conductor llegó', 240000);
   await shot(page, `arrived-${suffix}`, 1500);
-  await text(page, /llegada ·/, 60000);
+  await text(page, /llegada ·/, 120000);
   await shot(page, `trip-${suffix}`, 3000);
-  await text(page, '¡Llegaste!', 150000);
+  await text(page, '¡Llegaste!', 300000);
   await shot(page, `rate-${suffix}`, 2500);
 }
 

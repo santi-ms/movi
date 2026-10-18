@@ -1,8 +1,8 @@
 # MOVI
 
-Plataforma de transporte para Argentina desarrollada por Santino con Codex y Claude Code. Incluye pasajeros, conductores y API propia. Objetivo: producto completo y profesional, primero iOS/App Store y después Android/Play Store.
+Plataforma de transporte para Argentina desarrollada por Santino con Codex y Claude Code. Una sola app para iPhone (y Android después) con modo pasajero y modo conductor, más una API propia. Objetivo: producto completo y profesional, primero iOS/App Store y después Android/Play Store.
 
-**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo; desarrollo y pruebas usan una base aislada. Conductor tiene sus pantallas conectadas y un recorrido web verificado; [evidencia y límites](docs/CONDUCTOR.md). No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
+**Estado: en desarrollo.** La API está publicada en Vercel en São Paulo; desarrollo y pruebas usan una base aislada. El modo conductor tiene sus pantallas conectadas y un recorrido web verificado; [evidencia y límites](docs/CONDUCTOR.md). No se ha certificado aquí un viaje completo entre teléfonos ni preparación para tiendas.
 
 ## Continuar el proyecto
 
@@ -13,19 +13,18 @@ Instrucciones compartidas: [AGENTS.md](AGENTS.md). Entrada para Claude: [CLAUDE.
 ## Estructura
 
 ```text
-mobile/             Pasajeros: Expo SDK 58, React Native, TypeScript, Expo Router
-driver/             Conductores: app Expo independiente, implementación funcional en verificación
+mobile/             App MOVI (Expo SDK 58, React Native, TypeScript, Expo Router): modo pasajero y modo conductor (/driver)
 api/                Hono + Neon/Postgres; migraciones y scripts de integración
 docs/               Estado, plan, tareas, calidad y continuidad entre agentes
-codemagic.yaml      Workflows iOS de Pasajero y Conductor (Android sin verificar); ver docs/IOS.md
+codemagic.yaml      Workflow iOS de MOVI (Android sin verificar); ver docs/IOS.md
 ```
 
-Las apps usan React Query, Zustand y diseño claro/oscuro. `mobile/` es fuente de componentes compartidos mediante `driver/scripts/sync-design.mjs`; revisar diferencias antes de sincronizar.
+La app usa React Query, Zustand y diseño claro/oscuro. Los dos modos comparten tema, componentes y mapa; cada modo tiene su propia sesión (cuenta de pasajero y cuenta de conductor) y sus consultas con prefijos distintos.
 
 ## Implementación existente
 
 - Pasajero: ingreso por celular, mapa, direcciones, cotización, categorías, pedido, estados del viaje, PIN, chat, seguridad/contacto, calificación/propina, historial, pagos y cuenta.
-- Conductor: bienvenida/OTP, registro recuperable, revisión de estado, jornada/ofertas, PIN/chat, fin/efectivo, cuenta/ajustes, actividad/historial/detalle y ayuda. Tracking requiere todavía ensayo nativo; contabilidad y privacidad mantienen su auditoría pendiente.
+- Modo conductor (`Cuenta → Manejá con MOVI`): bienvenida/OTP, registro recuperable, revisión de estado, jornada/ofertas, PIN/chat, fin/efectivo, cuenta/ajustes, actividad/historial/detalle y ayuda. Tracking requiere todavía ensayo nativo; contabilidad y privacidad mantienen su auditoría pendiente.
 - API: autenticación, cotizaciones, ciudades/tarifas, viajes, despacho real/simulado, cuentas de conductor, mensajería y componentes de Mercado Pago.
 
 Código presente no implica verificación funcional. Ver evidencia y limitaciones en [ESTADO](docs/ESTADO.md).
@@ -40,16 +39,13 @@ En terminales separadas:
 # api/
 npm run dev
 
-# mobile/
-npm run start
-
-# driver/
+# mobile/ (modo pasajero y modo conductor)
 npm run start
 ```
 
-Las apps usan `EXPO_PUBLIC_API_URL` si existe; de lo contrario intentan detectar el host de Expo en el puerto 8787. En LAN, teléfono y PC necesitan conectividad entre sí. Verificar URL efectiva antes de ensayar.
+La app usa `EXPO_PUBLIC_API_URL` si existe; de lo contrario intentan detectar el host de Expo en el puerto 8787. En LAN, teléfono y PC necesitan conectividad entre sí. Verificar URL efectiva antes de ensayar.
 
-Expo Go sirve para pruebas compatibles; tracking en segundo plano de Conductor requiere build propia y permisos del dispositivo. Web no verifica comportamiento nativo.
+Expo Go sirve para pruebas compatibles; el seguimiento en segundo plano del modo conductor requiere build propia y permisos del dispositivo. Web no verifica comportamiento nativo.
 
 ## Verificaciones
 
@@ -57,9 +53,9 @@ Expo Go sirve para pruebas compatibles; tracking en segundo plano de Conductor r
 # api/
 npm run typecheck
 
-# mobile/ y driver/, en cada carpeta
-npx tsc --noEmit
-npm run lint
+# mobile/
+npm run typecheck
+npm run lint:offline
 ```
 
 Desde `api/`, `npm run smoke` y `npm run smoke:driver` crean/modifican y eliminan datos sintéticos en movi_test mediante guardas de destino. La fixture de interfaz y su limpieza están en [CONDUCTOR](docs/CONDUCTOR.md). No usarlos como comprobación de salud de producción.

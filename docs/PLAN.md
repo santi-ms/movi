@@ -27,7 +27,7 @@ Salida: contexto reproducible, backlog y evidencia; ninguna función declarada l
 
 ### Etapa 1 — entornos y conexión
 
-Tareas ENT-01 a ENT-03. Separar demo/pruebas/operación, verificar variables y URL efectiva en ambas apps. Mantener Vercel en `gru1`. Preparar base/rama aislada, fixtures identificables y limpieza acotada. Revisar guardas para que modos de desarrollo no se habiliten por omisión en operación real.
+Tareas ENT-01 a ENT-03. Separar demo/pruebas/operación, verificar variables y URL efectiva en la app (ambos modos). Mantener Vercel en `gru1`. Preparar base/rama aislada, fixtures identificables y limpieza acotada. Revisar guardas para que modos de desarrollo no se habiliten por omisión en operación real.
 
 Salida: pruebas repetibles sin tocar datos operativos; builds identifican su entorno; ausencia de configuración falla con un mensaje útil, sin depender de localhost en tienda.
 
@@ -63,7 +63,7 @@ Salida: evidencia de los flujos críticos en builds nativos, sin defectos críti
 
 ### Etapa 7 — beta iOS y piloto
 
-Tareas IOS-01 a IOS-03. Compilar y distribuir ambas apps con cuentas autorizadas; reutilizar Codemagic si funciona, sin migrar de proveedor por preferencia del agente. Hacer piloto controlado con viajes reales solo después de cerrar identidad, documentos, soporte, cobros y requisitos operativos aplicables.
+Tareas IOS-01 a IOS-03. Compilar y distribuir la app (modo pasajero y conductor) con cuentas autorizadas; reutilizar Codemagic si funciona, sin migrar de proveedor por preferencia del agente. Hacer piloto controlado con viajes reales solo después de cerrar identidad, documentos, soporte, cobros y requisitos operativos aplicables.
 
 Salida: beta instalada y recorridos ensayados; piloto con registro de problemas y métricas. Instalación, GPS en calle, notificaciones en bloqueo y experiencia humana requieren personas/dispositivos; no sustituir esa evidencia por simuladores.
 

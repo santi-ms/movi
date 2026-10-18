@@ -21,4 +21,6 @@ export const config = {
   privacyUrl: httpsOnly(process.env.EXPO_PUBLIC_PRIVACY_URL),
   emergencyNumber: '911',
   googleMapsOnIos: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS === "true",
+  /** Modo conductor: cada cuánto manda la ubicación y pregunta por pedidos, con la pantalla abierta. */
+  pingIntervalMs: 3000,
 } as const;

@@ -8,11 +8,14 @@ type PrefsState = {
   hydrated: boolean;
   seenWelcome: boolean;
   askedLocation: boolean;
+  /** Con qué cara se abre la app: pedir viajes o manejar. */
+  mode: 'rider' | 'driver';
   appearance: 'system' | 'light' | 'dark';
   paymentMethod: PaymentMethod;
   recents: Stop[];
   markWelcomeSeen: () => void;
   markLocationAsked: () => void;
+  setMode: (mode: PrefsState['mode']) => void;
   setAppearance: (a: PrefsState['appearance']) => void;
   setPaymentMethod: (m: PaymentMethod) => void;
   addRecent: (stop: Stop) => void;
@@ -27,11 +30,13 @@ export const usePrefs = create<PrefsState>()(
       hydrated: false,
       seenWelcome: false,
       askedLocation: false,
+      mode: 'rider',
       appearance: 'system',
       paymentMethod: 'cash',
       recents: [],
       markWelcomeSeen: () => set({ seenWelcome: true }),
       markLocationAsked: () => set({ askedLocation: true }),
+      setMode: (mode) => set({ mode }),
       setAppearance: (appearance) => set({ appearance }),
       setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
       addRecent: (stop) =>

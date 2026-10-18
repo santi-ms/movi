@@ -1,6 +1,6 @@
 # Estado de MOVI
 
-Última actualización: 18 de octubre de 2026, Argentina. Responsable: Codex.
+Última actualización: 18 de octubre de 2026, Argentina. Responsable: Codex y Claude Code (ver cada sección).
 
 ## Etapa cerrada: consolidación y entornos
 
@@ -9,13 +9,17 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 | Área | Estado comprobado | Límites |
 | --- | --- | --- |
 | Pasajeros | Flujo de API con simulador pasó; recorrido web completo con capturas claro/oscuro/compacto y 16 correcciones de UX ([R-005](REGISTRO.md), [UX](UX.md)) | Sin build nativa ni prueba entre teléfonos; UX-02 cierra con API-01 y evidencia nativa |
-| Conductor | Rutas faltantes implementadas; ingreso/registro/recuperación/PIN/chat/fin/efectivo/historial/cuenta probados en web contra movi_test | Falta matriz nativa, concurrencia y auditoría de pagos/privacidad; ver CONDUCTOR.md |
+| Modo conductor | Rutas implementadas; ingreso/registro/recuperación/PIN/chat/fin/efectivo/historial/cuenta probados en web contra movi_test; **dentro de la app MOVI desde APP-01** (entrada, salida, sesión aparte, viaje en curso, PIN y bloqueo de cambio de modo probados en web, [R-007](REGISTRO.md)) | Falta matriz nativa, concurrencia y auditoría de pagos/privacidad; ver CONDUCTOR.md |
 | API | Producción y preview READY en gru1; salud y consulta a Neon responden 200 | Auditoría/concurrencia, pagos/SMS/push reales pendientes |
 | Configuración | Production seguro, desarrollo/test separados, preview de rama aislado | No es habilitación comercial ni certificación de tiendas |
 | Datos de prueba | Nueva base movi_test en rama movi-integration, migraciones 001–004 desde cero | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers |
-| Calidad | 20 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web; tokens con contraste WCAG AA medido | Smoke in-process no prueba dispositivos ni concurrencia; lector/texto ampliado pendientes (UX-04) |
-| Expo | Config público de ambas apps resuelto con URL/IDs correctos; typecheck, lint, `expo-doctor` y `expo export --platform ios` pasan en las dos | Sin build firmada, TestFlight ni aprobación de tienda |
-| Pipeline iOS | `codemagic.yaml` con `ios-pasajero` y `ios-conductor` validado contra el esquema oficial; `expo prebuild` en Linux genera `ar.movi.app` y `ar.movi.conductor` ([IOS](IOS.md), [R-006](REGISTRO.md)) | Ninguna build corrió en Codemagic; faltan apps en App Store Connect y repo conectado; sin firma ni instalación probadas |
+| Calidad | 18 pruebas sin DB; smoke conductor ampliado pasó; inventario de 53 rutas y capturas web; tokens con contraste WCAG AA medido | Smoke in-process no prueba dispositivos ni concurrencia; lector/texto ampliado pendientes (UX-04) |
+| Expo | Config pública de la app única resuelta con URL/ID correctos (`ar.movi.app`); typecheck, lint, `expo-doctor` y `expo export --platform ios` pasan | Sin build firmada, TestFlight ni aprobación de tienda |
+| Pipeline iOS | `codemagic.yaml` con un solo workflow `ios`, validado contra el esquema oficial; `expo prebuild` en Linux (verificado sobre las dos apps antes de unificar, [R-006](REGISTRO.md)) | Ninguna build corrió en Codemagic; falta la app en App Store Connect y el repo conectado; sin firma ni instalación probadas; el prebuild de la app unificada no se repitió ([IOS](IOS.md)) |
+
+## Una sola app (APP-01)
+
+Claude Code, 18/10/2026. MOVI es **una app con dos modos**: el conductor dejó de ser `driver/` (`ar.movi.conductor`) y pasa a `mobile/src/app/driver` y `mobile/src/driver`, con rutas `/driver/...`, sesión y consultas propias y entrada desde `Cuenta → Manejá con MOVI` (D-010). Un solo Bundle ID, un solo workflow de Codemagic y una sola ficha en las tiendas. Detalle, pruebas y límites en [R-007](REGISTRO.md); la API no cambió.
 
 ## Entrega UX del pasajero
 
