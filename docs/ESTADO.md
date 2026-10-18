@@ -19,7 +19,7 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 
 ## Una sola app (APP-01)
 
-API local de APP-01: intercambio de sesión entre modos implementado y probado (R-011), con la fecha del OTP original y ventana de diez minutos. Migración 005 aplicada solo en movi_test. Cuenta de revisión de ambos modos preparada en esa base: conductor aprobado exclusivamente demo y credenciales locales ignoradas; el ensayo comprobó rechazo de sus tokens fuera de demo. Cliente mobile/ aún no integrado por Codex; cambios no desplegados ni pusheados. Para Apple falta elegir/activar el demo HTTPS y configurar el build por Claude con aprobación de Santino.
+La app ya usa ese intercambio (R-013): con el celular verificado hace menos de diez minutos se pasa de pasajero a conductor y al revés sin otro SMS; probado en web, falta iPhone. API local de APP-01: intercambio de sesión entre modos implementado y probado (R-011), con la fecha del OTP original y ventana de diez minutos. Migración 005 aplicada solo en movi_test. Cuenta de revisión de ambos modos preparada en esa base: conductor aprobado exclusivamente demo y credenciales locales ignoradas; el ensayo comprobó rechazo de sus tokens fuera de demo. Cliente mobile/ aún no integrado por Codex; cambios no desplegados ni pusheados. Para Apple falta elegir/activar el demo HTTPS y configurar el build por Claude con aprobación de Santino.
 
 INT-01, preparación local: adaptador Twilio reforzado y opciones de beta en ACCESO-TESTERS.md (R-009). Recomendación: demo aislado para la primera revisión; SMS real antes de probar números/operación reales. Santino decide la activación. Producción conserva sus variables y su respuesta 501 sin proveedor.
 

@@ -46,6 +46,7 @@ export default function Account() {
   const paymentMethod = usePrefs((s) => s.paymentMethod);
   const resetTrip = useTrip((s) => s.reset);
   const [busy, setBusy] = useState(false);
+  const [entering, setEntering] = useState(false);
 
   const leave = () => {
     signOut();
@@ -134,7 +135,16 @@ export default function Account() {
       ) : null}
 
       <Group title="Conductores" delay={90}>
-        <ListRow icon={Car} title="Manejá con MOVI" subtitle="Aceptá viajes y generá ingresos" onPress={enterDriverMode} />
+        <ListRow
+          icon={Car}
+          title="Manejá con MOVI"
+          subtitle={entering ? 'Abriendo tu cuenta…' : 'Aceptá viajes y generá ingresos'}
+          onPress={() => {
+            if (entering) return;
+            setEntering(true);
+            void enterDriverMode().finally(() => setEntering(false));
+          }}
+        />
       </Group>
 
       <Group title="Seguridad" delay={100}>

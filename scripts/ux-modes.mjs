@@ -7,6 +7,8 @@
 //   ride   viaje en curso en modo conductor con la fixture de api/ (conductor 11 0000 0088 y pasajero
 //          11 0000 0089): bloqueo del cambio de modo, PIN incorrecto y correcto. Requiere correr
 //          `node --import tsx scripts/run-integration.ts driver-ui ...` desde api/ (usa .env.test.local).
+//   bridge pasajero verificado -> modo conductor SIN segundo SMS (y de vuelta), con las dos sesiones
+//          separadas (cuenta sintética 11 0000 0067, eliminada al final por API).
 //   driver, driver-dark, driver-compact
 //          recorrido completo del conductor (registro, conectarse, oferta, en camino, llegada, chat, PIN,
 //          viaje, cobro, importes, historial, detalle, cuenta y ayuda) en claro, oscuro y pantalla chica
@@ -152,14 +154,17 @@ async function phaseModes() {
     problems.push(`modes: ${e.message.split('\n')[0]}`);
     await h.shot('error-modes', 100).catch(() => {});
   }
+  // Volver al modo pasajero con verificación reciente abre una sesión de pasajero (sin SMS): también se elimina.
+  const riderToken = (await h.store('movi.session').catch(() => null))?.token;
   await h.browser.close();
-  // Limpieza por API: la cuenta sintética de conductor.
+  // Limpieza por API: la cuenta sintética de conductor y la de pasajero que se haya abierto.
   try {
     const post = (path, body, token) => fetch(`${API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }).then(json);
     const start = await post('/v1/driver/auth/otp/start', { phone: PHONE });
     const verify = await post('/v1/driver/auth/otp/verify', { phone: start.phone, code: start.devCode });
     const del = await fetch(`${API}/v1/driver/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${verify.token}` } });
     log('cuenta sintética de conductor eliminada:', del.status);
+    if (riderToken) log('cuenta sintética de pasajero eliminada:', (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${riderToken}` } })).status);
   } catch (e) { problems.push(`limpieza modes: ${e.message}`); }
 }
 
@@ -362,7 +367,90 @@ async function phaseDriverFlow(tag, opts) {
   try { log(fixture('cleanup').trim().split('\n').pop()); } catch (e) { problems.push(`limpieza ${tag}: ${String(e.message).split('\n')[0]}`); }
 }
 
+/** Un solo SMS para los dos modos: la sesión de pasajero abre la de conductor y al revés. */
+async function phaseBridge() {
+  const PHONE = '1100000067';
+  const h = await open();
+  const { page } = h;
+  let riderToken, driverToken;
+  try {
+    // Pasajero verificado recién (la API exige menos de 10 minutos de verificación).
+    const otp = await call('POST', '/v1/auth/otp/start', { phone: PHONE });
+    const verified = await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode });
+    riderToken = verified.token;
+    const user = (await call('PATCH', '/v1/me', { firstName: 'Puente' }, riderToken)).user;
+    await h.context.addInitScript(([session, prefs]) => {
+      if (localStorage.getItem('seeded')) return;
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem('movi.session', session);
+      localStorage.setItem('movi.prefs', prefs);
+    }, [
+      JSON.stringify({ state: { token: riderToken, user }, version: 0 }),
+      JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [] }, version: 0 }),
+    ]);
+    await page.goto(BASE);
+    await h.wait('¿A dónde vamos?', 40000);
+    await h.tap(page.getByLabel('Tu cuenta'));
+    await h.wait('Conductores', 20000);
+    await h.tap(page.getByText('Manejá con MOVI'));
+    await h.wait('Vamos a conocerte', 25000);
+    h.check(h.path() === '/driver/signup', `entra directo al registro de conductor sin pedir otro SMS (${h.path()})`);
+    h.check(!(await page.locator('body').innerText()).includes('Tu celular, tu cuenta'), 'no aparece la pantalla de celular del conductor');
+    const driver1 = await h.store('movi-conductor.session');
+    h.check(Boolean(driver1?.token) && driver1.token !== riderToken, 'sesión de conductor propia, distinta a la de pasajero');
+    await h.shot('bridge-1-registro-sin-sms', 600);
+
+    await page.getByLabel('Nombre', { exact: true }).fill('Puente');
+    await page.getByLabel('Apellido', { exact: true }).fill('Modos');
+    await h.tap(page.getByRole('button', { name: /Auto/ }));
+    await page.getByLabel('Marca').fill('Fiat');
+    await page.getByLabel('Modelo').fill('Cronos');
+    await page.getByLabel('Color').fill('Gris');
+    await page.getByLabel('Patente').fill('AC456DE');
+    await h.tap(page.getByText('Enviar registro'));
+    await page.waitForURL(/\/driver\/(home|pending)/, { timeout: 30000 });
+    await page.waitForTimeout(2500);
+    driverToken = (await h.store('movi-conductor.session'))?.token;
+    h.check(h.path() === '/driver/home', `conductor aprobado en desarrollo (${h.path()})`);
+
+    await h.tap(page.getByLabel('Tu cuenta'));
+    await h.wait('Pedir viajes como pasajero', 20000);
+    await h.tap(page.getByText('Pedir viajes como pasajero'));
+    await h.wait('¿A dónde vamos?', 30000);
+    h.check((await h.store('movi.session'))?.token === riderToken, 'la sesión de pasajero se conserva al volver');
+
+    // Al revés: sin sesión de pasajero, volver desde el modo conductor la abre sin SMS.
+    await page.evaluate(() => localStorage.setItem('movi.session', JSON.stringify({ state: { token: null, user: null }, version: 0 })));
+    await page.reload();
+    await h.wait('¿A dónde vamos?', 40000);
+    h.check(!(await h.store('movi.session'))?.token, 'pasajero sin sesión (preparación de la prueba inversa)');
+    await h.tap(page.getByLabel('Tu cuenta'));
+    await h.wait('Conductores', 20000);
+    await h.tap(page.getByText('Manejá con MOVI'));
+    await page.waitForTimeout(3000);
+    h.check(h.path() === '/driver/home', `con sesión de conductor entra directo (${h.path()})`);
+    await h.tap(page.getByLabel('Tu cuenta'));
+    await h.wait('Pedir viajes como pasajero', 20000);
+    await h.tap(page.getByText('Pedir viajes como pasajero'));
+    await h.wait('¿A dónde vamos?', 30000);
+    await page.waitForTimeout(3000);
+    const rider2 = await h.store('movi.session');
+    h.check(Boolean(rider2?.token) && rider2.token !== riderToken, 'volver al modo pasajero abre una sesión nueva sin SMS');
+    h.check((await h.store('movi-conductor.session'))?.token === driverToken, 'la sesión de conductor no se tocó');
+    await h.shot('bridge-2-pasajero-con-sesion', 1200);
+    riderToken = rider2?.token ?? riderToken;
+  } catch (e) {
+    problems.push(`bridge: ${e.message.split('\n')[0]}`);
+    await h.shot('error-bridge', 100).catch(() => {});
+  }
+  await h.browser.close();
+  // Limpieza por API: la cuenta de conductor y la de pasajero sintéticas.
+  const del = (path, token) => token ? fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).then((r) => r.status) : 'sin token';
+  log('limpieza bridge: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
+}
+
 const run = {
+  bridge: phaseBridge,
   modes: phaseModes,
   ride: phaseRide,
   driver: () => phaseDriverFlow('claro', {}),
