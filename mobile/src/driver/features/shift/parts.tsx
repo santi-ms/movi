@@ -7,11 +7,11 @@ import { Text } from '@/components/ui/Text';
 import { navAppLabel, navigateTo } from '@/driver/lib/navigation';
 import type { LatLng, PaymentMethod, Stop } from '@/driver/lib/types';
 import { usePrefs, type NavApp } from '@/driver/store/prefs';
-import { brand, gutter, radius, useTheme } from '@/theme';
+import { brand, gutter, partner, radius, useTheme } from '@/theme';
 
-export const paymentInfo: Record<PaymentMethod, { label: string; icon: LucideIcon; tint: string }> = {
-  cash: { label: 'Efectivo', icon: Banknote, tint: '#15924A' },
-  mercadopago: { label: 'Mercado Pago', icon: Wallet, tint: '#009EE3' },
+export const paymentInfo: Record<PaymentMethod, { label: string; icon: LucideIcon }> = {
+  cash: { label: 'Efectivo', icon: Banknote },
+  mercadopago: { label: 'Mercado Pago', icon: Wallet },
 };
 
 export function PaymentBadge({ method }: { method: PaymentMethod }) {
@@ -20,7 +20,7 @@ export function PaymentBadge({ method }: { method: PaymentMethod }) {
   const Icon = info.icon;
   return (
     <View style={[styles.badge, { backgroundColor: t.bgSubtle }]} accessibilityLabel={`Paga con ${info.label}`}>
-      <Icon size={15} color={method === 'cash' ? t.success : info.tint} strokeWidth={2.4} />
+      <Icon size={15} color={method === 'cash' ? t.success : partner.mercadoPago} strokeWidth={2.4} />
       <Text variant="footnote" weight="bold">
         {info.label}
       </Text>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  countText: { fontSize: 11, lineHeight: 14 },
+  countText: { fontSize: 12, lineHeight: 14 },
   actions: { flexDirection: 'row', justifyContent: 'space-between' },
   navRow: { flexDirection: 'row', gap: 10 },
   navBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: radius.md },

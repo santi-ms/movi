@@ -7,6 +7,11 @@
 //   ride   viaje en curso en modo conductor con la fixture de api/ (conductor 11 0000 0088 y pasajero
 //          11 0000 0089): bloqueo del cambio de modo, PIN incorrecto y correcto. Requiere correr
 //          `node --import tsx scripts/run-integration.ts driver-ui ...` desde api/ (usa .env.test.local).
+//   driver, driver-dark, driver-compact
+//          recorrido completo del conductor (registro, conectarse, oferta, en camino, llegada, chat, PIN,
+//          viaje, cobro, importes, historial, detalle, cuenta y ayuda) en claro, oscuro y pantalla chica
+//          (375x667). El pasajero lo simula el propio guion por API. Pide la API local SIN conductores
+//          simulados (configuración `api-ux` de .claude/launch.json, puerto 8788).
 //
 // Requisitos (ver docs/UX.md): API local contra movi_test, app web con EXPO_PUBLIC_API_URL apuntando a esa
 // API (configuración `app-web-ux` de .claude/launch.json, puerto 8083) y playwright-core@1.60 fuera del repo:
@@ -35,10 +40,10 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const problems = [];
 const json = (r) => r.json();
 
-async function open() {
+async function open({ scheme = 'light', viewport = { width: 390, height: 844 } } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: 'light', locale: 'es-AR',
+    viewport, deviceScaleFactor: 1, colorScheme: scheme, locale: 'es-AR',
     timezoneId: 'America/Argentina/Buenos_Aires', geolocation: { latitude: -27.4862, longitude: -55.1196 }, permissions: ['geolocation'],
   });
   context.setDefaultTimeout(25000);
@@ -47,6 +52,7 @@ async function open() {
   page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text().slice(0, 300)}`));
   const h = {
     page,
+    context,
     vis: (t) => page.getByText(t).filter({ visible: true }).first(),
     wait: (t, ms = 30000) => h.vis(t).waitFor({ timeout: ms }),
     tap: async (loc) => { await loc.filter({ visible: true }).first().click(); await page.waitForTimeout(400); },
@@ -203,9 +209,168 @@ async function phaseRide() {
   try { log(fixture('cleanup').trim().split('\n').pop()); } catch (e) { problems.push(`limpieza ride: ${String(e.message).split('\n')[0]}`); }
 }
 
-const run = { modes: phaseModes, ride: phaseRide };
+
+const PLAZA = { lat: -27.4862, lng: -55.1196, title: 'Plaza San Martín' };
+const TERMINAL = { lat: -27.4765, lng: -55.1335, title: 'Terminal de Ómnibus' };
+const call = async (method, path, body, token) => {
+  const r = await fetch(`${API}${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${method} ${path}: ${r.status}`);
+  return data;
+};
+
+/** Recorrido completo del conductor; el pasajero lo simula el guion por API. */
+async function phaseDriverFlow(tag, opts) {
+  const h = await open(opts);
+  const { page } = h;
+  const s = (n) => `${tag}-${n}`;
+  // Cada tramo registra su falla y sigue, para ver el resto de las pantallas.
+  const step = async (name, fn) => {
+    try { await fn(); } catch (e) { problems.push(`${tag} ${name}: ${e.message.split('\n')[0]}`); await h.shot(s(`error-${name}`), 100).catch(() => {}); }
+  };
+  let rider, ride;
+  // El GPS simulado del navegador conserva la marca de tiempo del momento en que se fijó y la app descarta
+  // posiciones de más de 20 s: se renueva cada 4 s con una variación de ~1 m (un teléfono real lo hace solo).
+  let tick = 0;
+  const gps = setInterval(() => h.context.setGeolocation({ latitude: PLAZA.lat + (tick++ % 2) * 0.00001, longitude: PLAZA.lng }).catch(() => {}), 4000);
+  try {
+    await toDriverWelcome(h);
+    await h.tap(page.getByText('Manejá con MOVI'));
+    await h.wait('Empezar');
+    await h.shot(s('01-bienvenida'), 1500);
+    await h.tap(page.getByText('Empezar'));
+    await h.wait('Tu celular, tu cuenta');
+    await page.getByLabel('Celular de Argentina').fill('1100000088');
+    await h.tap(page.getByText('Recibir código'));
+    await h.wait('Revisá tus mensajes');
+    const dev = (await page.locator('body').innerText()).match(/código: (\d{6})/)?.[1];
+    await h.shot(s('02-codigo'), 300);
+    await page.getByLabel('Código de verificación').fill(dev ?? '000000');
+    await h.tap(page.getByText('Continuar'));
+    await h.wait('Vamos a conocerte');
+    await h.shot(s('03-registro'), 600);
+    await page.getByLabel('Nombre', { exact: true }).fill('Prueba');
+    await page.getByLabel('Apellido', { exact: true }).fill('Interfaz');
+    await h.tap(page.getByRole('button', { name: /Auto/ }));
+    await page.getByLabel('Marca').fill('Toyota');
+    await page.getByLabel('Modelo').fill('Etios');
+    await page.getByLabel('Color').fill('Blanco');
+    await page.getByLabel('Patente').fill('AB123CD');
+    await h.shot(s('04-registro-completo'), 300);
+    await h.tap(page.getByText('Enviar registro'));
+    await page.waitForURL(/\/driver\/home/, { timeout: 30000 });
+    await h.shot(s('05-inicio-desconectado'), 3000);
+
+    await step('conectarse', async () => {
+      await h.tap(page.getByText('Conectarme'));
+      await h.wait('Desconectarme', 25000);
+      await h.shot(s('06-esperando-pedidos'), 1500);
+    });
+
+    await step('oferta', async () => {
+      const otp = await call('POST', '/v1/auth/otp/start', { phone: '11 0000 0089' });
+      rider = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+      const quote = await call('POST', '/v1/quotes', { origin: PLAZA, destination: TERMINAL }, rider);
+      ride = (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod: 'cash' }, rider)).ride;
+      await page.getByLabel(/Aceptar pedido/).filter({ visible: true }).first().waitFor({ timeout: 40000 });
+      await h.shot(s('07-oferta'), 1200);
+      await h.tap(page.getByLabel(/Aceptar pedido/));
+      await h.wait('Llegué', 25000);
+      await h.shot(s('08-en-camino'), 2000);
+    });
+
+    await step('llegada', async () => {
+      await h.tap(page.getByText('Llegué'));
+      await h.wait('Ingresar PIN', 25000);
+      await h.shot(s('09-llegada'), 1500);
+      await call('POST', `/v1/rides/${ride.id}/messages`, { body: 'Estoy en la entrada de la plaza.' }, rider);
+      await page.getByLabel(/^Mensaje, 1/).filter({ visible: true }).first().waitFor({ timeout: 30000 });
+      await h.shot(s('10-llegada-con-mensaje'), 600);
+    });
+
+    await step('chat', async () => {
+      await h.tap(page.getByLabel(/^Mensaje/));
+      await h.wait('Estoy en la entrada de la plaza.', 20000);
+      await h.shot(s('11-chat'), 800);
+      await page.goBack();
+      await h.wait('Ingresar PIN', 20000);
+    });
+
+    await step('pin', async () => {
+      await h.tap(page.getByText('Ingresar PIN'));
+      await h.wait('Confirmá el PIN');
+      const pin = (await call('GET', `/v1/rides/${ride.id}`, undefined, rider)).ride.pin;
+      await h.shot(s('12-pin'), 600);
+      await page.getByLabel('PIN del pasajero').fill(pin === '0000' ? '1111' : '0000');
+      await h.tap(page.getByText('Iniciar viaje'));
+      await page.waitForTimeout(2500);
+      await h.shot(s('13-pin-incorrecto'), 300);
+      await page.getByLabel('PIN del pasajero').fill(pin);
+      await h.tap(page.getByText('Iniciar viaje'));
+      await page.waitForURL(/\/driver\/home/, { timeout: 20000 });
+      await h.wait('Finalizar viaje', 25000);
+      await h.shot(s('14-en-viaje'), 2500);
+    });
+
+    await step('cobro', async () => {
+      await h.tap(page.getByText('Finalizar viaje'));
+      await h.wait('Confirmar finalización', 10000);
+      await h.shot(s('15-confirmar-finalizacion'), 400);
+      await h.tap(page.getByText('Confirmar finalización'));
+      await h.wait('Ya cobré', 25000);
+      await h.shot(s('16-cobro'), 1200);
+      await h.tap(page.getByText('Ya cobré'));
+      await h.wait('Confirmar efectivo recibido', 10000);
+      await h.shot(s('17-cobro-confirmar'), 400);
+      await h.tap(page.getByText('Confirmar efectivo recibido'));
+      await h.wait('Desconectarme', 25000);
+      await call('POST', `/v1/rides/${ride.id}/rate`, { rating: 5, tags: ['Amable'], tip: 500 }, rider).catch(() => {});
+      await h.shot(s('18-inicio-despues-del-viaje'), 3000);
+    });
+
+    await step('importes', async () => {
+      await h.tap(page.getByLabel(/Importe/));
+      await h.wait('Importes del día', 15000).catch(() => {});
+      await h.shot(s('19-importes'), 1500);
+    });
+
+    await step('historial', async () => {
+      await page.goto(`${BASE}/driver/history`);
+      await h.wait('Tus viajes', 20000);
+      await h.shot(s('20-historial'), 1500);
+      await h.tap(page.getByText('Terminal de Ómnibus'));
+      await page.waitForTimeout(2000);
+      await h.shot(s('21-detalle-del-viaje'), 1200);
+    });
+
+    await step('cuenta', async () => {
+      await page.goto(`${BASE}/driver/account`);
+      await h.wait('Tu cuenta', 20000);
+      await h.shot(s('22-cuenta'), 1500);
+      await page.mouse.wheel(0, 700);
+      await h.shot(s('23-cuenta-abajo'), 600);
+      await page.goto(`${BASE}/driver/help`);
+      await page.waitForTimeout(1500);
+      await h.shot(s('24-ayuda'), 1200);
+    });
+  } catch (e) {
+    problems.push(`${tag}: ${e.message.split('\n')[0]}`);
+    await h.shot(s('error'), 100).catch(() => {});
+  }
+  clearInterval(gps);
+  await h.browser.close();
+  try { log(fixture('cleanup').trim().split('\n').pop()); } catch (e) { problems.push(`limpieza ${tag}: ${String(e.message).split('\n')[0]}`); }
+}
+
+const run = {
+  modes: phaseModes,
+  ride: phaseRide,
+  driver: () => phaseDriverFlow('claro', {}),
+  'driver-dark': () => phaseDriverFlow('oscuro', { scheme: 'dark' }),
+  'driver-compact': () => phaseDriverFlow('chico', { viewport: { width: 375, height: 667 } }),
+};
 for (const p of PHASES.length ? PHASES : ['modes', 'ride']) {
-  if (!run[p]) throw new Error(`Fase desconocida: ${p} (modes, ride).`);
+  if (!run[p]) throw new Error(`Fase desconocida: ${p} (${Object.keys(run).join(', ')}).`);
   log('== fase', p);
   await run[p]();
 }

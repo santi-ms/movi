@@ -9,7 +9,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { api } from '@/driver/lib/api';
 import { argentinaDay } from '@/driver/lib/forms';
-import { distance, money, shortDateTime } from '@/lib/format';
+import { distance, longDate, money, plural, shortDateTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 export default function Earnings() {
@@ -20,10 +20,10 @@ export default function Earnings() {
   const changeDay = (offset: number) => setDay(argentinaDay(offset, new Date(`${day}T12:00:00-03:00`)));
   const confirmed = data?.rides.filter((ride) => ride.paymentStatus === 'paid').reduce((sum, ride) => sum + ride.fare, 0) ?? 0;
   return <Screen title="Tu actividad" subtitle="Importes de viajes, sin descontar comisiones. Fecha de Argentina." contentGap={20}>
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Button title="Anterior" variant="secondary" size="md" onPress={() => changeDay(-1)} /><Text style={{ flex: 1 }} align="center" tabular>{day}</Text><Button title="Siguiente" variant="secondary" size="md" disabled={day >= argentinaDay()} onPress={() => changeDay(1)} /></View>
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Button title="Anterior" variant="secondary" size="md" onPress={() => changeDay(-1)} /><Text style={{ flex: 1 }} align="center" weight="semibold">{longDate(`${day}T12:00:00-03:00`)}</Text><Button title="Siguiente" variant="secondary" size="md" disabled={day >= argentinaDay()} onPress={() => changeDay(1)} /></View>
     <Feedback loading={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {data ? <>
-      <View style={{ backgroundColor: t.bgSubtle, borderRadius: 28, padding: 24, gap: 8 }}><Text variant="overline" color="textSecondary">IMPORTE REGISTRADO · ARS</Text><Text variant="title1" tabular>{money(data.totals.total)}</Text><Text color="textSecondary">{data.totals.trips} viajes · {distance(data.totals.distanceM)}</Text></View>
+      <View style={{ backgroundColor: t.bgSubtle, borderRadius: 28, padding: 24, gap: 8 }}><Text variant="overline" color="textSecondary">IMPORTE REGISTRADO · ARS</Text><Text variant="title1" tabular>{money(data.totals.total)}</Text><Text color="textSecondary">{plural(data.totals.trips, 'viaje', 'viajes')} · {distance(data.totals.distanceM)}</Text></View>
       <Card style={{ paddingHorizontal: 16 }}><ListRow title="Tarifas" trailing={<Text>{money(data.totals.fares)}</Text>} /><Divider /><ListRow title="Propinas registradas" trailing={<Text>{money(data.totals.tips)}</Text>} /><Divider /><ListRow title="Efectivo" trailing={<Text>{money(data.totals.cash)}</Text>} /><Divider /><ListRow title="Mercado Pago" trailing={<Text>{money(data.totals.mercadopago)}</Text>} /></Card>
       <Text variant="footnote" color="textSecondary">Tarifas de viajes con pago marcado como confirmado: {money(confirmed)}. Las propinas se muestran por separado y requieren conciliación. La liquidación sigue pendiente.</Text>
       <Text variant="title3">Viajes del día</Text>

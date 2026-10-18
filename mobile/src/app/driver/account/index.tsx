@@ -14,8 +14,10 @@ import { prettyPhone } from '@/lib/format';
 import { usePrefs } from '@/driver/store/prefs';
 import { usePrefs as useAppPrefs } from '@/store/prefs';
 import { useSession } from '@/driver/store/session';
+import { useTheme } from '@/theme';
 
 export default function Account() {
+  const t = useTheme();
   const account = useSession((s) => s.account)!;
   const driver = useSession((s) => s.driver);
   const prefs = usePrefs();
@@ -41,7 +43,7 @@ export default function Account() {
     {leave.error ? <Text color="danger" accessibilityRole="alert">{errorMessage(leave.error)}</Text> : null}
     <View style={{ gap: 12 }}><Text variant="headline">Apariencia</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{(['system', 'light', 'dark'] as const).map((mode) => <Button key={mode} size="md" title={`${app.appearance === mode ? '✓ ' : ''}${{ system: 'Sistema', light: 'Claro', dark: 'Oscuro' }[mode]}`} variant={app.appearance === mode ? 'accent' : 'secondary'} onPress={() => app.setAppearance(mode)} />)}</View></View>
     <View style={{ gap: 12 }}><Text variant="headline">Navegación</Text><View style={{ flexDirection: 'row', gap: 8 }}>{(['google', 'waze'] as const).map((app) => <Button key={app} size="md" title={`${prefs.navApp === app ? '✓ ' : ''}${app === 'google' ? 'Google Maps' : 'Waze'}`} variant={prefs.navApp === app ? 'accent' : 'secondary'} onPress={() => prefs.setNavApp(app)} />)}</View>
-      <ListRow title="Sonido de pedidos" subtitle="Aviso cuando entra una oferta" trailing={<Switch accessibilityLabel="Sonido de pedidos" value={prefs.offerSound} onValueChange={prefs.setOfferSound} />} />
+      <ListRow title="Sonido de pedidos" subtitle="Aviso cuando entra una oferta" trailing={<Switch accessibilityLabel="Sonido de pedidos" value={prefs.offerSound} onValueChange={prefs.setOfferSound} trackColor={{ false: t.control, true: t.success }} thumbColor="#fff" ios_backgroundColor={t.control} />} />
     </View>
     <Card style={{ paddingHorizontal: 16 }}><ListRow icon={CircleHelp} title="Ayuda y privacidad" onPress={() => router.push('/driver/help')} /><Divider /><ListRow icon={Trash2} destructive title="Eliminar mi cuenta" onPress={() => router.push('/driver/account/delete')} /></Card>
     {logout.error ? <Text color="danger" accessibilityRole="alert">{errorMessage(logout.error)}</Text> : null}

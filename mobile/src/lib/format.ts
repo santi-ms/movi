@@ -7,6 +7,8 @@ const thousands = (n: number) => String(Math.round(Math.abs(n))).replace(/\B(?=(
 
 /** 4.012 */
 export const count = (n: number) => thousands(n);
+/** "1 viaje" / "2 viajes" */
+export const plural = (n: number, one: string, many: string) => `${thousands(n)} ${n === 1 ? one : many}`;
 
 /** $4.650 */
 export const money = (n: number) => `${n < 0 ? '-' : ''}$${thousands(n)}`;

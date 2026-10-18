@@ -19,7 +19,7 @@ export function OnlineSwitch({ online, busy, onToggle }: { online: boolean; busy
   }, [online, v]);
 
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(v.value, [0, 1], [t.bgMuted, t.success]),
+    backgroundColor: interpolateColor(v.value, [0, 1], [t.control, t.success]),
   }));
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: v.value * (W - KNOB - 6) }] }));
 

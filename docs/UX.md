@@ -1,4 +1,4 @@
-# UX de MOVI Pasajero — inventario y pulido (UX-01 / UX-02)
+# UX de MOVI — inventario y pulido (UX-01 / UX-02 pasajero, UX-03 conductor)
 
 Claude Code, 18/10/2026, Argentina. Evidencia en [evidence/pasajero](evidence/pasajero); registro en [REGISTRO R-005](REGISTRO.md).
 
@@ -86,9 +86,33 @@ Pares que ya cumplían: texto principal (≥16:1), botón primario (19:1), acent
 - **UX-04 (dispositivo):** lector de pantalla, texto ampliado, foco/teclado y movimiento reducido en iOS.
 - **Bajos aceptados:** el aviso de "conductor aceptó" cubre unos segundos la barra de estado del viaje; sombra del mapa inclinado de bienvenida en web.
 
+## Modo conductor (UX-03)
+
+Claude Code, 18/10/2026. Evidencia en [evidence/conductor/ux-03](evidence/conductor/ux-03) (carpetas `claro`, `oscuro` y `chico`); registro en [REGISTRO R-012](REGISTRO.md). Mismo entorno que arriba, pero con la API local **sin** conductores simulados (configuración `api-ux`, puerto 8788). El conductor es la cuenta sintética 11 0000 0088 y el pasajero lo simula el propio guion por API (11 0000 0089); ambas se eliminan al terminar.
+
+**Estados con captura, 24 por variante (claro 390×844, oscuro 390×844 y chico 375×667, 72 en total):** bienvenida, celular, código, registro vacío y completo, inicio desconectado, esperando pedidos, oferta con cuenta regresiva, yendo a buscar, llegada, llegada con mensaje sin leer, chat, PIN vacío y PIN incorrecto, en viaje, confirmar finalización, cobro en efectivo y confirmación, inicio con el importe del día, actividad, historial, detalle del viaje, cuenta (arriba y abajo) y ayuda y privacidad. Pendiente, suspendido, sin conexión y vacíos: [R-004](REGISTRO.md) (`evidence/conductor`).
+
+| ID | Severidad | Hallazgo | Corrección |
+| --- | --- | --- | --- |
+| UXC-H01 | Media | Icono de Mercado Pago con un celeste fijo (`#009EE3`, ≈2,7:1 sobre el fondo gris): menos que el 3:1 que pide WCAG para elementos gráficos | Usa `partner.mercadoPago` (`#0069AD`, ≈5:1), el mismo del modo pasajero |
+| UXC-H02 | Media | Interruptor "En línea" apagado: pista casi del color de la perilla blanca (≈1,2:1), el estado se distinguía solo por el texto | La pista apagada usa el token `control` (≈3,4:1) |
+| UXC-H03 | Baja | Número del globo de mensajes sin leer de 11 pt | 12 pt |
+| UXC-H04 | Media | Actividad: fecha en formato ISO ("2026-10-18") y "1 viajes" | Fecha en español ("Domingo 18 de octubre") y `plural()` en `lib/format.ts` |
+| UXC-H05 | Baja | PIN incorrecto: los intentos restantes aparecían dos veces (renglón y error) y "Te quedan 1 intentos" | Se oculta el renglón cuando hay error; singular correcto |
+| UXC-H06 | Baja | Interruptor de "Sonido de pedidos" con los colores por defecto del sistema, distintos a los de la marca | Pista verde de la marca (`success`), gris `control` apagado y perilla blanca |
+| UXC-H07 | Media | Etiquetas del mapa cortadas en el borde de la pantalla en la oferta y en el viaje ("Retiro · Plaza San Mar…", "erminal de Ómnibus") | El mapa deja 104 px a cada lado al encuadrar la ruta (`fitPadding`) |
+
+**Pendientes y límites del conductor**
+
+- **Texto de desarrollo visible en Ayuda y privacidad** ("El canal de soporte todavía no está habilitado. Debe configurarse antes del lanzamiento", y el aviso de política legal): es veraz y respeta D-007, pero no debería llegar a una revisión de Apple. Se reescribe cuando existan canal de soporte y URLs legales (NEG-03, LEG-01).
+- **Componentes duplicados**: el modo conductor mantiene su propio `paymentInfo`, `Feedback` y `FormScreen` (`mobile/src/driver`) junto a los del pasajero. Se alinearon los colores, pero falta unificar los componentes en una refactorización que no cambie la interfaz.
+- **No cubierto en esta pasada:** oferta que vence o se rechaza, cancelación por el conductor, "No vino", viaje de Mercado Pago, texto ampliado y lector de pantalla. Tampoco el deslizador "Deslizá para finalizar" (en web se usa un botón con confirmación explícita, así que el gesto, los hápticos, el sonido de pedidos y la ubicación en segundo plano necesitan un iPhone: UX-04 y QA-03).
+- **Solo web:** una línea vertical fina sobre el mapa claro/oscuro es una junta entre mosaicos del mapa de OpenStreetMap en el navegador; no existe en iOS (Apple Maps).
+
 ## Reproducir
 
 1. API local contra `movi_test`: `npm start` en `api/` (o la configuración `api` de `.claude/launch.json`).
 2. App web: configuración `app-web-ux` (puerto 8083, `EXPO_PUBLIC_API_URL` local).
 3. Capturas: `node scripts/ux-capture.mjs docs/evidence/pasajero [fases]` con `PLAYWRIGHT_CORE` apuntando a una instalación de `playwright-core@1.60.0` fuera del repo. Fases: `light` (recorrido completo con un viaje), `lightrest`, `dark`, `compact`, `denied`, `homes`, `login` (sesión por API, para correr fases sueltas) y `cleanup` (borra la cuenta sintética). El guion rechaza URLs que no sean locales y guarda la sesión en la carpeta temporal del sistema. Las capturas de [antes](evidence/pasajero/antes) muestran cinco estados previos a las correcciones.
-4. Contraste: los valores de la tabla salen de la fórmula de luminancia relativa de WCAG aplicada a los tokens (mezclando transparencias sobre su fondo).
+4. Conductor: configuración `api-ux` (API sin conductores simulados, puerto 8788) y `app-web-ux`; luego `node scripts/ux-modes.mjs <carpeta> driver driver-dark driver-compact` con `PLAYWRIGHT_CORE`. Cada fase usa las cuentas sintéticas 11 0000 0088/0089 y las limpia con `node --import tsx scripts/run-integration.ts driver-ui cleanup` desde `api/`. Pedir el código del pasajero dos veces seguidas puede chocar con el límite de SMS de la API (429): espaciar las corridas un minuto.
+5. Contraste: los valores de la tabla salen de la fórmula de luminancia relativa de WCAG aplicada a los tokens (mezclando transparencias sobre su fondo).

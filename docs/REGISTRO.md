@@ -131,6 +131,16 @@ Durante preparación se corrigieron dos errores del guion antes del cierre: meta
 
 Comprobación final: typecheck y 22 unitarias pasaron; siete escenarios OTP repetidos sobre 005 pasaron; seis escenarios de intercambio y el smoke completo de conductor pasaron en movi_test, con limpieza de sus fixtures. El ensayo de revisión mantiene solo la cuenta privada solicitada y revoca sus sesiones de prueba. Se comprobó que el archivo de credenciales está ignorado por Git. No se hicieron push, cambios productivos ni cambios en archivos reservados a Claude. No se certifican entrega SMS real, acceso desde TestFlight/Apple ni auditoría completa de API. Pasos para Claude y decisiones de Santino en COORDINACION y ACCESO-TESTERS.
 
+## R-012 — UX-03: recorrido y pulido del modo conductor
+
+18/10/2026, Claude Code. UX-03. Nuevas fases `driver`, `driver-dark` y `driver-compact` en `scripts/ux-modes.mjs`: registro, conexión, oferta, viaje completo con PIN, cobro, actividad, historial, cuenta y ayuda, con el pasajero simulado por API. Nueva configuración `api-ux` en `.claude/launch.json` (API local en el puerto 8788 con `SIMULATED_DRIVERS=false`, para que la oferta llegue al conductor de prueba y no a uno simulado).
+
+Resultado: 72 capturas (24 estados × claro, oscuro y 375×667) en `docs/evidence/conductor/ux-03`, siete hallazgos corregidos (UXC-H01 a UXC-H07 en [UX.md](UX.md)) en `driver/features/shift/parts.tsx`, `OnlineSwitch.tsx`, `app/driver/{earnings,pin,home,account/index}.tsx` y `lib/format.ts` (nuevo `plural`). Los tres recorridos terminan sin problemas; el único error de consola es el 400 esperado del PIN incorrecto (prueba negativa).
+
+Verificado: `tsc --noEmit`, `npm run lint:offline` (sin advertencias), `npm test` en `api/` y `npx expo-doctor` (20/20); recorridos web con cuentas sintéticas en `movi_test`, eliminadas al final con la fixture `driver-ui cleanup`. Dos observaciones del propio entorno de prueba, no de la app: el GPS simulado del navegador conserva la marca de tiempo del momento en que se fijó y "Conectarme" descarta posiciones de más de 20 s (el guion lo renueva cada 4 s), y pedir tres veces seguidas el código del mismo pasajero choca con el límite de SMS (429).
+
+Límites: solo web; falta el gesto de deslizar, hápticos, sonido, ubicación en segundo plano, texto ampliado y lector (UX-04, QA-03), los casos de oferta vencida/rechazada, cancelación y "No vino", y el viaje con Mercado Pago. Ayuda y privacidad todavía muestra texto de desarrollo hasta que haya canal de soporte y URLs legales (NEG-03, LEG-01). UX-03 sigue en curso hasta cerrar CON-05/CON-06 y la prueba nativa.
+
 ## Plantilla de nueva entrega
 
 ```text
