@@ -1,0 +1,219 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import { db } from "../db.js";
+import { env } from "../env.js";
+import { pinCode } from "../lib/crypto.js";
+import { ApiError, badRequest, conflict, notFound, parse } from "../lib/errors.js";
+import { currentUser, requireAuth, type AppEnv } from "../middleware/auth.js";
+import { hasAvailableDriver } from "../services/dispatch.js";
+import { ACTIVE_STATUSES, advanceSimulation, loadRide, toRideDto, type RideRow } from "../services/rides.js";
+
+export const rides = new Hono<AppEnv>();
+rides.use(requireAuth);
+
+async function ownedRide(id: string, userId: string): Promise<RideRow> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw notFound("Viaje no encontrado");
+  const ride = await loadRide(id);
+  if (!ride || ride.rider_id !== userId) throw notFound("Viaje no encontrado");
+  return ride;
+}
+
+rides.post("/", async (c) => {
+  const user = currentUser(c);
+  const body = parse(
+    z.object({
+      quoteId: z.uuid(),
+      rideType: z.enum(["moto", "auto", "remis", "xl"]),
+      paymentMethod: z.enum(["cash", "mercadopago"]),
+      note: z.string().trim().max(140).optional(),
+    }),
+    await c.req.json(),
+  );
+
+  const [quote] = (await db()`select * from quotes where id = ${body.quoteId}`) as Record<string, unknown>[];
+  if (!quote) throw notFound("La cotización no existe");
+  if (new Date(quote.expires_at as string).getTime() < Date.now()) {
+    throw new ApiError(422, "quote_expired", "El precio venció. Volvé a cotizar.");
+  }
+  const option = (quote.prices as { rideType: string; price: number }[]).find((o) => o.rideType === body.rideType);
+  if (!option) throw badRequest("Ese tipo de viaje no está disponible acá.");
+
+  // Si hay conductores reales libres cerca, el pedido es para ellos (app MOVI Conductor).
+  // Si no, y el simulador está activo, uno simulado lo "encuentra" entre 4 y 9 segundos después.
+  const origin = { lat: quote.origin_lat as number, lng: quote.origin_lng as number };
+  const real = !env.simulatedDrivers || (await hasAvailableDriver(body.rideType, origin));
+  const matchDelayMs = 4000 + Math.floor(Math.random() * 5000);
+  try {
+    const [row] = (await db()`
+      insert into rides (rider_id, city_id, quote_id, ride_type, origin_lat, origin_lng, origin_title, origin_address,
+        dest_lat, dest_lng, dest_title, dest_address, distance_m, duration_s, route_polyline, price_estimate,
+        payment_method, note, pin_code, dispatch_mode, sim_time_scale, match_at)
+      values (${user.id}, ${quote.city_id as string}, ${body.quoteId}, ${body.rideType},
+        ${origin.lat}, ${origin.lng}, ${quote.origin_title as string}, ${(quote.origin_address as string) ?? null},
+        ${quote.dest_lat as number}, ${quote.dest_lng as number}, ${quote.dest_title as string}, ${(quote.dest_address as string) ?? null},
+        ${quote.distance_m as number}, ${quote.duration_s as number}, ${quote.polyline as string}, ${option.price},
+        ${body.paymentMethod}, ${body.note || null}, ${pinCode()}, ${real ? "real" : "sim"}, ${real ? 1 : env.simTimeScale},
+        ${real ? null : new Date(Date.now() + matchDelayMs)})
+      returning id
+    `) as { id: string }[];
+    const ride = await loadRide(row!.id);
+    return c.json({ ride: toRideDto(ride!) }, 201);
+  } catch (err) {
+    if (String((err as Error).message).includes("rides_one_active_idx")) {
+      throw conflict("Ya tenés un viaje en curso.", "ride_in_progress");
+    }
+    throw err;
+  }
+});
+
+rides.get("/active", async (c) => {
+  const user = currentUser(c);
+  const [row] = (await db()`
+    select id from rides where rider_id = ${user.id} and status = any(${ACTIVE_STATUSES}::ride_status[])
+    order by requested_at desc limit 1
+  `) as { id: string }[];
+  if (!row) return c.json({ ride: null });
+  const ride = await advanceSimulation((await loadRide(row.id))!);
+  return c.json({ ride: toRideDto(ride) });
+});
+
+rides.get("/", async (c) => {
+  const user = currentUser(c);
+  const q = parse(z.object({ before: z.iso.datetime().optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }), c.req.query());
+  const rows = (await db()`
+    select r.id, r.status, r.ride_type, rt.name as ride_type_name, r.origin_title, r.dest_title, r.dest_address,
+      r.price_estimate, r.final_price, r.tip, r.currency, r.payment_method, r.requested_at, r.completed_at,
+      r.distance_m, r.duration_s, r.route_polyline, r.rating,
+      d.first_name as driver_first_name, d.vehicle_make, d.vehicle_model
+    from rides r
+    left join drivers d on d.id = r.driver_id
+    left join ride_types rt on rt.city_id = r.city_id and rt.id = r.ride_type
+    where r.rider_id = ${user.id} and r.status not in ('searching', 'accepted', 'arrived', 'in_progress')
+      and (${q.before ?? null}::timestamptz is null or r.requested_at < ${q.before ?? null}::timestamptz)
+    order by r.requested_at desc
+    limit ${q.limit}
+  `) as Record<string, unknown>[];
+  const items = rows.map((r) => ({
+    id: r.id as string,
+    status: r.status as string,
+    rideType: r.ride_type as string,
+    rideTypeName: (r.ride_type_name as string) ?? (r.ride_type as string),
+    originTitle: r.origin_title as string,
+    destinationTitle: r.dest_title as string,
+    destinationAddress: r.dest_address as string | null,
+    price: Number(r.final_price ?? r.price_estimate) + Number(r.tip ?? 0),
+    currency: r.currency as string,
+    paymentMethod: r.payment_method as string,
+    requestedAt: new Date(r.requested_at as string).toISOString(),
+    completedAt: r.completed_at ? new Date(r.completed_at as string).toISOString() : null,
+    distanceM: r.distance_m as number,
+    durationS: r.duration_s as number,
+    polyline: r.route_polyline as string,
+    rating: r.rating as number | null,
+    driverFirstName: r.driver_first_name as string | null,
+    vehicle: r.vehicle_make ? `${r.vehicle_make as string} ${r.vehicle_model as string}` : null,
+  }));
+  const last = items[items.length - 1];
+  return c.json({ rides: items, nextCursor: items.length === q.limit && last ? last.requestedAt : null });
+});
+
+rides.get("/:id", async (c) => {
+  const user = currentUser(c);
+  const ride = await advanceSimulation(await ownedRide(c.req.param("id"), user.id));
+  return c.json({ ride: toRideDto(ride) });
+});
+
+rides.post("/:id/cancel", async (c) => {
+  const user = currentUser(c);
+  const body = parse(z.object({ reason: z.string().trim().max(120).optional() }), await c.req.json().catch(() => ({})));
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  if (ride.status === "in_progress") throw conflict("El viaje ya empezó. Si necesitás ayuda, usá el botón de seguridad.", "already_started");
+  if (!["searching", "accepted", "arrived"].includes(ride.status)) throw conflict("Este viaje ya terminó.", "not_active");
+  await db()`update rides set status = 'canceled', canceled_at = now(), canceled_by = 'rider',
+      cancel_reason = ${body.reason ?? null}, updated_at = now()
+    where id = ${ride.id} and status in ('searching', 'accepted', 'arrived')`;
+  return c.json({ ride: toRideDto((await loadRide(ride.id))!) });
+});
+
+rides.post("/:id/rate", async (c) => {
+  const user = currentUser(c);
+  const body = parse(
+    z.object({
+      rating: z.number().int().min(1).max(5),
+      tags: z.array(z.string().max(40)).max(8).default([]),
+      comment: z.string().trim().max(500).optional(),
+      tip: z.number().min(0).max(100_000).default(0),
+    }),
+    await c.req.json(),
+  );
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  if (ride.status !== "completed") throw conflict("Solo podés calificar viajes terminados.", "not_completed");
+  await db()`update rides set rating = ${body.rating}, rating_tags = ${body.tags}, rating_comment = ${body.comment ?? null},
+      tip = ${body.tip}, rated_at = now(), updated_at = now()
+    where id = ${ride.id}`;
+  if (ride.driver_id) {
+    await db()`update drivers set trips_count = trips_count + 1 where id = ${ride.driver_id}`;
+  }
+  return c.json({ ride: toRideDto((await loadRide(ride.id))!) });
+});
+
+const AUTO_REPLIES: [RegExp, string][] = [
+  [/(ya )?baj|salgo|voy saliendo/i, "¡Perfecto! Te espero en la puerta 👍"],
+  [/d[oó]nde|cu[aá]nto falta|lleg/i, "Estoy a pocas cuadras, ya llego."],
+  [/esquina|frente|enfrente|port[oó]n/i, "Dale, voy para ahí."],
+  [/gracias/i, "¡De nada! 🙌"],
+];
+
+rides.get("/:id/messages", async (c) => {
+  const user = currentUser(c);
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  const rows = (await db()`
+    select id, sender, body, created_at from ride_messages
+    where ride_id = ${ride.id} and created_at <= now() order by created_at
+  `) as { id: string; sender: string; body: string; created_at: string }[];
+  return c.json({
+    messages: rows.map((m) => ({ id: m.id, sender: m.sender, body: m.body, createdAt: new Date(m.created_at).toISOString() })),
+  });
+});
+
+rides.post("/:id/messages", async (c) => {
+  const user = currentUser(c);
+  const { body } = parse(z.object({ body: z.string().trim().min(1).max(500) }), await c.req.json());
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  if (!["accepted", "arrived", "in_progress"].includes(ride.status)) throw conflict("El chat está disponible durante el viaje.", "chat_closed");
+
+  const [msg] = (await db()`insert into ride_messages (ride_id, sender, body) values (${ride.id}, 'rider', ${body})
+    returning id, sender, body, created_at`) as { id: string; sender: string; body: string; created_at: string }[];
+
+  if (ride.d_is_simulated !== false) {
+    const reply = AUTO_REPLIES.find(([re]) => re.test(body))?.[1] ?? "¡Dale! Gracias por avisar.";
+    await db()`insert into ride_messages (ride_id, sender, body, created_at)
+      values (${ride.id}, 'driver', ${reply}, now() + interval '3 seconds')`;
+  }
+  return c.json({ message: { id: msg!.id, sender: msg!.sender, body: msg!.body, createdAt: new Date(msg!.created_at).toISOString() } }, 201);
+});
+
+/** Crea el link de pago de Mercado Pago (Checkout Pro) para un viaje terminado. */
+rides.post("/:id/pay/mercadopago", async (c) => {
+  const user = currentUser(c);
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  if (!env.mpAccessToken) throw new ApiError(501, "mp_not_configured", "Mercado Pago todavía no está activado.");
+  if (ride.status !== "completed") throw conflict("Podés pagar cuando termine el viaje.", "not_completed");
+  const total = Number(ride.final_price ?? ride.price_estimate) + Number(ride.tip);
+
+  const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
+    method: "POST",
+    signal: AbortSignal.timeout(8000),
+    headers: { Authorization: `Bearer ${env.mpAccessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: [{ id: ride.id, title: `Viaje MOVI a ${ride.dest_title}`, quantity: 1, unit_price: total, currency_id: "ARS" }],
+      external_reference: ride.id,
+      notification_url: env.publicBaseUrl ? `${env.publicBaseUrl}/v1/webhooks/mercadopago` : undefined,
+      back_urls: { success: "movi://pago/ok", failure: "movi://pago/error", pending: "movi://pago/pendiente" },
+      auto_return: "approved",
+    }),
+  });
+  if (!res.ok) throw new ApiError(502, "mp_error", "Mercado Pago no respondió. Probá de nuevo.");
+  const pref = (await res.json()) as { init_point: string };
+  return c.json({ url: pref.init_point });
+});

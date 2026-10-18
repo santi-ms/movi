@@ -1,0 +1,117 @@
+# MOVI — compilación y publicación en Codemagic (basado en el pipeline probado de Piki).
+#
+# Antes de la primera compilación:
+#  1. Codemagic > Teams > Integrations: la integración "piki_asc" (App Store Connect API)
+#     sirve igual, es de tu cuenta de Apple, no de cada app.
+#  2. Grupo de variables "default": CERTIFICATE_PRIVATE_KEY (el mismo de Piki, en base64).
+#  3. Grupo de variables "movi":
+#       EXPO_PUBLIC_API_URL       URL pública de la API (ej: https://movi-api.vercel.app)
+#       IOS_GOOGLE_MAPS_API_KEY   opcional: Google Maps en iPhone (si no, Apple Maps)
+#       EXPO_PUBLIC_GOOGLE_MAPS_IOS="true" junto con la clave anterior
+#  4. App Store Connect > Apps > "+": crear MOVI con el bundle ID ar.movi.app.
+
+workflows:
+  ios-release:
+    name: MOVI iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: mobile
+    integrations:
+      app_store_connect: piki_asc
+    environment:
+      # Igual que en Piki: sin el bloque "ios_signing" (falla antes de correr
+      # nuestros scripts si el perfil no existe). Firmamos a mano más abajo.
+      groups:
+        - default
+        - movi
+      vars:
+        BUNDLE_ID: "ar.movi.app"
+        XCODE_WORKSPACE: "ios/MOVI.xcworkspace"
+        XCODE_SCHEME: "MOVI"
+      node: 22
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Instalar dependencias
+        script: npm ci
+      - name: Verificar tipos y lint
+        script: |
+          npx tsc --noEmit
+          npx expo lint
+      - name: Número de build
+        script: |
+          # Siempre creciente (Apple rechaza números repetidos). La versión que
+          # ve el usuario (1.0.0, 1.1.0…) se cambia a mano en app.config.ts.
+          echo "BUILD_NUMBER=$(date +%s)" >> $CM_ENV
+      - name: Generar proyecto iOS (Expo prebuild)
+        # Reemplaza a "npx cap sync ios" de Piki. Genera ios/ con CocoaPods.
+        script: npx expo prebuild --platform ios --clean
+      - name: Preparar keychain para firmar
+        script: keychain initialize
+      - name: Buscar (o crear si no existe) el perfil de distribución
+        script: |
+          echo "$CERTIFICATE_PRIVATE_KEY" | base64 --decode > /tmp/certificate_key.pem
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --certificate-key "@file:/tmp/certificate_key.pem"
+      - name: Agregar el certificado de firma al keychain
+        script: keychain add-certificates
+      - name: Configurar firma en el proyecto Xcode
+        script: xcode-project use-profiles
+      - name: Compilar .ipa firmado
+        script: |
+          # Con CocoaPods hay .xcworkspace (en Piki, con SPM, era .xcodeproj).
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/mobile/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME" \
+            --ipa-directory "$CM_BUILD_DIR/build/ios/ipa"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # No agregar beta_groups con un grupo INTERNO (falla igual que en Piki).
+
+  android-release:
+    name: MOVI Android → AAB
+    max_build_duration: 60
+    instance_type: linux_x2
+    working_directory: mobile
+    environment:
+      groups:
+        - movi
+      # Creá el keystore una sola vez en Codemagic > Code signing identities
+      # > Android keystores, con el nombre "movi_keystore". ¡Guardá una copia!
+      android_signing:
+        - movi_keystore
+      node: 22
+      java: 17
+    triggering:
+      events:
+        - tag
+    scripts:
+      - name: Instalar dependencias
+        script: npm ci
+      - name: Número de build
+        script: echo "BUILD_NUMBER=$(( $(date +%s) / 60 ))" >> $CM_ENV
+      - name: Generar proyecto Android
+        script: npx expo prebuild --platform android --clean
+      - name: Compilar AAB firmado
+        script: cd android && ./gradlew bundleRelease
+    artifacts:
+      - mobile/android/app/build/outputs/bundle/release/*.aab
+    # Para subir a Google Play: agregá la cuenta de servicio y descomentá.
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal

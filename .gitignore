@@ -1,0 +1,24 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.expo/
+web-build/
+mobile/ios/
+mobile/android/
+
+# Secretos: nunca al repositorio
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.keystore
+*.jks
+
+# Varios
+.DS_Store
+*.log
+.vercel
+.claude/settings.local.json

@@ -1,0 +1,102 @@
+import { config } from '@/config';
+import { useSession } from '@/store/session';
+
+import type {
+  ChatMessage,
+  City,
+  NearbyCar,
+  PaymentMethod,
+  Place,
+  Quote,
+  Ride,
+  RideSummary,
+  RideTypeId,
+  SavedPlace,
+  Stop,
+  User,
+} from './types';
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = useSession.getState().token;
+  let res: Response;
+  try {
+    res = await fetch(`${config.apiUrl}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'Sin conexión. Revisá tu señal e intentá de nuevo.');
+  }
+
+  const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string } };
+  if (!res.ok) {
+    if (res.status === 401 && token) useSession.getState().signOut();
+    throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
+  }
+  return data as T;
+}
+
+const q = (params: Record<string, string | number>) =>
+  Object.entries(params)
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join('&');
+
+export const api = {
+  startOtp: (phone: string) =>
+    request<{ phone: string; channel: 'sms' | 'dev' | 'review'; resendAfterS: number; devCode?: string }>(
+      'POST',
+      '/v1/auth/otp/start',
+      { phone },
+    ),
+  verifyOtp: (phone: string, code: string, device?: string) =>
+    request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/otp/verify', { phone, code, device }),
+  logout: () => request<{ ok: true }>('POST', '/v1/auth/logout'),
+
+  me: () => request<{ user: User }>('GET', '/v1/me'),
+  updateMe: (patch: Partial<Pick<User, 'firstName' | 'lastName' | 'email'>>) =>
+    request<{ user: User }>('PATCH', '/v1/me', patch),
+  deleteMe: () => request<{ ok: true }>('DELETE', '/v1/me'),
+
+  savedPlaces: () => request<{ places: SavedPlace[] }>('GET', '/v1/me/places'),
+  saveHomeWork: (kind: 'home' | 'work', place: { address: string; lat: number; lng: number; label?: string }) =>
+    request<{ place: SavedPlace }>('PUT', `/v1/me/places/${kind}`, place),
+  deleteSavedPlace: (id: string) => request<{ ok: true }>('DELETE', `/v1/me/places/${id}`),
+
+  autocomplete: (text: string, near: { lat: number; lng: number }) =>
+    request<{ results: Place[] }>('GET', `/v1/places/autocomplete?${q({ q: text, lat: near.lat, lng: near.lng })}`),
+  placeDetails: (id: string) => request<{ place: Place }>('GET', `/v1/places/details?${q({ id })}`),
+  reverse: (p: { lat: number; lng: number }) => request<{ place: Place }>('GET', `/v1/places/reverse?${q(p)}`),
+  resolveCity: (p: { lat: number; lng: number }) => request<{ city: City | null }>('GET', `/v1/cities/resolve?${q(p)}`),
+  nearby: (p: { lat: number; lng: number }) => request<{ drivers: NearbyCar[] }>('GET', `/v1/drivers/nearby?${q(p)}`),
+  joinWaitlist: (p: { lat: number; lng: number; cityName?: string }) => request<{ ok: true }>('POST', '/v1/waitlist', p),
+
+  quote: (origin: Stop, destination: Stop) => request<Quote>('POST', '/v1/quotes', { origin, destination }),
+
+  requestRide: (input: { quoteId: string; rideType: RideTypeId; paymentMethod: PaymentMethod; note?: string }) =>
+    request<{ ride: Ride }>('POST', '/v1/rides', input),
+  activeRide: () => request<{ ride: Ride | null }>('GET', '/v1/rides/active'),
+  ride: (id: string) => request<{ ride: Ride }>('GET', `/v1/rides/${id}`),
+  cancelRide: (id: string, reason?: string) => request<{ ride: Ride }>('POST', `/v1/rides/${id}/cancel`, { reason }),
+  rateRide: (id: string, input: { rating: number; tags: string[]; comment?: string; tip: number }) =>
+    request<{ ride: Ride }>('POST', `/v1/rides/${id}/rate`, input),
+  rides: (before?: string) =>
+    request<{ rides: RideSummary[]; nextCursor: string | null }>('GET', `/v1/rides${before ? `?${q({ before })}` : ''}`),
+  messages: (id: string) => request<{ messages: ChatMessage[] }>('GET', `/v1/rides/${id}/messages`),
+  sendMessage: (id: string, body: string) => request<{ message: ChatMessage }>('POST', `/v1/rides/${id}/messages`, { body }),
+  payWithMercadoPago: (id: string) => request<{ url: string }>('POST', `/v1/rides/${id}/pay/mercadopago`),
+};
