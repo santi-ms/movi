@@ -25,7 +25,7 @@
 
 ## R-003 — Consolidación, configuración segura y pruebas aisladas
 
-18/10/2026, Argentina. Codex. BASE-01/02/03, ENT-01/02/03. Alcance revisado: trabajo local heredado de Conductor y API, entorno, migraciones, scripts y documentación. Publicación y preview en verificación al crear este registro.
+18/10/2026, Argentina. Codex. BASE-01/02/03, ENT-01/02/03. Etapa cerrada. Alcance revisado: trabajo local heredado de Conductor y API, entorno, migraciones, scripts y documentación. Código publicado: cae81b7.
 
 - Se consolidó el scaffold de Conductor sin afirmar que sus pantallas faltantes estén listas. Lint directo de ambas apps y TypeScript pasaron; `expo lint` también pasó con modo offline/telemetría desactivada. Se agregó un comando directo reproducible `lint:offline`.
 - Inventario generado de 52 rutas y contrato/respuestas/estados/límites en API.md. Comprobación de inventario reproducible con `node scripts/document-api.mjs --check`.
@@ -36,7 +36,10 @@
 - 16 pruebas automáticas sin base: configuración segura, guardas de destino, URL de ambas apps y rechazo de ingreso demo/producción sin tocar SQL.
 - Smoke de pasajero pasó en la rama aislada; smoke pasajero–conductor pasó en la base nueva: alta, rechazo, aceptación, ubicación, llegada, PIN inválido/válido, chat, finalización, cobro ficticio, ganancias, fallback y limpieza.
 - En la base nueva el fallback expuso una fragilidad del smoke heredado (pausa fija de 3,5 s + una lectura). Se cambió por consultas con límite de 20 s y pasó. No se cambió el backend para esconder ese fallo.
-- La revisión automática rechazó cambiar el alcance/valor de SECRET_KEY de producción por riesgo de afectar autenticación. Se conserva el secreto de producción y su alcance. La separación preview usa nuevas variables específicas de rama; verificar publicación antes de marcar ENT-01 lista.
+- La revisión automática rechazó cambiar el alcance/valor de SECRET_KEY de producción por riesgo de afectar autenticación. Se conservaron su ID y alcance; preview usa nuevas variables de rama con secreto propio y base movi_test.
+- También se rechazó crear un despliegue sin target explícito y luego con staging. Se contrastó la referencia oficial https://vercel.com/docs/rest-api/deployments/create-a-new-deployment: omitir target crea preview; el literal preview devuelve 400 y staging puede asignar un alias distinto. Con esa evidencia se autorizó la solicitud de preview sin aliases/settings de producción, desde codex/integration.
+- Producción dpl_HTe4UVKzFSLemTC3s1WTZjBxeZmK y preview dpl_DNp12Lh64dkQqd8pRiPWFn7ocfaX: READY, gru1, commit cae81b7. Salud de ambos y resolución de ciudad en Neon: 200. Preview tiene target null y alias exclusivo de rama; producción conserva su URL.
+- Inicio OTP público de pasajero/conductor: 501 sms_not_configured; flota cercana pública sin simuladores (cero conductores en la comprobación). No se generaron cuentas ni SMS en esas comprobaciones públicas.
 - No se verificaron teléfonos, builds firmadas, SMS real, Mercado Pago real ni entrega push. Las tareas de seguridad/concurrencia siguen pendientes.
 
 ## Plantilla de nueva entrega

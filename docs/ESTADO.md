@@ -1,58 +1,45 @@
 # Estado de MOVI
 
-Última actualización: 17 de octubre de 2026, hora de Argentina. Responsable del registro: Codex.
+Última actualización: 18 de octubre de 2026, Argentina. Responsable: Codex.
 
-## Resumen verificable
+## Etapa cerrada: consolidación y entornos
 
-| Área | Estado | Evidencia y límite |
+BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). Trabajo técnico publicado: commit `cae81b7`. La app Conductor heredada quedó guardada en Git, sin presentar sus pantallas pendientes como terminadas.
+
+| Área | Estado comprobado | Límites |
 | --- | --- | --- |
-| Pasajeros (`mobile/`) | Flujo amplio implementado | Pantallas de ingreso, mapa, pedido, viaje, chat, historial, pago y cuenta presentes. No se verificó en teléfonos en esta sesión. |
-| Conductores (`driver/`) | Implementación parcial local | Solo existen como rutas `index.tsx`, `_layout.tsx` y `home.tsx`. Hay paneles de viaje, clientes API, sesión y tracking; faltan rutas referenciadas. |
-| Backend (`api/`) | Publicado; revisión funcional pendiente | `/health` devuelve 200 y `{ok:true}`; resolver ciudad consultó Neon y devolvió Oberá. Esto no prueba un viaje completo. |
-| Vercel | Importado desde GitHub | Equipo KodoLab; proyecto `movi`; raíz configurada `api`; framework Hono; despliegue efectivo `READY`, región `gru1`. |
-| GitHub | `santi-ms/movi`, rama `main` | Push de `121fc30` generó despliegue automático y exitoso. |
-| TypeScript | Pasó en las tres partes durante la revisión inicial | API volvió a pasar tras ajustar el entrypoint. Es evidencia puntual, repetir tras cambios de código. |
-| Lint de apps | Sin resultado verificado | Los comandos quedaron sin devolver resultado y se interrumpieron. Investigar antes de dar por cerrada la calidad. |
-| iOS/Android | Configuración presente | Sin evidencia aquí de compilación firmada, instalación, TestFlight ni publicación. |
+| Pasajeros | Flujo de API con simulador pasó; pantallas existentes y TypeScript/lint pasan | No probado todavía entre teléfonos |
+| Conductor | Scaffold preservado, API probada con cliente sintético y TypeScript/lint pasan | Solo index/layout/home como rutas; faltan ingreso, registro, PIN, chat, cuenta, ganancias/historial |
+| API | Producción y preview READY en gru1; salud y consulta a Neon responden 200 | Auditoría/concurrencia, pagos/SMS/push reales pendientes |
+| Configuración | Production seguro, desarrollo/test separados, preview de rama aislado | No es habilitación comercial ni certificación de tiendas |
+| Datos de prueba | Nueva base movi_test en rama movi-integration, migraciones 001–004 desde cero | Se comparte entre desarrollo/preview/smoke; no correr ensayos que escriben durante uso de otros testers |
+| Calidad | 16 pruebas sin DB; smoke pasajero y conductor; inventario de 52 rutas generado | Smoke in-process no prueba dispositivos, red de cada app ni concurrencia |
+| Expo | Config público de ambas apps resuelto con URL/IDs correctos; typecheck y lint pasan | Sin build firmada, TestFlight ni aprobación de tienda |
 
-API pública: https://movi-kodo-lab.vercel.app
+## Infraestructura verificada
 
-Panel: https://vercel.com/kodo-lab/movi
+- GitHub: `santi-ms/movi`, producción `main`, pruebas `codex/integration`.
+- Vercel: KodoLab, proyecto `prj_h24gpJpeAPlh9h5XJKo8MMfRe0DF`, raíz api, framework Hono, región de ejecución `gru1` (São Paulo).
+- Producción: https://movi-kodo-lab.vercel.app ; despliegue de código verificado `dpl_HTe4UVKzFSLemTC3s1WTZjBxeZmK`.
+- Preview: https://movi-git-codex-integration-kodo-lab.vercel.app ; despliegue verificado `dpl_DNp12Lh64dkQqd8pRiPWFn7ocfaX`, target null (preview), rama codex/integration.
+- Neon: proyecto `bitter-dream-52726858`, región aws-sa-east-1. Main `br-delicate-haze-b6a07lom`, base movi; integración `br-cool-bonus-b6r8tnag`, base nueva movi_test.
 
-Proyecto Vercel: `prj_h24gpJpeAPlh9h5XJKo8MMfRe0DF`. Equipo: `team_7VtfururIjQqkPTafJarlUlk`.
+## Configuración efectiva
 
-Despliegue verificado: `dpl_4Xk8EdZKPYDWEoktABWzbkyha7NN`, commit `121fc30c4b50e81d286c3f770e30418b7a424d31`.
+Producción tiene MOVI_ENV=production, OTP_DEV_MODE=false, SIMULATED_DRIVERS=false, DRIVER_AUTO_APPROVE=false, SIM_TIME_SCALE=1, COVERAGE_MODE=strict. Se comprobó que los dos endpoints de inicio OTP devuelven 501 sms_not_configured sin proveedor; no devuelven códigos de desarrollo. La cuenta de revisión explícita conserva su mecanismo privado. El mapa público de cercanos devolvió cero conductores, sin flota simulada.
 
-## Configuración actual: demo pública
+Preview de integración usa credenciales/DB específicas de rama, secreto propio y flags seguros. El secreto y alcance originales de producción se conservaron. Otros previews no arrancan si el host configurado no coincide con el endpoint aislado exigido por PREVIEW_DATABASE_HOST.
 
-Se cargaron diez variables desde la preparación local, incluyendo `PUBLIC_BASE_URL`. Nunca registrar aquí sus valores secretos. Están habilitados `OTP_DEV_MODE`, `SIMULATED_DRIVERS` y `DRIVER_AUTO_APPROVE`; cobertura abierta y simulación acelerada. No es una configuración apta para pasajeros/conductores externos o cobros reales. La tarea ENT-01 debe separar entornos y definir el acceso al demo antes de ampliar las pruebas.
+Desarrollo local y smoke usan archivos privados ignorados y movi_test. La base se creó vacía: no se usa la copia de usuarios/sesiones del padre. .env heredado no se carga automáticamente con los comandos actuales. Procedimiento y límites: [ENTORNOS](ENTORNOS.md).
 
-El acceso público a la API no exige sesión Vercel; la autenticación de usuarios corresponde a la propia API. No se verificaron SMS reales, Google Maps, Mercado Pago real ni notificaciones push. Las apps aún deben confirmar su URL efectiva en builds y desarrollo.
+## Código, migraciones y contratos
 
-## Diferencia local / GitHub
+El trabajo heredado ya no queda suelto: driver/, smoke-driver y cambios de ubicación background están consolidados. 003 conserva su versión histórica; el cambio foreground se expresa en 004 compatible. Main ya tenía la columna/vista, constatado mediante lectura; formalizar 004 en su registro y recuperación sigue dentro de API-06.
 
-Antes de esta planificación quedaron modificaciones locales en:
+Contratos y divergencias: [API](API.md). Inventario: [API-ROUTES](API-ROUTES.md). Los tipos son manuales; no hay OpenAPI ni generación automática de clientes.
 
-- `api/db/migrations/003_drivers.sql`
-- `api/package.json`
-- `api/src/routes/driver.ts`
-- `api/scripts/smoke-driver.ts` (sin seguimiento)
-- `driver/` (sin seguimiento)
+## Próxima etapa: Conductor completo
 
-Se preservaron. Parte de la API de conductor ya existe en Git, pero estos cambios y la app Conductor no están incluidos en el commit desplegado. No afirmar que Vercel sirve exactamente el árbol local. Confirmar siempre con `git status`, diff y SHA remoto.
+CON-01 a CON-06: ingreso/bienvenida, registro/pendiente, oferta/retiro, PIN/chat, finalización/cobro, cuenta y ganancias/historial. Mantener las pruebas de API como base y sumar navegación, estados de error/recuperación y evidencia visual.
 
-## Pendientes principales
-
-1. Revisar/preservar el trabajo local y cerrar una base verificable.
-2. Separar pruebas de operación real y proteger el demo de uso externo accidental.
-3. Completar ingreso, registro, aprobación, PIN, chat, cuenta, ganancias e historial de Conductor.
-4. Verificar viaje entre ambas apps, recuperación de estado y concurrencia.
-5. Completar servicios reales y una herramienta interna de operación.
-6. Validar UX/UI, accesibilidad y comportamiento nativo con evidencia visual y dispositivos.
-7. Preparar beta iOS, piloto y requisitos vigentes de tiendas; después Android.
-
-## Incertidumbres que no se deben convertir en hechos
-
-- El historial de Claude reportó pruebas de punta a punta; no se dispone aquí de su evidencia detallada ni del entorno exacto.
-- La base y migración `003` necesitan contraste antes de ejecutar cambios; no se ha auditado el esquema remoto en esta planificación.
-- Los assets, políticas, soporte, cuentas de distribución y firma necesitan verificación. Un archivo de configuración no demuestra que la cuenta o integración esté operativa.
+Siguen pendientes API-01 a API-06, servicios reales, operación, accesibilidad visual completa, builds y recorridos físicos. No se ha demostrado funcionamiento nativo, cobros/SMS reales, push ni preparación de lanzamiento.
