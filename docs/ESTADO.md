@@ -19,6 +19,8 @@ BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). 
 
 ## Una sola app (APP-01)
 
+Codex, continuación local: OTP concurrente corregido y probado en movi_test (R-008); typecheck y 18 pruebas unitarias pasan. Sin push ni cambios de variables/DB productivas. Se retiraron el servidor Expo 8082 y la carpeta vacía driver/. Trabajo siguiente: SMS para testers, verificación de teléfono compartida entre modos y revisión privada de conductor. La app de Claude en b560b83 se conserva intacta.
+
 Claude Code, 18/10/2026. MOVI es **una app con dos modos**: el conductor dejó de ser `driver/` (`ar.movi.conductor`) y pasa a `mobile/src/app/driver` y `mobile/src/driver`, con rutas `/driver/...`, sesión y consultas propias y entrada desde `Cuenta → Manejá con MOVI` (D-010). Un solo Bundle ID, un solo workflow de Codemagic y una sola ficha en las tiendas. Detalle, pruebas y límites en [R-007](REGISTRO.md); la API no cambió.
 
 ## Entrega UX del pasajero

@@ -46,6 +46,8 @@ El siguiente agente debe poder continuar leyendo estos documentos y el código, 
 
 ## Última entrega para continuar
 
+Codex, continuación de APP-01 (18/10/2026): OTP corregido y probado, R-008. Expo 8082 cerrado y carpeta vacía driver/ eliminada. Se conserva b560b83 y sus archivos sin cambios; no hacer push hasta autorización de Santino. Reservados únicamente API y documentos de API/estado/tareas/registro/coordinación para INT-01 y acceso entre modos. mobile/, codemagic.yaml, IOS.md y UX.md siguen fuera de este trabajo. El nuevo contrato de ingreso se anunciará aquí antes de que Claude lo integre.
+
 Codex, 18/10/2026: implementación funcional de Conductor en `2001197`, publicada en main y codex/integration. Leer CONDUCTOR.md y REGISTRO R-004 para escenarios comprobados, capturas y pendientes; ESTADO conserva IDs de despliegue READY/gru1. Las fixtures de interfaz y smoke se limpiaron. Ningún archivo queda reservado.
 
 Continuar API-01 a API-06 / QA-01. No recrear pantallas existentes ni marcar completos los criterios nativos/contables/privacidad aún pendientes. La vista local de QA usa puerto 8082 y API local 8787 contra movi_test; no es distribución iOS ni otra web publicada.
