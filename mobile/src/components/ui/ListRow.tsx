@@ -50,7 +50,7 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="subhead" color="textSecondary" numberOfLines={1}>
+          <Text variant="subhead" color="textSecondary" numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}

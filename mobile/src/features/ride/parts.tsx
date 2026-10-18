@@ -6,7 +6,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { clock, money } from '@/lib/format';
 import type { PaymentMethod, Ride, Stop } from '@/lib/types';
-import { gutter, radius, useTheme } from '@/theme';
+import { gutter, partner, radius, useTheme } from '@/theme';
 
 /** Origen → destino con la línea punteada clásica. */
 export function StopsSummary({ origin, destination, compact }: { origin: Stop; destination: Stop; compact?: boolean }) {
@@ -85,7 +85,7 @@ export function PaymentPill({ method }: { method: PaymentMethod }) {
   const Icon = info.icon;
   return (
     <PressableScale onPress={() => router.push('/payment')} style={[styles.pill, { backgroundColor: t.bgSubtle }]} accessibilityLabel={`Forma de pago: ${info.label}. Cambiar`}>
-      <Icon size={18} color={method === 'mercadopago' ? '#009EE3' : t.success} strokeWidth={2.2} />
+      <Icon size={18} color={method === 'mercadopago' ? partner.mercadoPago : t.success} strokeWidth={2.2} />
       <Text variant="subhead" weight="semibold">
         {info.label}
       </Text>

@@ -1,10 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { CircleHelp, FileText, Lock, LogOut, MapPin, Shield, Star, Trash2, User, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -14,10 +13,10 @@ import { Card, Divider, ListRow } from '@/components/ui/ListRow';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/components/ui/Toast';
-import { config } from '@/config';
 import { paymentInfo } from '@/features/ride/parts';
 import { api } from '@/lib/api';
 import { fullName, prettyPhone } from '@/lib/format';
+import { openLegal, openSupport, support } from '@/lib/support';
 import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
 import { useTrip } from '@/store/trip';
@@ -154,11 +153,19 @@ export default function Account() {
       </Group>
 
       <Group title="Ayuda" delay={180}>
-        <ListRow icon={CircleHelp} title="Hablar con soporte" subtitle="WhatsApp, todos los días" onPress={() => Linking.openURL(`https://wa.me/${config.supportWhatsapp}`)} />
-        <Divider inset={54} />
-        <ListRow icon={FileText} title="Términos y condiciones" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
-        <Divider inset={54} />
-        <ListRow icon={Lock} title="Privacidad" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
+        {support.available ? (
+          <ListRow icon={CircleHelp} title="Hablar con soporte" subtitle={support.channelLabel} onPress={() => openSupport('Hola, necesito ayuda con MOVI')} />
+        ) : (
+          <ListRow icon={CircleHelp} title="Soporte" subtitle="El canal de ayuda todavía no está habilitado." />
+        )}
+        {support.hasLegal ? (
+          <>
+            <Divider inset={54} />
+            <ListRow icon={FileText} title="Términos y condiciones" onPress={() => openLegal('terms')} />
+            <Divider inset={54} />
+            <ListRow icon={Lock} title="Privacidad" onPress={() => openLegal('privacy')} />
+          </>
+        ) : null}
       </Group>
 
       {user ? (

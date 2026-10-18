@@ -19,7 +19,7 @@ import { toast } from '@/components/ui/Toast';
 import { paymentInfo } from '@/features/ride/parts';
 import { api, ApiError } from '@/lib/api';
 import { clock, distance, duration, money } from '@/lib/format';
-import { gutter, useTheme } from '@/theme';
+import { gutter, partner, useTheme } from '@/theme';
 
 const GOOD = ['Amable', 'Manejo seguro', 'Auto limpio', 'Puntual', 'Buena música', 'Conoce la ciudad'];
 const BAD = ['Llegó tarde', 'Manejo brusco', 'Auto sucio', 'Ruta más larga', 'Poco amable'];
@@ -43,7 +43,9 @@ export default function RateScreen() {
     mutationFn: () => api.rateRide(rideId, { rating: stars, tags, tip, comment: comment.trim() || undefined }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rides'] });
-      toast.success('¡Gracias por calificar!', tip ? `Le llegan ${money(tip)} de propina a ${ride?.driver?.firstName}.` : undefined);
+      // La propina no se cobra sola: en efectivo se la da el pasajero; con Mercado Pago va en el pago.
+      const tipNote = !tip ? undefined : ride?.paymentMethod === 'cash' ? `Recordá sumar ${money(tip)} de propina al pagarle a ${ride.driver?.firstName ?? 'tu conductor'}.` : `La propina de ${money(tip)} se suma al pago con Mercado Pago.`;
+      toast.success('¡Gracias por calificar!', tipNote);
       close();
     },
     onError: (e) => toast.error('No pudimos enviar', e instanceof ApiError ? e.message : undefined),
@@ -107,7 +109,7 @@ export default function RateScreen() {
                     Pagale {money(total)} en efectivo a {d?.firstName}.{tip ? ' Incluye la propina.' : ''}
                   </Text>
                 ) : (
-                  <Button title={`Pagar ${money(total)} con Mercado Pago`} onPress={pay} style={{ backgroundColor: '#009EE3' }} />
+                  <Button title={`Pagar ${money(total)} con Mercado Pago`} onPress={pay} style={{ backgroundColor: partner.mercadoPago }} />
                 )}
               </>
             ) : (

@@ -34,6 +34,12 @@ Adoptada por Codex, 18/10/2026, dentro del plan autorizado. Mantener Expo Router
 
 Historial separado, propio y paginado por fecha/ID; el cursor preserva la precisión de PostgreSQL para no omitir filas. Los importes se presentan como actividad, con tarifa/propina/estado separados, sin inventar comisiones ni liquidación. Soporte/documentos requieren canales confirmados mediante configuración pública; retirar los placeholders heredados. La revisión nativa y la auditoría financiera/privacidad mantienen sus criterios pendientes.
 
+## D-008 — Accesibilidad y veracidad en la interfaz del pasajero
+
+Adoptada por Claude Code, 18/10/2026, dentro del plan autorizado (UX-01/UX-02). Los tokens de color cumplen WCAG AA medido (texto 4.5:1, controles 3:1); se cambian en `mobile/` y se copian a Conductor con `sync-design`. Sin ubicación real no se cotiza ni se pide un viaje hasta que el pasajero elija el punto de partida. Soporte y documentos legales del pasajero llegan por `EXPO_PUBLIC_*`, igual que en Conductor (D-007): sin valor no se muestran. La app acepta `pickupEtaMin: null` para que la API pueda dejar de estimar llegadas sin conductores.
+
+Verificación: [UX](UX.md) y REGISTRO R-005. Sustituye a: nada.
+
 ## Plantilla de nueva decisión
 
 ```text

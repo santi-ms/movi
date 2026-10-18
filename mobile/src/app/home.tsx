@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { History, LocateFixed, Menu, Shield } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -75,10 +76,12 @@ export default function Home() {
     enabled: Boolean(cell) && (phase === 'idle' || phase === 'options'),
     refetchInterval: 4000,
   });
+  // Sin GPS ni origen elegido, el punto de partida sería inventado: pedimos elegirlo.
+  const needsOrigin = loc.fallback && !trip.origin;
   const quote = useQuery({
     queryKey: ['quote', origin?.lat, origin?.lng, trip.destination?.lat, trip.destination?.lng],
     queryFn: () => api.quote(origin!, trip.destination!),
-    enabled: Boolean(origin && trip.destination) && !activeRide,
+    enabled: Boolean(origin && trip.destination) && !activeRide && !needsOrigin,
     staleTime: 4 * 60_000,
     refetchInterval: 4.5 * 60_000,
   });
@@ -131,7 +134,7 @@ export default function Home() {
   const topInset = insets.top + 64;
   const mapPadding = { top: topInset, right: 0, bottom: sheetH - 16, left: 0 };
   const visibleCenterY = topInset + (height - topInset - sheetH) / 2;
-  const fitPadding = { top: 40, right: 48, bottom: 36, left: 48 };
+  const fitPadding = { top: 40, right: 72, bottom: 36, left: 72 };
   const driverAt = activeRide?.driverLocation ?? null;
 
   const frameCamera = useEffectEvent(() => {
@@ -219,7 +222,6 @@ export default function Home() {
 
   const confirm = () => {
     if (!token) {
-      toast.info('Creá tu cuenta para pedir', 'Es un minuto: solo tu celular.');
       router.push({ pathname: '/auth/phone', params: { from: 'home' } });
       return;
     }
@@ -235,11 +237,24 @@ export default function Home() {
     toast.success('¡Listo!', 'Te avisamos apenas MOVI llegue a tu ciudad.');
   };
 
+  const enableLocation = async () => {
+    if (loc.permission === 'denied') {
+      if (Platform.OS === 'web') {
+        toast.info('Ubicación bloqueada', 'Permitila desde la configuración del navegador.');
+        return;
+      }
+      toast.info('Activá la ubicación', 'Abrí Ajustes para permitir que MOVI vea dónde estás.');
+      Linking.openSettings().catch(() => {});
+      return;
+    }
+    await Location.requestForegroundPermissionsAsync().catch(() => null);
+    loc.refresh();
+  };
+
   const recenter = () => {
     haptic.tap();
-    if (loc.permission === 'denied') {
-      toast.info('Activá la ubicación', 'Abrí Ajustes para permitir que MOVI vea dónde estás.');
-      Linking.openSettings();
+    if (loc.fallback) {
+      enableLocation();
       return;
     }
     loc.refresh();
@@ -259,13 +274,21 @@ export default function Home() {
         return <NearbyCars cars={nearby.data?.drivers ?? []} />;
       case 'options':
         if (!origin || !trip.destination) return null;
+        if (needsOrigin) {
+          return (
+            <>
+              <StopPin coordinate={trip.destination} kind="destination" />
+              <PinLabel coordinate={trip.destination} title={trip.destination.title} />
+            </>
+          );
+        }
         return (
           <>
             <NearbyCars cars={(nearby.data?.drivers ?? []).filter((c) => c.rideType === trip.rideType)} />
             {quotePath.length > 1 && <MapRoute points={quotePath} color={t.route} width={5} animateIn />}
             <StopPin coordinate={origin} kind="origin" />
             <StopPin coordinate={trip.destination} kind="destination" />
-            <PinLabel coordinate={origin} title={origin.title} detail={selectedOption ? `${selectedOption.pickupEtaMin} min` : undefined} />
+            <PinLabel coordinate={origin} title={origin.title} detail={selectedOption?.pickupEtaMin ? `${selectedOption.pickupEtaMin} min` : undefined} />
             <PinLabel coordinate={trip.destination} title={trip.destination.title} />
           </>
         );
@@ -350,6 +373,8 @@ export default function Home() {
             onBack={() => trip.setDestination(null)}
             onRetry={() => quote.refetch()}
             onConfirm={confirm}
+            needsOrigin={needsOrigin}
+            onChooseOrigin={() => router.push({ pathname: '/search', params: { target: 'origin' } })}
           />
         );
       case 'searching':
@@ -380,6 +405,8 @@ export default function Home() {
               router.push({ pathname: '/search', params: { target: 'destination' } });
             }}
             onWaitlist={joinWaitlist}
+            locationOff={loc.fallback}
+            onEnableLocation={enableLocation}
           />
         );
     }

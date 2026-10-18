@@ -1,4 +1,4 @@
-import { Briefcase, Clock, House, MapPinned, Plus, Search, type LucideIcon } from 'lucide-react-native';
+import { Briefcase, Clock, House, LocateOff, MapPinned, Search, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
@@ -29,6 +29,9 @@ type Props = {
   onChooseType: (type: RideTypeId) => void;
   onWaitlist: () => void;
   waitlisted: boolean;
+  /** Sin GPS: el mapa muestra una ciudad de referencia, no tu posición. */
+  locationOff?: boolean;
+  onEnableLocation?: () => void;
 };
 
 function SavedCard({ icon: Icon, label, place, onPress }: { icon: LucideIcon; label: string; place?: SavedPlace; onPress: () => void }) {
@@ -42,14 +45,13 @@ function SavedCard({ icon: Icon, label, place, onPress }: { icon: LucideIcon; la
         <Icon size={17} color={t.text} strokeWidth={2.3} />
       </View>
       <View style={styles.flex}>
-        <Text variant="subhead" weight="bold">
+        <Text variant="subhead" weight="bold" numberOfLines={1}>
           {label}
         </Text>
         <Text variant="caption" weight="medium" color={place ? 'textSecondary' : 'textTertiary'} numberOfLines={1}>
-          {place ? place.address : 'Agregar'}
+          {place ? place.address : '+ Agregar'}
         </Text>
       </View>
-      {!place && <Plus size={16} color={t.textTertiary} />}
     </PressableScale>
   );
 }
@@ -83,6 +85,21 @@ export function HomePanel(p: Props) {
           <MapPinned size={21} color={t.text} strokeWidth={2.2} />
         </PressableScale>
       </View>
+
+      {p.locationOff ? (
+        <Animated.View entering={FadeInDown.springify()} style={[styles.coverage, { backgroundColor: t.infoSoft }]} accessibilityLiveRegion="polite">
+          <LocateOff size={20} color={t.info} strokeWidth={2.3} />
+          <View style={styles.flex}>
+            <Text variant="subhead" weight="bold">
+              No sabemos dónde estás
+            </Text>
+            <Text variant="caption" weight="medium" color="textSecondary">
+              Activá la ubicación o elegí el punto de partida al pedir.
+            </Text>
+          </View>
+          <Button title="Activar" size="sm" variant="primary" onPress={p.onEnableLocation} />
+        </Animated.View>
+      ) : null}
 
       {p.city && !p.city.covered ? (
         <Animated.View entering={FadeInDown.springify()} style={[styles.coverage, { backgroundColor: t.accentSoft }]}>

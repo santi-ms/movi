@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Car, ChevronLeft, Star } from 'lucide-react-native';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { Car, ChevronLeft, RotateCw, Star, WifiOff } from 'lucide-react-native';
+import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { money, monthLabel, shortDateTime } from '@/lib/format';
 import type { RideSummary } from '@/lib/types';
 import { brand, gutter, radius, useTheme } from '@/theme';
@@ -97,6 +97,7 @@ export default function Activity() {
               q.refetch();
             }} tintColor={t.textSecondary} />}
         onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
+        ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={styles.more} color={t.textSecondary} accessibilityLabel="Cargando más viajes" /> : undefined}
         ListHeaderComponent={
           <Text variant="title1" style={styles.title} accessibilityRole="header">
             Tus viajes
@@ -121,6 +122,18 @@ export default function Activity() {
                 </View>
               ))}
             </View>
+          ) : q.isError ? (
+            // Sin datos por un error: no decir "todavía no viajaste" cuando no lo sabemos.
+            <Animated.View entering={FadeInDown.springify()} style={styles.empty} accessibilityLiveRegion="polite">
+              <View style={[styles.emptyIcon, { backgroundColor: t.dangerSoft }]}>
+                <WifiOff size={32} color={t.danger} strokeWidth={2} />
+              </View>
+              <Text variant="title3">No pudimos cargar tus viajes</Text>
+              <Text variant="subhead" color="textSecondary" align="center">
+                {q.error instanceof ApiError ? q.error.message : 'Revisá tu conexión e intentá de nuevo.'}
+              </Text>
+              <Button title="Reintentar" size="md" icon={RotateCw} onPress={() => q.refetch()} loading={q.isRefetching} style={{ marginTop: 8, alignSelf: 'stretch' }} />
+            </Animated.View>
           ) : (
             <Animated.View entering={FadeInDown.springify()} style={styles.empty}>
               <View style={[styles.emptyIcon, { backgroundColor: t.accentSoft }]}>
@@ -150,5 +163,6 @@ const styles = StyleSheet.create({
   rated: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill },
   empty: { alignItems: 'center', gap: 8, paddingTop: 48, paddingHorizontal: 16 },
+  more: { paddingVertical: 20 },
   emptyIcon: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
 });

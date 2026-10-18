@@ -58,6 +58,20 @@
 - Próxima etapa autónoma: API-01 a API-06 y QA-01, comenzando por transiciones/propiedad y concurrencia OTP/despacho. Sin archivos reservados al cerrar esta entrega.
 - Código publicado en `200119729f2fe2ea3f9f22c7bd84fee717307933`, main y codex/integration. Vercel producción `dpl_GbKo9bpLwwBzieHsbVsgS5irwYQc` y preview `dpl_CZQyjnLqstQL4nw5uDyvzKNFXWxQ`: READY, región de ejecución gru1. Salud de los dos alias 200, salud de la URL exacta de producción 200, historial de preview sin sesión 401. La interfaz web de Conductor se verificó localmente, no se desplegó como otro producto web.
 
+## R-005 — Inventario visual y pulido de MOVI Pasajero
+
+18/10/2026, Argentina. Claude Code. UX-01 verificada; UX-02 entrega web. Detalle, tabla de contraste y hallazgos: [UX](UX.md). Solo interfaz de `mobile/` y componentes compartidos; sin cambios de API, migraciones ni datos operativos.
+
+- Inventario de sistema de diseño, 22 rutas y sus estados. 54 capturas en [evidence/pasajero](evidence/pasajero) (claro, oscuro, 320×568) y 5 de [antes](evidence/pasajero/antes).
+- Alta: sin permiso de ubicación se cotizaba desde el centro de Oberá sin avisar. Ahora hay aviso y no se cotiza hasta elegir el punto de partida (capturas `home-location-denied`, `options-needs-origin`, `options-origin-chosen`).
+- Medias: historial con falla de red decía "Todavía no viajaste" (ahora error y reintento); botones deshabilitados se veían activos en ambas apps (`PressableScale`); 9 pares de color por debajo de WCAG AA (tokens corregidos: texto terciario 2.91 → 5.40:1); contactos y links legales inventados reemplazados por `EXPO_PUBLIC_SUPPORT_*`, `EXPO_PUBLIC_TERMS_URL` y `EXPO_PUBLIC_PRIVACY_URL`, ocultos si faltan (D-007/D-008).
+- Bajas: aviso de invitado que tapaba el ingreso, promesa de propina "Le llegan", subtítulos cortados, áreas táctiles < 44 pt, ruta animada sin "Reducir movimiento", efecto de cancelar, `openSettings` en web, rótulos y encuadre en pantallas chicas. `pickupEtaMin` acepta `null`.
+- Diseño compartido sincronizado con `node driver/scripts/sync-design.mjs` (7 archivos); `--check` pasa.
+- Verificación: `npm run typecheck` y `npm run lint:offline` en mobile/ y driver/ pasan; `npm test` en api/ 20/20; `node scripts/document-api.mjs --check` 53 rutas. Recorrido con `scripts/ux-capture.mjs` (Playwright 1.60, Chromium headless) contra API local en desarrollo y `movi_test`: dos viajes completos con el simulador, chat, seguridad, cancelación, calificación, historial, cuenta, fallas de red simuladas en el navegador y ubicación denegada. Sin errores de consola en la corrida final. Cuenta sintética 11 0000 0077 eliminada (DELETE /v1/me 200).
+- Evidencia NO obtenida: build nativa, Liquid Glass, hojas nativas, Apple/Google Maps, hápticos, lector de pantalla, texto ampliado y movimiento reducido en iOS. Las hojas (pago, nota, cancelar, seguridad) se ven a pantalla completa en web.
+- Para Codex/API: ETA de recogida inventada en la cotización sin conductores reales; geocodificación inversa que toma comercios como origen. Para negocio/legal: copia de categoría "Remisería habilitada" (NEG-03), "precio cerrado / sin tarifa dinámica" y "cancelar no tiene costo" (NEG-01), URLs legales antes de tienda (LEG-01).
+- Los cambios locales de Codex (`api/src/services/otp.ts` y sus filas de TAREAS) quedaron fuera de este commit.
+
 ## Plantilla de nueva entrega
 
 ```text

@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -10,7 +9,7 @@ import { Wordmark } from '@/components/art/Logo';
 import { WelcomeMap } from '@/components/art/WelcomeMap';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
-import { config } from '@/config';
+import { openLegal, support } from '@/lib/support';
 import { usePrefs } from '@/store/prefs';
 import { brand, gutter, motion } from '@/theme';
 
@@ -63,17 +62,19 @@ export default function Welcome() {
             router.replace('/permissions');
           }}
         />
-        <Text variant="caption" weight="medium" color="#6B5A1A" align="center" style={styles.legal}>
-          Al continuar aceptás los{' '}
-          <Text variant="caption" weight="bold" color={brand.ink} onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)}>
-            Términos
-          </Text>{' '}
-          y la{' '}
-          <Text variant="caption" weight="bold" color={brand.ink} onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)}>
-            Política de privacidad
+        {support.hasLegal ? (
+          <Text variant="caption" weight="medium" color="#584810" align="center" style={styles.legal}>
+            Al continuar aceptás los{' '}
+            <Text variant="caption" weight="bold" color={brand.ink} accessibilityRole="link" onPress={() => openLegal('terms')}>
+              Términos
+            </Text>{' '}
+            y la{' '}
+            <Text variant="caption" weight="bold" color={brand.ink} accessibilityRole="link" onPress={() => openLegal('privacy')}>
+              Política de privacidad
+            </Text>
+            .
           </Text>
-          .
-        </Text>
+        ) : null}
       </Animated.View>
     </View>
   );

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { MessageCircle, Share2, Shield, Star, X } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -55,6 +55,7 @@ export function DriverPanel({ ride, receivedAt, unread, onCancel }: { ride: Ride
   const left = useCountdown(ride.etaS, receivedAt);
   const arrived = ride.status === 'arrived';
   const minutes = etaMinutes(left);
+  const narrow = useWindowDimensions().width < 360;
 
   return (
     <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.body}>
@@ -109,11 +110,11 @@ export function DriverPanel({ ride, receivedAt, unread, onCancel }: { ride: Ride
           <Text variant="footnote" color="textSecondary" numberOfLines={1}>
             {d.vehicle.make} {d.vehicle.model} · {d.vehicle.color}
           </Text>
-          <Text variant="caption" weight="medium" color="textTertiary">
+          <Text variant="caption" weight="medium" color="textTertiary" numberOfLines={1}>
             {count(d.tripsCount)} viajes en MOVI
           </Text>
         </View>
-        <Plate plate={d.vehicle.plate} />
+        <Plate plate={d.vehicle.plate} size={narrow ? 'sm' : 'md'} />
       </View>
 
       <View style={styles.actions}>

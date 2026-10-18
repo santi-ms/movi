@@ -61,7 +61,9 @@ export default function PhoneScreen() {
             ¿Cuál es tu celular?
           </Text>
           <Text variant="callout" color="textSecondary">
-            Te mandamos un código por SMS para entrar. Nada de contraseñas.
+            {from === 'home'
+              ? 'Para pedir tu viaje necesitamos tu celular. Te mandamos un código por SMS y volvés al pedido.'
+              : 'Te mandamos un código por SMS para entrar. Nada de contraseñas.'}
           </Text>
         </Animated.View>
 

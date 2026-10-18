@@ -11,6 +11,11 @@ export const brand = {
   ink: '#0E0F13',
 };
 
+/** Colores de terceros, ajustados para texto blanco legible (WCAG AA ≥ 4.5:1). */
+export const partner = {
+  mercadoPago: '#0069AD',
+};
+
 const light = {
   scheme: 'light' as const,
   bg: '#FFFFFF',
@@ -20,9 +25,11 @@ const light = {
   bgInverse: brand.ink,
   border: '#E5E6EB',
   borderStrong: '#CFD1D8',
+  /** Trazo de controles sin selección (estrellas vacías): ≥ 3:1 sobre el fondo. */
+  control: '#878A96',
   text: brand.ink,
-  textSecondary: '#5B5E6B',
-  textTertiary: '#9497A3',
+  textSecondary: '#4D505C',
+  textTertiary: '#666A76',
   textInverse: '#FFFFFF',
   primary: brand.ink,
   onPrimary: '#FFFFFF',
@@ -30,11 +37,11 @@ const light = {
   accent: brand.yellow,
   onAccent: '#1A1500',
   accentSoft: brand.yellowSoft,
-  success: '#15924A',
+  success: '#117A3E',
   successSoft: '#E6F6EC',
-  danger: '#D93036',
+  danger: '#C2262C',
   dangerSoft: '#FDECEC',
-  info: '#2563EB',
+  info: '#1D4ED8',
   infoSoft: '#E8EFFE',
   route: brand.ink,
   routeMuted: 'rgba(14,15,19,0.28)',
@@ -54,9 +61,10 @@ const dark: Palette = {
   bgInverse: '#FFFFFF',
   border: '#2A2B33',
   borderStrong: '#3A3B45',
+  control: '#6B6E79',
   text: '#F4F5F7',
   textSecondary: '#A6A8B3',
-  textTertiary: '#6D707C',
+  textTertiary: '#8F929E',
   textInverse: brand.ink,
   primary: '#FFFFFF',
   onPrimary: brand.ink,

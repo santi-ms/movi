@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { paymentInfo } from '@/features/ride/parts';
 import type { PaymentMethod } from '@/lib/types';
 import { usePrefs } from '@/store/prefs';
-import { radius, useTheme } from '@/theme';
+import { partner, radius, useTheme } from '@/theme';
 
 const METHODS: PaymentMethod[] = ['cash', 'mercadopago'];
 
@@ -37,7 +37,7 @@ export default function PaymentSheet() {
                 setTimeout(() => router.back(), 180);
               }}
               style={[styles.item, { backgroundColor: t.bgSubtle, borderColor: selected ? t.text : 'transparent' }]}>
-              <View style={[styles.icon, { backgroundColor: m === 'mercadopago' ? '#009EE3' : t.success }]}>
+              <View style={[styles.icon, { backgroundColor: m === 'mercadopago' ? partner.mercadoPago : t.success }]}>
                 <Icon size={20} color="#fff" strokeWidth={2.3} />
               </View>
               <View style={styles.flex}>

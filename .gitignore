@@ -22,3 +22,6 @@ mobile/android/
 *.log
 .vercel
 .claude/settings.local.json
+
+# Sesiones temporales del guion de capturas (scripts/ux-capture.mjs)
+*ux-session*.json

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CircleHelp, Receipt, Star } from 'lucide-react-native';
-import { Linking, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { RouteSketch } from '@/components/art/RouteSketch';
@@ -11,10 +11,10 @@ import { Plate } from '@/components/ui/Plate';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
-import { config } from '@/config';
 import { paymentInfo, StopsSummary } from '@/features/ride/parts';
 import { api } from '@/lib/api';
 import { clock, distance, duration, longDate, money } from '@/lib/format';
+import { openSupport, support } from '@/lib/support';
 import { brand, useTheme } from '@/theme';
 
 export default function RideDetail() {
@@ -110,12 +110,14 @@ export default function RideDetail() {
 
       <View>
         {completed ? <ListRow icon={Receipt} title="Compartir recibo" onPress={receipt} /> : null}
-        <ListRow
-          icon={CircleHelp}
-          title="Ayuda con este viaje"
-          subtitle="Te respondemos por WhatsApp"
-          onPress={() => Linking.openURL(`https://wa.me/${config.supportWhatsapp}?text=${encodeURIComponent(`Hola, necesito ayuda con el viaje ${ride.id}`)}`)}
-        />
+        {support.available ? (
+          <ListRow
+            icon={CircleHelp}
+            title="Ayuda con este viaje"
+            subtitle={support.channelLabel}
+            onPress={() => openSupport(`Hola, necesito ayuda con el viaje ${ride.id}`)}
+          />
+        ) : null}
       </View>
     </Screen>
   );
