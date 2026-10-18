@@ -99,6 +99,14 @@
 - **Evidencia NO obtenida:** build nativa y `expo prebuild` de la app unificada (el de R-006 fue sobre las dos apps anteriores), ubicación en segundo plano y flujo del permiso "Siempre", sonido de pedidos, pantalla encendida, Android, dos teléfonos y revisión de Apple.
 - **Pendientes.** IOS-04: notas de revisión con los dos modos y cuenta de prueba de conductor (hoy solo hay acceso de revisión para pasajero). API: un único ingreso para ambos roles (hoy son dos códigos SMS). Codex dejó corriendo la vista web del conductor viejo (`expo start --web --port 8082`), que mantiene abierta la carpeta vacía `driver/`; cerrarla y borrar la carpeta.
 
+## R-008 — Cierre de OTP concurrente en la app única
+
+18/10/2026, Codex. API-02/QA-01, primer cierre parcial solicitado después de APP-01. Corregidos los accesos posiblemente undefined de otp.ts (tsc líneas 45/101). Inicio y consumo usan transacción HTTP Neon con bloqueo por teléfono y una segunda sentencia con snapshot nuevo: un solo inicio durante el cooldown, código de un uso, máximo cinco errores y sin reactivar códigos anteriores al consumir el nuevo. Fallo de envío invalida la reserva correspondiente.
+
+Verificado: `npm run typecheck`, `npm test` (18/18) y `node --import tsx scripts/run-integration.ts otp` (seis escenarios, con 8 inicios, 8 consumos, 12 errores y 8 verificaciones HTTP concurrentes entre roles). Destino movi_test/br-cool-bonus-b6r8tnag; identidades sintéticas limpiadas; SMS deshabilitado en el guion. No hay cambios en producción ni push. Se cerró el proceso de Expo antiguo y se eliminó driver/ solo después de comprobar que estaba vacía.
+
+Continúa INT-01 (SMS/opciones de testers), contrato de verificación compartida y conductor de revisión aislado. No se tocaron mobile/, codemagic.yaml, IOS.md ni UX.md. API-01/03/04/05/06, OPS-01 y el alcance completo de QA-01 siguen pendientes de cierre.
+
 ## Plantilla de nueva entrega
 
 ```text

@@ -23,18 +23,18 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | CON-04 | PIN, chat/contacto y finalización; rutas existentes y restricciones de estado verificadas | CON-03 | A | En curso; PIN negativo/positivo, chat y fin verificados web R-004; llamada/navegación nativas pendientes |
 | CON-05 | Cobro, ganancias e historial con detalle/recibo; totales consistentes y vacío/error/cargando | CON-04, API-04 | A | En curso; efectivo/historial/detalle web y paginación API R-004; cierre contable depende API-04 |
 | CON-06 | Cuenta, ajustes, soporte, privacidad y eliminación; detener tracking/sesión cuando corresponde | CON-02, API-05 | A | En curso; implementación y QA parcial R-004; auditoría API-05, canales/legales y tracking nativo pendientes |
-| API-01 | Transiciones y propiedad/rol probadas en cada acción de pasajero/conductor; errores útiles | BASE-03, ENT-02 | A | Pendiente |
-| API-02 | OTP de un uso, consumo/intentos atómicos, reenvíos y límites; pruebas concurrentes | API-01 | A | Pendiente |
-| API-03 | Despacho/aceptación atómicos, expiración/reasignación y pérdida de señal; evitar doble asignación | API-01 | A | Pendiente |
-| API-04 | Idempotencia de pedido, fin/cobro/calificación; precio/propina coherentes; sin duplicar estadísticas/importes | API-01 | A | Pendiente |
-| API-05 | Datos personales limitados, eliminación/retención documentadas, revocación y tracking verificados | API-01 | A | Pendiente |
-| API-06 | Migraciones contrastadas con esquema aplicado; ensayo aislado, proceso reproducible y recuperación | ENT-02 | A | Pendiente |
-| QA-01 | Suite API de integración/concurrencia con casos negativos, fixtures aislados y evidencia | API-02, API-03, API-04, API-06 | A | Pendiente |
-| INT-01 | SMS: adaptador y fallos/timeouts; entrega real/reenvío en números autorizados con proveedor | API-02 | M | Pendiente |
+| API-01 | Transiciones y propiedad/rol probadas en cada acción de pasajero/conductor; errores útiles | BASE-03, ENT-02 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
+| API-02 | OTP de un uso, consumo/intentos atómicos, reenvíos y límites; pruebas concurrentes | API-01 | A | En curso, Codex; OTP concurrente y seis escenarios movi_test verificados R-008; siguen SMS y verificación compartida |
+| API-03 | Despacho/aceptación atómicos, expiración/reasignación y pérdida de señal; evitar doble asignación | API-01 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
+| API-04 | Idempotencia de pedido, fin/cobro/calificación; precio/propina coherentes; sin duplicar estadísticas/importes | API-01 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
+| API-05 | Datos personales limitados, eliminación/retención documentadas, revocación y tracking verificados | API-01 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
+| API-06 | Migraciones contrastadas con esquema aplicado; ensayo aislado, proceso reproducible y recuperación | ENT-02 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
+| QA-01 | Suite API de integración/concurrencia con casos negativos, fixtures aislados y evidencia | API-02, API-03, API-04, API-06 | A | En curso, Codex 18/10/2026; integración y concurrencia en movi_test |
+| INT-01 | SMS: adaptador y fallos/timeouts; entrega real/reenvío en números autorizados con proveedor | API-02 | M | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
 | INT-02 | Mapas/rutas: restricciones de claves, cercanía/cobertura/fallos; precisión contrastada en ciudad elegida | ENT-03 | M | Pendiente |
 | INT-03 | Mercado Pago: sandbox, autenticidad, monto/moneda/referencia, idempotencia, estados y conciliación | API-04, NEG-02 | M | Pendiente |
 | INT-04 | Push: tokens/rotación, avisos, enlaces al estado actual, privacidad/deduplicación; bloqueo/background | CON-04, API-03 | M | Pendiente |
-| OPS-01 | Roles y autenticación de operación; ninguna ruta administrativa pública; auditoría | API-01 | A | Pendiente |
+| OPS-01 | Roles y autenticación de operación; ninguna ruta administrativa pública; auditoría | API-01 | A | En curso, Codex 18/10/2026; servicios/rutas/API, migraciones y pruebas aisladas |
 | OPS-02 | Revisión de conductor/vehículo/documentos privados con motivos; aprobación/suspensión efectiva | OPS-01, NEG-03 | M | Pendiente |
 | OPS-03 | Búsqueda de viajes/incidentes, acciones permitidas y soporte sin SQL manual, con trazabilidad | OPS-01, API-04 | A | Pendiente |
 | OPS-04 | Cobertura/tarifas versionadas y conciliación/liquidaciones según reglas confirmadas | OPS-01, INT-03, NEG-01, NEG-02 | M | Pendiente |
