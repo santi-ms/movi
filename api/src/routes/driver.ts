@@ -145,9 +145,14 @@ const locationSchema = z.object({
   heading: z.number().nullish(),
   speed: z.number().nullish(),
   accuracy: z.number().nullish(),
+  /** Enviada por la tarea de segundo plano: mueve el auto pero no trae pedidos. */
+  background: z.boolean().optional(),
 });
 
-/** Guarda la ubicación. Si el GPS no da rumbo (parado), lo deduce del último movimiento. */
+/**
+ * Guarda la ubicación. Si el GPS no da rumbo (parado), lo deduce del último movimiento.
+ * Con la app a la vista además marca app_seen_at: solo así entra en el despacho.
+ */
 async function saveLocation(driverId: string, loc: z.infer<typeof locationSchema>) {
   const prev = await loadDriver(driverId);
   let heading = loc.heading !== null && loc.heading !== undefined && loc.heading >= 0 ? loc.heading % 360 : null;
@@ -156,7 +161,8 @@ async function saveLocation(driverId: string, loc: z.infer<typeof locationSchema
     heading = haversine(from, loc) > 4 ? bearing(from, loc) : prev.last_heading;
   }
   await db()`update drivers set last_lat = ${loc.lat}, last_lng = ${loc.lng}, last_heading = ${heading},
-      last_speed = ${loc.speed !== null && loc.speed !== undefined && loc.speed >= 0 ? loc.speed : null}, location_at = now()
+      last_speed = ${loc.speed !== null && loc.speed !== undefined && loc.speed >= 0 ? loc.speed : null}, location_at = now(),
+      app_seen_at = case when ${loc.background === true} then app_seen_at else now() end
     where id = ${driverId}`;
 }
 
@@ -180,12 +186,15 @@ driver.post("/offline", async (c) => {
 /** Ubicación periódica (cada pocos segundos) + estado en la misma respuesta. */
 driver.post("/location", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
-  await saveLocation(driverId, parse(locationSchema, await c.req.json()));
+  const loc = parse(locationSchema, await c.req.json());
+  await saveLocation(driverId, loc);
+  if (loc.background) return c.json({ ok: true });
   return c.json({ state: await state(driverId) });
 });
 
 driver.get("/state", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
+  await db()`update drivers set app_seen_at = now() where id = ${driverId}`;
   return c.json({ state: await state(driverId) });
 });
 

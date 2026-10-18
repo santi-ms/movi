@@ -1,0 +1,72 @@
+# Entornos y comandos de trabajo
+
+## Separación
+
+| Entorno | Datos | Configuración |
+| --- | --- | --- |
+| API pública Vercel / main | Neon `main`, base `movi` | `MOVI_ENV=production`, OTP de desarrollo/simulador/autoaprobación apagados; velocidad 1 y cobertura strict |
+| Preview `codex/integration` | Rama `movi-integration`, base nueva `movi_test` | Variables de rama preview; secreto propio, flags seguros; no usa usuarios/sesiones copiados |
+| Desarrollo local | Rama `movi-integration`, base `movi_test` | `api/.env.development.local`, modo development; admite simulación/OTP de desarrollo |
+| Smoke/integración | Misma base `movi_test`; ejecuciones secuenciales | `api/.env.test.local`, modo test; destino fijado en `api/integration-target.json` |
+
+Proyecto Neon `bitter-dream-52726858`, región `aws-sa-east-1`. Rama principal `br-delicate-haze-b6a07lom`; rama aislada `br-cool-bonus-b6r8tnag`. La rama copia el estado del padre, pero la base **movi_test se creó vacía** y se inicializó con migraciones; las apps/pruebas no apuntan a la copia `movi` contenida en esa rama.
+
+Desarrollo, smoke y preview comparten por ahora una base de ensayo: no ejecutar pruebas destructivas mientras alguien usa el preview; pruebas de pasajero y conductor son secuenciales. No hay aislamiento por cada ejecución. Ampliarlo cuando exista trabajo concurrente.
+
+Otros previews fallan al arrancar si el host de DB no coincide con `PREVIEW_DATABASE_HOST`; no heredan silenciosamente la base principal. No interpretar una build READY como API funcional: verificar HTTP.
+
+## Archivos privados
+
+Las credenciales se guardan en `.env.development.local`, `.env.test.local` y el archivo privado `.env.production`, todos ignorados por Git. `.env` heredado se preserva, pero los scripts dev/start/smoke ya no lo cargan automáticamente. Nunca imprimir ni pegar sus valores.
+
+En otra máquina, obtener la conexión de la rama y **base movi_test** con el conector autorizado de Neon y guardar los archivos privados; no reutilizar main. `.env.test.local` requiere:
+
+```text
+MOVI_ENV=test
+DATABASE_URL=<conexión de movi_test en la rama de integración>
+TEST_BRANCH_ID=br-cool-bonus-b6r8tnag
+TEST_DATABASE_HOST=<hostname de integration-target.json>
+SECRET_KEY=<secreto local de pruebas>
+OTP_DEV_MODE=true
+SIMULATED_DRIVERS=true
+DRIVER_AUTO_APPROVE=true
+SIM_TIME_SCALE=4
+COVERAGE_MODE=open
+```
+
+Para `.env.development.local`, usar el mismo destino y MOVI_ENV=development. No copiar claves reales de proveedores al entorno de ensayo.
+
+## Comandos
+
+Desde api:
+
+```text
+npm run dev
+npm run typecheck
+npm test
+npm run db:migrate
+npm run smoke
+npm run smoke:driver
+```
+
+`npm test` no conecta a Neon. Migración y smoke cargan exclusivamente `.env.test.local`, comparan rama/host/nombre de base y rechazan producción/Vercel y el host compartido de `.env`/`.env.production`. También hay guardas al ejecutar los smoke directamente. Las pruebas generan cuentas sintéticas; no usar personas ni cobros reales.
+
+`db:migrate` prueba por defecto en la rama aislada. Fuera de test, el migrador exige `MIGRATION_DATABASE_HOST` igual al hostname exacto del destino revisado. Antes de aplicar en main: revisar SQL, ensayar en test y validar entorno. La migración 003 permanece igual a Git; 004 contiene el cambio de presencia en foreground y admite que la columna ya exista.
+
+Desde mobile/ y driver/:
+
+```text
+npm run typecheck
+npm run lint
+npm run lint:offline
+```
+
+`lint:offline` invoca ESLint instalado directamente, sin el wrapper de Expo/npx. Se verificó también `expo lint` con `EXPO_OFFLINE=1` y `EXPO_NO_TELEMETRY=1`; el bloqueo anterior no reprodujo en ese modo. No se atribuye una causa de red exacta sin evidencia adicional.
+
+`EXPO_PUBLIC_API_URL` es pública: apunta a API local para el ensayo completo o a la pública para verificaciones limitadas. Se rechaza en distribución una URL ausente, HTTP, localhost/IP o con credenciales/parámetros. Build exige HTTPS explícito; resolver runtime vuelve a validarla. Copiar `.env.example` a un archivo local y ajustar URL, sin secretos.
+
+## Producción y demo
+
+La API valida configuración al arrancar en Vercel y local. Producción rechaza banderas de demo activas, velocidad alterada y secretos débiles. Sin proveedor SMS, el inicio general devuelve 501 antes de escribir OTP; la cuenta de revisión explícita mantiene su mecanismo privado. Esto no habilita operación ni garantiza revisión de tienda.
+
+Un demo futuro se declara MOVI_ENV=demo, exige DEMO_PHONES y restringe inicio/verificación a esa lista. No se habilita automáticamente en Vercel; no es un mecanismo para incluir secretos dentro de las apps.

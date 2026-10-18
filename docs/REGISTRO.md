@@ -23,7 +23,23 @@
 - Verificación documental: enlaces relativos, existencia de archivos, IDs/dependencias, ausencia de ciclos y diff sin errores de whitespace. Sin scripts contra la base ni cambios funcionales en esta entrega.
 - Próximas tareas: BASE-01, ENT-01/ENT-02 y BASE-02; luego CON-01.
 
-## Plantilla
+## R-003 — Consolidación, configuración segura y pruebas aisladas
+
+18/10/2026, Argentina. Codex. BASE-01/02/03, ENT-01/02/03. Alcance revisado: trabajo local heredado de Conductor y API, entorno, migraciones, scripts y documentación. Publicación y preview en verificación al crear este registro.
+
+- Se consolidó el scaffold de Conductor sin afirmar que sus pantallas faltantes estén listas. Lint directo de ambas apps y TypeScript pasaron; `expo lint` también pasó con modo offline/telemetría desactivada. Se agregó un comando directo reproducible `lint:offline`.
+- Inventario generado de 52 rutas y contrato/respuestas/estados/límites en API.md. Comprobación de inventario reproducible con `node scripts/document-api.mjs --check`.
+- Configuración API separa development/test/demo/production, con defaults seguros para Vercel, rechazo de flags de desarrollo en producción, validación al arrancar y restricción explícita de teléfonos demo.
+- Validación de URL de ambas apps exige HTTPS público para distribución, sin credenciales/parámetros; Expo config público de ambas apps se resolvió con URL y bundle IDs correctos. Esto no es una compilación nativa.
+- Rama Neon `movi-integration` y base nueva `movi_test`, inicializada desde cero con 001–004. No copia usuarios/sesiones. Desarrollo y smoke apuntan allí, con archivos privados ignorados.
+- `003` vuelve a su versión histórica; `004` incorpora el cambio heredado de presencia foreground de forma compatible con bases que ya tienen la columna. Main ya tiene esa columna/vista, constatado por SQL de lectura; el registro de 004 en main queda para el procedimiento de migración API-06.
+- 16 pruebas automáticas sin base: configuración segura, guardas de destino, URL de ambas apps y rechazo de ingreso demo/producción sin tocar SQL.
+- Smoke de pasajero pasó en la rama aislada; smoke pasajero–conductor pasó en la base nueva: alta, rechazo, aceptación, ubicación, llegada, PIN inválido/válido, chat, finalización, cobro ficticio, ganancias, fallback y limpieza.
+- En la base nueva el fallback expuso una fragilidad del smoke heredado (pausa fija de 3,5 s + una lectura). Se cambió por consultas con límite de 20 s y pasó. No se cambió el backend para esconder ese fallo.
+- La revisión automática rechazó cambiar el alcance/valor de SECRET_KEY de producción por riesgo de afectar autenticación. Se conserva el secreto de producción y su alcance. La separación preview usa nuevas variables específicas de rama; verificar publicación antes de marcar ENT-01 lista.
+- No se verificaron teléfonos, builds firmadas, SMS real, Mercado Pago real ni entrega push. Las tareas de seguridad/concurrencia siguen pendientes.
+
+## Plantilla de nueva entrega
 
 ```text
 ID / fecha local / responsable / tarea:

@@ -11,12 +11,12 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | ID | Entrega y criterio de cierre | Depende de | Autonomía | Estado / responsable |
 | --- | --- | --- | --- | --- |
 | DOC-01 | Documentación compartida, plan, estado, calidad y coordinación; enlaces y consistencia revisados | — | A | Verificada, Codex; REGISTRO R-002 |
-| BASE-01 | Revisar diff heredado e inventariar rutas/contratos; guardar cambios tras verificarlos, sin mezclar trabajo ajeno | DOC-01 | A | Pendiente |
-| BASE-02 | Diagnosticar lint sin salida; comandos reproducibles para API y ambas apps con resultado y versión | BASE-01 | A | Pendiente |
-| BASE-03 | Documentar endpoints/errores/estados a partir del código; detectar divergencias entre clientes y servidor | BASE-01 | A | Pendiente |
-| ENT-01 | Separar demo/pruebas/operación; guardas contra OTP/simulación/autoaprobación accidentales y acceso al demo definido | BASE-01 | A | Pendiente, prioridad alta |
-| ENT-02 | Base/rama de pruebas identificada; fixtures y limpieza acotada; scripts rechazan destinos operativos por defecto | ENT-01 | A | Pendiente |
-| ENT-03 | URL efectiva y configuración validada en ambas apps; build de tienda no cae a localhost; ejemplos sin secretos | ENT-01 | A | Pendiente |
+| BASE-01 | Revisar diff heredado e inventariar rutas/contratos; guardar cambios tras verificarlos, sin mezclar trabajo ajeno | DOC-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
+| BASE-02 | Diagnosticar lint sin salida; comandos reproducibles para API y ambas apps con resultado y versión | BASE-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
+| BASE-03 | Documentar endpoints/errores/estados a partir del código; detectar divergencias entre clientes y servidor | BASE-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
+| ENT-01 | Separar demo/pruebas/operación; guardas contra OTP/simulación/autoaprobación accidentales y acceso al demo definido | BASE-01 | A | En curso, Codex 18/10/2026 |
+| ENT-02 | Base/rama de pruebas identificada; fixtures y limpieza acotada; scripts rechazan destinos operativos por defecto | ENT-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
+| ENT-03 | URL efectiva y configuración validada en ambas apps; build de tienda no cae a localhost; ejemplos sin secretos | ENT-01 | A | Verificada, Codex 18/10/2026; REGISTRO R-003 |
 | CON-01 | Bienvenida e ingreso OTP de conductor con sesión, reenvío, errores, logout y navegación real | BASE-03, ENT-02 | A | Pendiente |
 | CON-02 | Registro de persona/vehículo, pendiente/suspendido y acceso según estado; borradores recuperables | CON-01 | A | Pendiente |
 | CON-03 | Conexión, ofertas y retiro; permisos/GPS ausente, expiración/rechazo y cancelación con recuperación | CON-02 | A | Pendiente |
@@ -70,7 +70,7 @@ Solicitar respuestas cuando desbloqueen un entregable concreto, agrupadas y con 
 
 ## Próxima sesión
 
-BASE-01: leer estado/diff, revisar Conductor heredado y registrar archivos antes de editar. Continuar ENT-01/ENT-02 y BASE-02; luego CON-01. No reconstruir la app ni cambiar el hosting.
+Cerrar despliegue/preview de ENT-01 y continuar CON-01 a CON-06 como etapa grande de Conductor. Mantener API-01 a API-06 pendientes: los smoke no sustituyen pruebas de concurrencia ni auditoría.
 
 ## Plantilla de tarea activa
 
@@ -81,3 +81,7 @@ Criterio de cierre:
 Evidencia / comandos / resultado:
 Bloqueo puntual / próximo paso:
 ```
+
+## Etapa activa — consolidación y entornos
+
+Responsable: Codex, 18/10/2026. Alcance: API/configuración, migraciones, scripts de prueba, manifiestos de ambas apps, inventario y documentación. Se revisa el código heredado antes de incorporarlo. Las pantallas de Conductor continúan en la etapa siguiente.

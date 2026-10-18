@@ -1,6 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { neon } from "@neondatabase/serverless";
+import { assertIntegrationTarget } from "../scripts/lib/integration-guard.js";
+import target from "../integration-target.json" with { type: "json" };
 
 /**
  * Aplica en orden los .sql de db/migrations que todavía no figuran en
@@ -8,6 +10,11 @@ import { neon } from "@neondatabase/serverless";
  */
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("Falta DATABASE_URL en .env");
+if (process.env.MOVI_ENV === "test") {
+  assertIntegrationTarget(process.env, [], target);
+} else if (!process.env.MIGRATION_DATABASE_HOST || new URL(url).hostname !== process.env.MIGRATION_DATABASE_HOST) {
+  throw new Error("Para migrar fuera de pruebas, fijá MIGRATION_DATABASE_HOST al host exacto del destino revisado");
+}
 const sql = neon(url);
 
 const dir = join(import.meta.dirname, "migrations");
