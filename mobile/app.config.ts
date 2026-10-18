@@ -67,7 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   locales: { es: './locales/es.json' },
   plugins: [
     'expo-router',
-    'expo-secure-store',
+    // Solo guarda el token en el llavero: sin Face ID (no se usa autenticación biométrica).
+    ['expo-secure-store', { faceIDPermission: false }],
     'expo-web-browser',
     [
       'expo-splash-screen',
@@ -83,6 +84,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         locationWhenInUsePermission: WHEN_IN_USE,
         locationAlwaysAndWhenInUsePermission: ALWAYS,
+        // iOS 11+ usa solo la clave AlwaysAndWhenInUse; la antigua y el movimiento (podómetro) no se usan.
+        locationAlwaysPermission: false,
+        motionUsagePermission: false,
+        // Precisión exacta temporal (aviso en inglés de Expo): la app no la pide.
+        locationFullAccuracyPermission: false,
         // Modo conductor: seguir mandando la ubicación con Waze o Google Maps adelante
         // (requiere build propio, no Expo Go).
         isIosBackgroundLocationEnabled: true,
