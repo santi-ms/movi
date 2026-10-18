@@ -94,3 +94,4 @@ Codex, 18/10/2026. Pantallas faltantes implementadas y circuito web con cuentas 
 18/10/2026, Codex (R-014): QA-01 recupera fixtures abortadas por 429, limpieza 0066/0067 ejecutada; CON-04 corrige singular de PIN. Se continúa API-03/04, OPS-01 y REL-01 en api/ y documentación; sin tocar archivos reservados de Claude. R-015/R-016 reservados para esta entrega.
 
 Codex, cierre de tareas R-015/R-016 (18/10/2026): smoke conductor e inventario 56 rutas verificados. API-03/04 y QA-01 mantienen pendientes matriz ampliada/cliente real; OPS-01 espera identidad operativa/habilitación; REL-01 espera ensayo remoto y alertas. Demo: plan/variables listos, despliegue y cambios de producción expresamente pendientes de aprobación. No hay tarea reservada fuera de api/ al cierre.
+Evidencia R-014–016 guardada localmente en 598a04e, sin push; snapshot de API disponible para QA de Claude.
