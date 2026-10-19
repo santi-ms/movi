@@ -95,15 +95,25 @@ definitions:
       script: xcode-project use-profiles --project "ios/$XCODE_NAME.xcodeproj"
     - name: Compilar .ipa firmado
       script: |
-        # Con CocoaPods hay .xcworkspace (en Piki, con SPM, era .xcodeproj). El .ipa va a
-        # build/ios/ipa en la raíz del repo porque `artifacts` se resuelve desde ahí.
+        set -e
+        # Con CocoaPods hay .xcworkspace (en Piki, con SPM, era .xcodeproj). Este workflow trabaja
+        # en mobile/ (working_directory) y "artifacts" se resuelve desde esa carpeta: la primera build
+        # (19/10/2026) dejó el .ipa en la raíz del repo y Codemagic no lo encontró ("no IPAs or PKGs found").
         xcode-project build-ipa \
           --workspace "ios/$XCODE_NAME.xcworkspace" \
           --scheme "$XCODE_NAME" \
-          --ipa-directory "$CM_BUILD_DIR/build/ios/ipa"
+          --ipa-directory "$CM_BUILD_DIR/mobile/build/ios/ipa"
+        echo "IPA generado:"
+        find "$CM_BUILD_DIR" -name '*.ipa' -not -path '*/node_modules/*' -print
+        if [ -z "$(find "$CM_BUILD_DIR" -name '*.ipa' -not -path '*/node_modules/*' -print -quit)" ]; then
+          echo "xcode-project build-ipa no dejó ningún .ipa."
+          exit 1
+        fi
 
   ios_artifacts: &ios_artifacts
+    # Relativa a mobile/ (working_directory); la segunda cubre que Codemagic la resuelva desde la raíz del repo.
     - build/ios/ipa/*.ipa
+    - mobile/build/ios/ipa/*.ipa
     - /tmp/xcodebuild_logs/*.log
 
   ios_publishing: &ios_publishing
