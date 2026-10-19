@@ -45,7 +45,7 @@ La cuenta sigue siendo del **celular verificado por SMS** (una cuenta de pasajer
 - **Borrado de cuenta:** la identidad se elimina junto con la última cuenta del celular (la del otro modo puede seguir existiendo).
 - **Pruebas:** `SOCIAL_TEST_KEY_B64` (clave pública de prueba en base64) solo se admite en desarrollo y pruebas; el entorno la rechaza en producción, demo y Vercel. Cobertura: `tests/social.test.ts` (verificación) y `npx tsx scripts/run-integration.ts social` (diez escenarios contra movi_test).
 
-Probado solo localmente contra movi_test; la migración 008 **no está aplicada en producción** y la API con estas rutas no está desplegada.
+Probado contra movi_test. El 19/10/2026 se aplicó la migración 008 en producción y se desplegó la API con estas rutas ([R-036](REGISTRO.md)): `GET /v1/auth/providers` responde `{google:false,apple:true}` (Google sigue sin configurar) y los endpoints sociales rechazan tokens inválidos; no se probó un ingreso real.
 
 ## Convenciones
 
