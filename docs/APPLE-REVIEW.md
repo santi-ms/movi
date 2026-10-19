@@ -19,11 +19,11 @@ PASSENGER MODE. 1) Allow location (or choose the pickup manually). 2) Search a d
 
 DRIVER MODE. Account > "Manejá con MOVI" signs into the approved review driver account. Tap "Conectarme" to go online. [REVIEW ENVIRONMENT: a synthetic ride offer arrives after going online.] Accept it, tap "Llegué", enter the passenger PIN [REVIEW ENVIRONMENT: PIN shown here], finish the trip and confirm the cash payment.
 
-BACKGROUND LOCATION. Only Driver mode asks for "Always" location, and only when the driver goes online: while the driver is online or on a trip, the passenger must keep seeing the car on the map while the driver uses Google Maps or Waze for turn-by-turn navigation. Passenger mode never tracks in the background. Location is not used for advertising and is not shared with third parties.
+BACKGROUND LOCATION. Only Driver mode asks for "Always" location, and only when the driver goes online: while the driver is online or on a trip, the passenger must keep seeing the car on the map while the driver uses Google Maps or Waze for turn-by-turn navigation. Passenger mode never tracks in the background. Location is used only to provide the service and is not used for advertising. Pickup and destination coordinates and place searches are sent to the map and routing providers we use (Google, OSRM or Photon, depending on configuration) to compute routes and suggestions.
 
 PAYMENTS. Rides are a real-world service paid in cash or through Mercado Pago in an external web checkout; there are no in-app purchases or digital goods.
 
-ACCOUNT DELETION. Account > "Eliminar cuenta" in Passenger mode, and Account > "Eliminar mi cuenta" in Driver mode.
+ACCOUNT DELETION. Account > "Eliminar cuenta" in Passenger mode, and Account > "Eliminar mi cuenta" in Driver mode. The two accounts are separate (deleting one does not delete the other), and completed trips are kept in the service records without a link to the deleted account.
 
 PRIVACY. No third-party analytics, advertising or tracking SDKs; no App Tracking Transparency prompt is needed. The app does not use the camera, microphone, contacts or photos.
 
@@ -46,7 +46,7 @@ La app declara `UIBackgroundModes` `location` y `fetch` para todo el binario, pe
 
 ## Inventario de datos (para "App Privacy")
 
-Borrador a confirmar con Codex (API-05, retención) y con quien decida lo legal (LEG-01). Todo se envía a la API propia de MOVI; ningún dato va a terceros salvo el pago en Mercado Pago, que ocurre en su página web.
+Borrador a confirmar con Codex (API-05, retención) y con quien decida lo legal (LEG-01). Todo se envía a la API propia de MOVI. Para calcular rutas y sugerir lugares, la API envía coordenadas y consultas a proveedores de mapas (Google, OSRM o Photon, según la configuración), y el pago con Mercado Pago ocurre en su página web. Detalle técnico de borrado, retención y proveedores: [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md).
 
 | Dato | Categoría de Apple | ¿Vinculado a la persona? | ¿Seguimiento? | Finalidad | Modo |
 | --- | --- | --- | --- | --- | --- |
@@ -60,6 +60,8 @@ Borrador a confirmar con Codex (API-05, retención) y con quien decida lo legal 
 | Historial de viajes, importes y forma de pago elegida | Purchases/Financial Info (a confirmar) | Sí | No | Funcionamiento de la app | Los dos |
 | Identificador de cuenta y modelo del teléfono (se envía al ingresar) | Identifiers: User ID; Device model no es un identificador publicitario | Sí | No | Funcionamiento de la app y seguridad de la sesión | Los dos |
 | Datos del conductor: vehículo (marca, modelo, color, patente) | Other Data | Sí | No | Funcionamiento de la app | Conductor |
+
+**Cómo se borra:** cada modo tiene su cuenta y se elimina por separado; los viajes e importes ya hechos se conservan sin vínculo a la cuenta, pero sus coordenadas, direcciones y horarios pueden seguir siendo datos personales (no afirmar anonimización total), y los respaldos y registros del hosting no se purgan de forma demostrada ([PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md), LEG-01).
 
 **No recopila:** analítica, publicidad, informes de fallos de terceros, contactos, fotos, cámara, micrófono, salud, historial de navegación. No usa el identificador publicitario (IDFA) ni App Tracking Transparency. Apple recibe los informes de fallos de TestFlight/App Store por su cuenta; eso no lo agrega la app.
 
@@ -88,4 +90,5 @@ Almacenamiento en el teléfono: token de sesión en el llavero (`expo-secure-sto
 6. **Ubicación en segundo plano** (2.5.4): está justificada en las notas; el aviso previo y el texto del permiso coinciden con el uso real.
 7. **Eliminación de cuenta** (5.1.1(v)): existe en los dos modos.
 8. **Pagos** (3.1.1/3.1.3(e)): servicio físico pagado fuera de la app; sin compras dentro de la app.
+   **Proveedores de mapas** en "App Privacy": las coordenadas que la API envía a Google, OSRM o Photon se contrastan con [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md) antes de responder el cuestionario; no afirmar "sin terceros".
 9. **Sin evidencia nativa todavía:** nada de esto se probó en un iPhone ni en revisión real.

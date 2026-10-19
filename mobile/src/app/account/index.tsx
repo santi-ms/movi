@@ -71,7 +71,7 @@ export default function Account() {
   const deleteAccount = () =>
     confirmAction({
       title: 'Eliminar tu cuenta',
-      message: 'Se borran tus datos, lugares guardados y sesiones. El historial de viajes queda anonimizado. No se puede deshacer.',
+      message: 'Se borran tu perfil, tus lugares guardados y tus sesiones. Los viajes ya hechos se conservan en los registros del servicio, sin vincularse a tu cuenta. Si también manejás con MOVI, esa cuenta de conductor se elimina aparte desde el modo conductor. No se puede deshacer.',
       confirmLabel: 'Eliminar',
       onConfirm: async () => {
         setBusy(true);
