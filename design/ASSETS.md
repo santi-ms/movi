@@ -20,6 +20,12 @@ Antes de App Store: reemplazar cada fuente por captura nativa de la build candid
 
 ## Reproducir y verificar
 
+## Bienvenida por capas (B-016 / R-026)
+
+Entrega en [layers/LAYERS.md](layers/LAYERS.md): once elementos independientes en SVG transparente de 1536×1024, con PNG fuente, orden de apilado y pivotes. Incluye cuerpo/brazo separados, carrocería sin conductor y dos ruedas. Los SVG contienen raster incrustado y alineación, no trazado vectorial puro; las fuentes PNG no se apilan directamente. Previews estáticos claro/oscuro y manifest layout.json revisados. Ilustración original sin reemplazar; Claude integra, optimiza y verifica movimiento reducido, peso/rendimiento y articulaciones antes de usar. No integrar previews opacos como capas.
+
+## Comandos del paquete
+
 Desde raíz, con dependencias ya disponibles: fijar MOVI_ASSET_MODULES al directorio node_modules que contiene sharp y ejecutar `node design/build-assets.mjs`, luego `node design/audit-assets.mjs`. No instala dependencias ni consume servicios. Requiere propuestas originales en output/ para recrear references/ y Figtree instalada en mobile/node_modules para títulos; los SVG/PNG finales ya están versionados y no necesitan esas dependencias para usarse. audit.json mide pares de colores planos y dimensiones/canal alfa, no certifica accesibilidad de pantallas. build-assets no regenera las ilustraciones AI.
 
 
@@ -43,6 +49,31 @@ Desde raíz, con dependencias ya disponibles: fijar MOVI_ASSET_MODULES al direct
 | [illustrations/location-unavailable.png](illustrations/location-unavailable.png) | 1254×1254 | 619 KB | Ilustración, texto accesible aparte |
 | [illustrations/offline.png](illustrations/offline.png) | 1254×1254 | 469 KB | Ilustración, texto accesible aparte |
 | [illustrations/welcome.png](illustrations/welcome.png) | 1536×1024 | 1646 KB | Ilustración, texto accesible aparte |
+| [layers/01-road.svg](layers/01-road.svg) | 1536×1024 | 1077 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/02-buildings.svg](layers/02-buildings.svg) | 1536×1024 | 1183 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/03-tree.svg](layers/03-tree.svg) | 1536×1024 | 1245 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/04-lamp.svg](layers/04-lamp.svg) | 1536×1024 | 680 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/05-shadows.svg](layers/05-shadows.svg) | 1536×1024 | 806 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/06-woman-body.svg](layers/06-woman-body.svg) | 1536×1024 | 1079 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/07-waving-arm.svg](layers/07-waving-arm.svg) | 1536×1024 | 746 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/08-driver.svg](layers/08-driver.svg) | 1536×1024 | 954 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/09-car-body.svg](layers/09-car-body.svg) | 1536×1024 | 1611 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/10-wheel-front.svg](layers/10-wheel-front.svg) | 1536×1024 | 752 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/11-wheel-rear.svg](layers/11-wheel-rear.svg) | 1536×1024 | 593 KB | Capa SVG alineada; orden/pivote en LAYERS.md |
+| [layers/preview-dark.png](layers/preview-dark.png) | 1536×1024 | 1375 KB | QA estática, no capa |
+| [layers/preview-light.png](layers/preview-light.png) | 1536×1024 | 1386 KB | QA estática, no capa |
+| [layers/preview.svg](layers/preview.svg) | 1536×1024 | 10724 KB | QA estática, no capa |
+| [layers/sources/01-road.png](layers/sources/01-road.png) | 1536×1024 | 807 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/02-buildings.png](layers/sources/02-buildings.png) | 1536×1024 | 887 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/03-tree.png](layers/sources/03-tree.png) | 1536×1024 | 934 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/04-lamp.png](layers/sources/04-lamp.png) | 1536×1024 | 510 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/05-shadows.png](layers/sources/05-shadows.png) | 1536×1024 | 604 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/06-woman-body.png](layers/sources/06-woman-body.png) | 1536×1024 | 809 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/07-waving-arm.png](layers/sources/07-waving-arm.png) | 1536×1024 | 559 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/08-driver.png](layers/sources/08-driver.png) | 1536×1024 | 715 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/09-car-body.png](layers/sources/09-car-body.png) | 1536×1024 | 1208 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/10-wheel-front.png](layers/sources/10-wheel-front.png) | 1536×1024 | 564 KB | Fuente transparente, sin alinear; usar SVG final |
+| [layers/sources/11-wheel-rear.png](layers/sources/11-wheel-rear.png) | 1536×1024 | 445 KB | Fuente transparente, sin alinear; usar SVG final |
 | [references/symbol-proposal.png](references/symbol-proposal.png) | 1774×887 | 446 KB | Referencia del concepto, no integrar |
 | [references/wordmark-proposal.png](references/wordmark-proposal.png) | 2052×766 | 401 KB | Referencia del concepto, no integrar |
 | [splash/splash-dark.png](splash/splash-dark.png) | 1290×2796 | 67 KB | Inicio, modo indicado por nombre |

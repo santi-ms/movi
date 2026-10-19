@@ -1,0 +1,239 @@
+{
+  "canvas": [
+    1536,
+    1024
+  ],
+  "layers": [
+    {
+      "id": "01-road",
+      "z": 0,
+      "pivot": [
+        768,
+        900
+      ],
+      "group": null,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "02-buildings",
+      "z": 1,
+      "pivot": [
+        1120,
+        540
+      ],
+      "group": null,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "03-tree",
+      "z": 2,
+      "pivot": [
+        175,
+        745
+      ],
+      "group": null,
+      "matrix": [
+        0.86,
+        0,
+        0,
+        0.77,
+        0,
+        13
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "04-lamp",
+      "z": 3,
+      "pivot": [
+        1458,
+        815
+      ],
+      "group": null,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "05-shadows",
+      "z": 4,
+      "pivot": [
+        1000,
+        830
+      ],
+      "group": null,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "alphaMin": 0,
+      "alphaMax": 77,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "06-woman-body",
+      "z": 5,
+      "pivot": [
+        350,
+        852
+      ],
+      "group": null,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "07-waving-arm",
+      "z": 6,
+      "pivot": [
+        530,
+        380
+      ],
+      "group": null,
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.617,
+        90,
+        90
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "10-wheel-front",
+      "z": 7,
+      "pivot": [
+        1258,
+        785
+      ],
+      "group": "car",
+      "matrix": [
+        0.53,
+        0,
+        0,
+        0.53,
+        643,
+        398
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "11-wheel-rear",
+      "z": 8,
+      "pivot": [
+        1462,
+        750
+      ],
+      "group": "car",
+      "matrix": [
+        0.75,
+        0,
+        0,
+        0.75,
+        387,
+        185
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "09-car-body",
+      "z": 9,
+      "pivot": [
+        1060,
+        835
+      ],
+      "group": "car",
+      "matrix": [
+        0.7,
+        0,
+        0,
+        0.7,
+        448,
+        214
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "id": "08-driver",
+      "z": 10,
+      "pivot": [
+        1170,
+        530
+      ],
+      "group": "car",
+      "matrix": [
+        0.32,
+        0,
+        0,
+        0.32,
+        813,
+        309
+      ],
+      "alphaMin": 0,
+      "alphaMax": 254,
+      "width": 1536,
+      "height": 1024
+    }
+  ]
+}

@@ -9,6 +9,7 @@ const files=(await walk(base)).filter(p=>/\.(png|svg)$/.test(p)).sort();
 const rows=[];
 for(const file of files){const m=await sharp(file).metadata();const name=relative(base,file).replaceAll('\\','/');
  let use=name.startsWith('brand/')?'Marca (candidato de integración)':name.startsWith('splash/')?'Inicio, modo indicado por nombre':name.startsWith('store/')?'Tienda: BORRADOR WEB, no enviar':name.startsWith('references/')?'Referencia del concepto, no integrar':'Ilustración, texto accesible aparte';
+ if(name.startsWith('layers/'))use=name.startsWith('layers/sources/')?'Fuente transparente, sin alinear; usar SVG final':name.startsWith('layers/preview')?'QA estática, no capa':'Capa SVG alineada; orden/pivote en LAYERS.md';
  rows.push(`| [${name}](${name}) | ${m.width}×${m.height} | ${Math.round((await stat(file)).size/1024)} KB | ${use} |`);
  if(name==='brand/app-icon.png'&&(m.width!==1024||m.height!==1024||m.hasAlpha)) throw Error('Ícono incorrecto');
  if(name.startsWith('store/')&&(m.width!==1290||m.height!==2796||m.hasAlpha)) throw Error('Captura incorrecta');
