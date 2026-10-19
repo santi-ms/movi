@@ -48,3 +48,24 @@ test("preview no arranca sin base aislada explícita o si el host difiere", () =
   assert.throws(() => validateEnvironment(readEnvironment({ ...source, PREVIEW_DATABASE_HOST: "ep-main.example" })));
   assert.doesNotThrow(() => validateEnvironment(readEnvironment({ ...source, PREVIEW_DATABASE_HOST: "ep-test.example" })));
 });
+
+test("ingreso con Google y Apple: Apple usa el Bundle ID por defecto y Google solo si se configura", () => {
+  const env = readEnvironment({ NODE_ENV: "production" });
+  assert.deepEqual(env.social.appleClientIds, ["ar.movi.app"]);
+  assert.deepEqual(env.social.googleClientIds, []);
+  const set = readEnvironment({ NODE_ENV: "production", GOOGLE_CLIENT_IDS: "1-a.apps.googleusercontent.com, 2-b.apps.googleusercontent.com", APPLE_CLIENT_IDS: "ar.movi.app" });
+  assert.deepEqual(set.social.googleClientIds, ["1-a.apps.googleusercontent.com", "2-b.apps.googleusercontent.com"]);
+});
+test("los IDs de cliente con formato raro se rechazan al validar", () => {
+  const base = { MOVI_ENV: "development", DATABASE_URL: "postgres://u:p@ep-x.example/movi" };
+  assert.doesNotThrow(() => validateEnvironment(readEnvironment({ ...base, GOOGLE_CLIENT_IDS: "123-abc.apps.googleusercontent.com" })));
+  assert.throws(() => validateEnvironment(readEnvironment({ ...base, GOOGLE_CLIENT_IDS: "cualquier-cosa" })));
+  assert.throws(() => validateEnvironment(readEnvironment({ ...base, APPLE_CLIENT_IDS: "ar movi app" })));
+});
+test("la clave de pruebas del ingreso social no existe en produccion, demo ni Vercel", () => {
+  const key = Buffer.from("-----BEGIN PUBLIC KEY-----").toString("base64");
+  assert.ok(readEnvironment({ MOVI_ENV: "development", SOCIAL_TEST_KEY_B64: key }).social.testPublicKey.startsWith("-----BEGIN"));
+  assert.throws(() => readEnvironment({ MOVI_ENV: "production", SOCIAL_TEST_KEY_B64: key }));
+  assert.throws(() => readEnvironment({ MOVI_ENV: "demo", DEMO_PHONES: "+5491100000090", SOCIAL_TEST_KEY_B64: key }));
+  assert.throws(() => readEnvironment({ VERCEL_ENV: "preview", MOVI_ENV: "production", SOCIAL_TEST_KEY_B64: key }));
+});

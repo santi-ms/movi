@@ -27,6 +27,26 @@ Claude integró el intercambio en R-013. Cada respuesta se guarda en su almacén
 
 El contrato está probado solo localmente contra movi_test y **no está desplegado**. Antes de publicar hay que aprobar push y aplicar 005 al destino revisado; las variables de producción no se cambiaron.
 
+## Ingreso con Google y Apple (R-036, requiere migración 008)
+
+La cuenta sigue siendo del **celular verificado por SMS** (una cuenta de pasajero y una de conductor por número). Google y Apple solo confirman quién es la persona: la primera vez se verifica el celular y se vincula la identidad (`auth_identities`, una por proveedor y por celular); las siguientes veces se entra directo.
+
+| Endpoint | Authorization | Cuerpo | Respuesta |
+| --- | --- | --- | --- |
+| GET /v1/auth/providers | — | — | `{google:boolean,apple:boolean}`: qué formas de ingreso están configuradas |
+| POST /v1/auth/social | — | `{provider:'google'\|'apple',idToken,nonce?,firstName?,lastName?,device?}` | `{status:'signed_in',token,isNew,user}` si la identidad ya está vinculada; si no, `{status:'phone_required',linkToken,profile:{firstName,lastName,email}}` |
+| POST /v1/driver/auth/social | — | igual | igual, con `account` y `driver` en lugar de `user` |
+| POST /v1/auth/otp/verify y /v1/driver/auth/otp/verify | — | los de siempre + `linkToken?` | igual que antes; con `linkToken` vincula la identidad al celular recién verificado |
+
+- **Verificación:** la API comprueba la firma RS256 del `idToken` con las claves públicas del proveedor (con caché y rotación), el emisor, que la audiencia sea uno de los IDs de cliente configurados (`GOOGLE_CLIENT_IDS`; para Apple, `APPLE_CLIENT_IDS`, por defecto el Bundle ID `ar.movi.app`), el vencimiento y, si se envía `nonce`, que coincida (en claro o con SHA-256). El correo solo se usa si el proveedor lo marca verificado. Apple entrega el nombre solo la primera vez y fuera del token: `firstName`/`lastName` del cuerpo solo prellenan datos que la persona puede cambiar.
+- **`linkToken`:** lo firma la API (HMAC con `SECRET_KEY`), dura 15 minutos y lleva proveedor, identidad, correo y nombre. Con él, `otp/verify` primero comprueba que el vínculo se pueda hacer (antes de gastar el código) y después lo guarda. Completa nombre y correo solo donde están vacíos.
+- **Sesiones:** entrar con una identidad ya vinculada NO verifica el celular (`phone_verified_at` queda vacío): esa sesión no puede abrir el otro modo sin otro SMS. Entrar por `otp/verify` (también con `linkToken`) sí lo verifica.
+- **Errores:** 401 `social_token_invalid` / `social_token_expired`; 501 `social_not_configured`; 503 `social_unavailable` (no se pudo pedir las claves al proveedor); 400 `link_token_invalid`; 409 `identity_in_use` (esa cuenta ya está vinculada a otro celular) y `identity_conflict` (el celular ya tiene otra cuenta de ese proveedor).
+- **Borrado de cuenta:** la identidad se elimina junto con la última cuenta del celular (la del otro modo puede seguir existiendo).
+- **Pruebas:** `SOCIAL_TEST_KEY_B64` (clave pública de prueba en base64) solo se admite en desarrollo y pruebas; el entorno la rechaza en producción, demo y Vercel. Cobertura: `tests/social.test.ts` (verificación) y `npx tsx scripts/run-integration.ts social` (diez escenarios contra movi_test).
+
+Probado solo localmente contra movi_test; la migración 008 **no está aplicada en producción** y la API con estas rutas no está desplegada.
+
 ## Convenciones
 
 - HTTP JSON bajo `/v1`. Sesiones opacas mediante `Authorization: Bearer <token>`, separadas para pasajero y conductor; almacenamiento nativo mediante SecureStore.

@@ -231,7 +231,7 @@ export default function Home() {
 
   const confirm = () => {
     if (!token) {
-      router.push({ pathname: '/auth/phone', params: { from: 'home' } });
+      router.push({ pathname: '/auth/methods', params: { mode: 'rider', from: 'home' } });
       return;
     }
     request.mutate();

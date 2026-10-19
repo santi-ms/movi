@@ -51,6 +51,8 @@ Todo es de la cuenta de Apple/Codemagic (identidad y autenticación humana); el 
 
 **Avance (19/10/2026):** Santino hizo los pasos 1 a 3: se aceptó el contrato, se registró el App ID `ar.movi.app` y se creó la app en App Store Connect como "MOVI: Viajes en tu ciudad" (iOS, español de México, SKU `movi`, acceso ilimitado; versión 1.0 en preparación). Faltan los pasos 4 y 5 (Codemagic) y la primera build.
 
+**Ingreso con Apple y Google (R-036, [LOGIN](LOGIN.md)):** la app ahora declara `usesAppleSignIn` y agrega el plugin `expo-apple-authentication`, así que **antes de la primera build hay que activar "Sign in with Apple" en el App ID `ar.movi.app`** (Apple Developer → Identifiers); si no, la firma falla. Para compilar sin esa capacidad (el botón de Apple no funcionaría), definir `APPLE_SIGN_IN=false` en Codemagic. "Continuar con Google" aparece solo si se define `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (variable de Codemagic; el mismo ID va en `GOOGLE_CLIENT_IDS` de la API); la app registra además el esquema de regreso de Google a partir de ese ID. Apple exige ofrecer su ingreso si hay Google (guía 4.8).
+
 Después, para **disparar una build**:
 
 - Automático: un `git push` a `main` con cambios en `mobile/` (o en `codemagic.yaml`) dispara el workflow `ios`. Los cambios solo de `*.md` no. Esto sigue el patrón de Piki y los filtros `when` no se probaron en Codemagic todavía.

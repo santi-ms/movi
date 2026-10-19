@@ -8,9 +8,12 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/auth/from-driver` | Sesión del modo de origen y verificación de teléfono de menos de diez minutos | `api/src/routes/sessionBridge.ts` |
 | POST | `/v1/auth/otp/start` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
 | POST | `/v1/auth/otp/verify` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
+| GET | `/v1/auth/providers` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
+| POST | `/v1/auth/social` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
 | POST | `/v1/auth/logout` | Público; logout exige pasajero | `api/src/routes/auth.ts` |
 | POST | `/v1/driver/auth/otp/start` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
 | POST | `/v1/driver/auth/otp/verify` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
+| POST | `/v1/driver/auth/social` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
 | POST | `/v1/driver/auth/logout` | Público; logout exige conductor | `api/src/routes/driverAuth.ts` |
 | GET | `/v1/me` | Pasajero | `api/src/routes/me.ts` |
 | PATCH | `/v1/me` | Pasajero | `api/src/routes/me.ts` |

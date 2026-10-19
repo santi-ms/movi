@@ -22,6 +22,9 @@ export async function deletePassenger(userId: string, phone: string) {
       and not exists(select 1 from rides where rider_id=${userId} and status='in_progress')`,
     q`delete from users where id=${userId}
       and not exists(select 1 from rides where rider_id=${userId} and status='in_progress') returning id`,
+    // La identidad de Google o Apple se borra con la última cuenta del celular (la del otro modo puede seguir).
+    q`delete from auth_identities where phone=${phone} and not exists(select 1 from users where phone=${phone})
+      and not exists(select 1 from driver_accounts where phone=${phone})`,
   ]);
   if(!result[8]?.length) {
     if(result[1]?.length) throw conflict('Terminá el viaje antes de eliminar tu cuenta.','ride_in_progress');
@@ -39,10 +42,13 @@ export async function deleteDriver(accountId: string) {
       and not exists(select 1 from rides r join driver_accounts a on a.driver_id=r.driver_id where a.id=${accountId} and r.status in ('accepted','arrived','in_progress'))`,
     q`delete from drivers d using driver_accounts a where a.id=${accountId} and d.id=a.driver_id and not d.is_simulated
       and not exists(select 1 from rides where driver_id=d.id and status in ('accepted','arrived','in_progress'))`,
+    q`delete from auth_identities i using driver_accounts a where a.id=${accountId} and i.phone=a.phone
+      and not exists(select 1 from users u where u.phone=a.phone)
+      and not exists(select 1 from rides where driver_id=a.driver_id and status in ('accepted','arrived','in_progress'))`,
     q`delete from driver_accounts a where a.id=${accountId}
       and not exists(select 1 from rides where driver_id=a.driver_id and status in ('accepted','arrived','in_progress')) returning id`,
   ]);
-  if(!result[5]?.length) {
+  if(!result[6]?.length) {
     if(result[1]?.length) throw conflict('Terminá el viaje en curso antes de eliminar tu cuenta.','ride_in_progress');
     throw unauthorized();
   }

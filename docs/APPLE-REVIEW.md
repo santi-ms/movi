@@ -91,4 +91,5 @@ Almacenamiento en el teléfono: token de sesión en el llavero (`expo-secure-sto
 7. **Eliminación de cuenta** (5.1.1(v)): existe en los dos modos.
 8. **Pagos** (3.1.1/3.1.3(e)): servicio físico pagado fuera de la app; sin compras dentro de la app.
    **Proveedores de mapas** en "App Privacy": las coordenadas que la API envía a Google, OSRM o Photon se contrastan con [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md) antes de responder el cuestionario; no afirmar "sin terceros".
-9. **Sin evidencia nativa todavía:** nada de esto se probó en un iPhone ni en revisión real.
+9. **Ingreso con cuenta externa** (4.8): con Google la app ofrece también "Continuar con Apple" (botón nativo) y el código por SMS; el botón de Apple solo funciona si el App ID tiene "Sign in with Apple" ([LOGIN](LOGIN.md), R-036). La cuenta de revisión sigue siendo la de demo con celular y código; en el entorno demo, Apple y Google piden igual verificar un celular autorizado.
+10. **Sin evidencia nativa todavía:** nada de esto se probó en un iPhone ni en revisión real.

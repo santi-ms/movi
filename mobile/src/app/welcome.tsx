@@ -10,7 +10,6 @@ import { Wordmark } from '@/components/art/Logo';
 import { Button } from '@/components/ui/Button';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
-import { enterDriverMode } from '@/driver/lib/mode';
 import { openLegal, support } from '@/lib/support';
 import { usePrefs } from '@/store/prefs';
 import { brand, gutter, motion } from '@/theme';
@@ -47,10 +46,8 @@ export default function Welcome() {
   const [step, setStep] = useState<'start' | 'login'>('start');
 
   // La bienvenida solo se da por vista al pasar a mirar precios sin cuenta: quien deja el registro a medias la vuelve a ver.
-  const asRider = () => router.push('/auth/phone');
-  const asDriver = () => {
-    void enterDriverMode();
-  };
+  const asRider = () => router.push({ pathname: '/auth/methods', params: { mode: 'rider' } });
+  const asDriver = () => router.push({ pathname: '/auth/methods', params: { mode: 'driver' } });
 
   return (
     <View style={styles.root}>

@@ -29,6 +29,12 @@ export class ApiError extends Error {
 /** La API cierra el chat cuando el viaje termina o se cancela (409 `chat_closed`): no es una falla, solo no hay más mensajes. */
 export const isChatClosed = (e: unknown) => e instanceof ApiError && e.code === 'chat_closed';
 
+export type SocialProvider = 'google' | 'apple';
+export type SocialProfile = { firstName: string | null; lastName: string | null; email: string | null };
+export type SocialBody = { provider: SocialProvider; idToken: string; nonce?: string; firstName?: string; lastName?: string; device?: string };
+/** Identidad ya vinculada: entra directo. Si no, falta verificar el celular con SMS (`phone_required`) y se manda el `linkToken` junto al código. */
+export type SocialResult<S> = ({ status: 'signed_in' } & S) | { status: 'phone_required'; linkToken: string; profile: SocialProfile };
+
 async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
   let res: Response;
   try {
@@ -65,8 +71,12 @@ export const api = {
       '/v1/auth/otp/start',
       { phone },
     ),
-  verifyOtp: (phone: string, code: string, device?: string) =>
-    request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/otp/verify', { phone, code, device }),
+  verifyOtp: (phone: string, code: string, device?: string, linkToken?: string) =>
+    request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/otp/verify', { phone, code, device, linkToken }),
+  /** Qué formas de ingreso con cuenta externa tiene configuradas la API (sin sesión). */
+  providers: () => request<{ google: boolean; apple: boolean }>('GET', '/v1/auth/providers', undefined, null),
+  socialSignIn: (body: SocialBody) =>
+    request<SocialResult<{ token: string; isNew: boolean; user: User }>>('POST', '/v1/auth/social', body, null),
   /** Sin SMS: con la sesión de conductor (verificada hace menos de 10 min) abre la de pasajero. */
   fromDriver: (driverToken: string, device?: string) =>
     request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/from-driver', { device }, driverToken),

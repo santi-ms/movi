@@ -133,6 +133,14 @@ Claude Code, 19/10/2026. Evidencia en [evidence/app-bienvenida](evidence/app-bie
 - **Accesibilidad:** una columna que se desplaza si el texto es grande o la pantalla chica (probado a ×1,4 y a 320×568), controles de 44 px o más con nombre, títulos reales y cambio de vista anunciado.
 - **Límites:** verificado en la vista web; falta iPhone y VoiceOver.
 
+## Ingreso: Apple, Google o celular (R-036)
+
+Claude Code, 19/10/2026. Evidencia en [evidence/ingreso-social](evidence/ingreso-social); registro en [REGISTRO R-036](REGISTRO.md); funcionamiento y pasos externos en [LOGIN](LOGIN.md). "Quiero viajar", "Quiero manejar" y "Iniciar sesión" llevan a **¿Cómo querés ingresar?** (`/auth/methods`, fondo amarillo como la bienvenida): **Continuar con Apple** (botón nativo de Apple en iOS), **Continuar con Google** y **Continuar con mi celular**, con la aclaración "Si elegís Apple o Google, te pedimos verificar tu celular una sola vez". Con una cuenta externa nueva se sigue a **Falta verificar tu celular** ("Entraste con Google, Pia…") y después al código de siempre; con una ya vinculada se entra directo. Si el teléfono no ofrece ninguna forma externa, se va directo al celular.
+
+- **Accesibilidad:** los tres botones son el mismo componente (`MethodButton`), de 56 px como mínimo y **crecen con el texto grande**: a ×1,4 y en 320×568 el texto se parte en dos líneas sin cortarse ni salirse del recuadro (el primer intento con alto fijo se cortaba: corregido); nombres propios para el lector, error en una región que se anuncia y fondo con contraste AA.
+- **Marca:** el botón de Apple es el nativo (estilo negro, "Continuar con Apple"); la "G" de Google lleva sus cuatro colores sin modificar.
+- **Límites:** verificado en la vista web con tokens simulados; falta probar con cuentas reales y en un iPhone (VoiceOver incluido).
+
 ## Accesibilidad para lector de pantalla y zonas táctiles (UX-04, parcial)
 
 Claude Code, 18/10/2026. Evidencia en [evidence/accesibilidad](evidence/accesibilidad) (`a11y.json`, antes y después); registro en [REGISTRO R-025](REGISTRO.md). La fase `a11y` de `scripts/ux-modes.mjs` recorre 15 pantallas de los dos modos (incluida la oferta del conductor) y revisa el árbol de accesibilidad de la vista web: controles sin nombre, zonas táctiles menores a 44 px, pantallas sin título e imágenes sin descripción.
