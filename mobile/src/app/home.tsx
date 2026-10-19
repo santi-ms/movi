@@ -192,15 +192,24 @@ export default function Home() {
   }, [phase]);
 
   // ---------- Acciones ----------
+  // La API usa (pasajero, cotización) como clave del pedido: repetirla devuelve el mismo viaje aunque ya se haya
+  // cancelado o terminado. Una cotización con un viaje creado se descarta y el próximo pedido pide otra.
+  // Si el pedido falla sin respuesta, se reintenta con la misma (la API devuelve el viaje y no lo duplica).
+  const usedQuotes = useRef(new Set<string>());
+  const requestedQuote = useRef<string | null>(null);
   const request = useMutation({
-    mutationFn: () =>
-      api.requestRide({
-        quoteId: quote.data!.id,
-        rideType: trip.rideType,
-        paymentMethod,
-        note: trip.note || undefined,
-      }),
+    mutationFn: async () => {
+      let quoteId = quote.data!.id;
+      if (usedQuotes.current.has(quoteId)) {
+        const fresh = await quote.refetch();
+        if (!fresh.data) throw new ApiError(0, 'quote_unavailable', 'No pudimos actualizar el precio. Probá de nuevo.');
+        quoteId = fresh.data.id;
+      }
+      requestedQuote.current = quoteId;
+      return api.requestRide({ quoteId, rideType: trip.rideType, paymentMethod, note: trip.note || undefined });
+    },
     onSuccess: ({ ride: created }) => {
+      if (requestedQuote.current) usedQuotes.current.add(requestedQuote.current);
       haptic.success();
       queryClient.setQueryData(['ride', created.id], { ride: created });
       lastStatus.current = created.status;
@@ -208,7 +217,7 @@ export default function Home() {
       if (trip.destination) addRecent(trip.destination);
     },
     onError: async (e) => {
-      if (e instanceof ApiError && e.code === 'quote_expired') {
+      if (e instanceof ApiError && (e.code === 'quote_expired' || e.code === 'idempotency_conflict')) {
         await quote.refetch();
         toast.info('Actualizamos el precio', 'Revisalo y confirmá de nuevo.');
       } else if (e instanceof ApiError && e.code === 'ride_in_progress') {

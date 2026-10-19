@@ -125,6 +125,10 @@ export type Earnings = {
     total: number;
     fares: number;
     tips: number;
+    /** Importe cobrado y confirmado (efectivo o Mercado Pago). Solo en las versiones nuevas de la API. */
+    collected?: number;
+    /** Declarado y todavía sin confirmar, por ejemplo una propina cargada después del cobro. */
+    outstanding?: number;
     cash: number;
     mercadopago: number;
     trips: number;
