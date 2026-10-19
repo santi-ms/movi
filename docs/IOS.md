@@ -49,6 +49,8 @@ Todo es de la cuenta de Apple/Codemagic (identidad y autenticación humana); el 
 4. **Codemagic:** agregar la app desde el repo de GitHub `santi-ms/movi` (misma cuenta o equipo donde ya está la integración de Piki) y elegir configuración por `codemagic.yaml`. Comprobar que ahí se ven la integración **`piki_asc`** (Settings → Integrations) y el grupo **`default`** con `CERTIFICATE_PRIVATE_KEY`. Si la integración tiene otro nombre, cambiar `app_store_connect:` en el yaml.
 5. Confirmar que la clave de la API de App Store Connect de la integración tiene rol *App Manager* o *Admin* (la de Piki ya crea perfiles y sube builds, así que probablemente alcanza).
 
+**Avance (19/10/2026):** Santino hizo los pasos 1 a 3: se aceptó el contrato, se registró el App ID `ar.movi.app` y se creó la app en App Store Connect como "MOVI: Viajes en tu ciudad" (iOS, español de México, SKU `movi`, acceso ilimitado; versión 1.0 en preparación). Faltan los pasos 4 y 5 (Codemagic) y la primera build.
+
 Después, para **disparar una build**:
 
 - Automático: un `git push` a `main` con cambios en `mobile/` (o en `codemagic.yaml`) dispara el workflow `ios`. Los cambios solo de `*.md` no. Esto sigue el patrón de Piki y los filtros `when` no se probaron en Codemagic todavía.
