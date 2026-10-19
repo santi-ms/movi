@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { assertIntegrationTarget } from "../scripts/lib/integration-guard.js";
 import target from "../integration-target.json" with { type: "json" };
+import { prepareLedger,applyMigration,checksum } from './migration-engine.js';
 
 /**
  * Aplica en orden los .sql de db/migrations que todavía no figuran en
@@ -15,38 +16,35 @@ if (process.env.MOVI_ENV === "test") {
 } else if (!process.env.MIGRATION_DATABASE_HOST || new URL(url).hostname !== process.env.MIGRATION_DATABASE_HOST) {
   throw new Error("Para migrar fuera de pruebas, fijá MIGRATION_DATABASE_HOST al host exacto del destino revisado");
 }
-const sql = neon(url);
+const direct=new URL(url);
+if(direct.hostname.includes('-pooler.')){
+  if(process.env.MOVI_ENV!=='test')throw Error('Migraciones requieren conexión directa, no pooler.');
+  // Solo el endpoint fijo de QA ya validado; no altera archivos ni destinos remotos.
+  direct.hostname=direct.hostname.replace(/-pooler(?=\.)/,'');
+  assertIntegrationTarget({...process.env,DATABASE_URL:direct.href},[],target);
+}
+const sql = neon(direct.href);
 
 const dir = join(import.meta.dirname, "migrations");
 const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
 
-await sql`create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())`;
+await prepareLedger(sql);
 const applied = new Set(
   (await sql`select name from schema_migrations`).map((r) => r.name as string),
 );
+for(const name of applied)if(!files.includes(name))throw Error('El ledger contiene una migración sin archivo local: '+name);
 
 for (const file of files) {
   if (applied.has(file)) {
-    console.log(`= ${file} (ya aplicada)`);
+    const [row]=await sql`select checksum from schema_migrations where name=${file}`;
+    const text=await readFile(join(dir,file),'utf8');
+    if(row?.checksum && row.checksum!==checksum(text))throw Error('Checksum de migración aplicada no coincide: '+file);
+    console.log(`= ${file} (${row?.checksum ? 'checksum verificado':'histórica sin checksum; no se inventa baseline'})`);
     continue;
   }
   const text = await readFile(join(dir, file), "utf8");
-  const statements = splitStatements(text);
-  await sql.transaction([
-    ...statements.map((s) => sql.query(s)),
-    sql`insert into schema_migrations (name) values (${file})`,
-  ]);
-  console.log(`+ ${file} (${statements.length} sentencias)`);
+  await applyMigration(sql,{name:file,text});
+  console.log(`+ ${file} (transacción/checksum verificados)`);
 }
 
 console.log("Migraciones al día.");
-
-function splitStatements(text: string): string[] {
-  return text
-    .split("\n")
-    .filter((line) => !line.trim().startsWith("--"))
-    .join("\n")
-    .split(/;\s*(?:\n|$)/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}

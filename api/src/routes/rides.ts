@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { env } from "../env.js";
 import { pinCode } from "../lib/crypto.js";
-import { ApiError, badRequest, conflict, notFound, parse } from "../lib/errors.js";
+import { ApiError, badRequest, conflict, notFound, parse, unauthorized } from "../lib/errors.js";
 import { currentUser, requireAuth, type AppEnv } from "../middleware/auth.js";
 import { hasAvailableDriver } from "../services/dispatch.js";
 import { ACTIVE_STATUSES, advanceSimulation, loadRide, toRideDto, type RideRow } from "../services/rides.js";
@@ -13,7 +13,7 @@ export const rides = new Hono<AppEnv>();
 rides.use(requireAuth);
 
 async function ownedRide(id: string, userId: string): Promise<RideRow> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw notFound("Viaje no encontrado");
+  if (!z.uuid().safeParse(id).success) throw notFound("Viaje no encontrado");
   const ride = await loadRide(id);
   if (!ride || ride.rider_id !== userId) throw notFound("Viaje no encontrado");
   return ride;
@@ -70,7 +70,10 @@ rides.post("/", async (c) => {
     `) as { id: string }[];
     const [concurrent] = row ? [] : await db()`select id from rides where rider_id = ${user.id} and quote_id = ${body.quoteId}`;
     const id = row?.id ?? concurrent?.id;
-    if (!id) throw new ApiError(422,'quote_expired','El precio venció. Volvé a cotizar.');
+    if (!id) {
+      if(!(await db()`select id from users where id=${user.id}`).length) throw unauthorized();
+      throw new ApiError(422,'quote_expired','El precio venció. Volvé a cotizar.');
+    }
     const ride = await loadRide(id as string);
     if (ride!.ride_type !== body.rideType || ride!.payment_method !== body.paymentMethod || (ride!.note ?? '') !== (body.note || '')) {
       throw conflict('Esa cotización ya se usó con otro pedido.', 'idempotency_conflict');
@@ -170,7 +173,7 @@ rides.post("/:id/rate", async (c) => {
     q`select pg_advisory_xact_lock(hashtextextended(${'ride:' + ride.id},0))`,
     q`update rides set rating = ${body.rating}, rating_tags = ${body.tags}, rating_comment = ${body.comment ?? null},
       tip = ${body.tip}, rated_at = now(), updated_at = now()
-      where id = ${ride.id} and rated_at is null
+      where id = ${ride.id} and rider_id=${user.id} and rated_at is null
         and (${body.tip} = tip or payment_method = 'cash'
           or (payment_method = 'mercadopago' and not exists(select 1 from payment_checkouts where ride_id = ${ride.id})))
       returning id`,
@@ -193,6 +196,7 @@ const AUTO_REPLIES: [RegExp, string][] = [
 rides.get("/:id/messages", async (c) => {
   const user = currentUser(c);
   const ride = await ownedRide(c.req.param("id"), user.id);
+  if (!['accepted','arrived','in_progress'].includes(ride.status)) throw conflict('El chat está disponible durante el viaje.','chat_closed');
   const rows = (await db()`
     select id, sender, body, created_at from ride_messages
     where ride_id = ${ride.id} and created_at <= now() order by created_at
@@ -208,8 +212,11 @@ rides.post("/:id/messages", async (c) => {
   const ride = await ownedRide(c.req.param("id"), user.id);
   if (!["accepted", "arrived", "in_progress"].includes(ride.status)) throw conflict("El chat está disponible durante el viaje.", "chat_closed");
 
-  const [msg] = (await db()`insert into ride_messages (ride_id, sender, body) values (${ride.id}, 'rider', ${body})
+  const [msg] = (await db()`with active as (
+    select id from rides where id=${ride.id} and rider_id=${user.id} and status in ('accepted','arrived','in_progress') for update
+  ) insert into ride_messages (ride_id, sender, body) select id,'rider',${body} from active
     returning id, sender, body, created_at`) as { id: string; sender: string; body: string; created_at: string }[];
+  if(!msg)throw conflict('El chat está disponible durante el viaje.','chat_closed');
 
   if (ride.d_is_simulated !== false) {
     const reply = AUTO_REPLIES.find(([re]) => re.test(body))?.[1] ?? "¡Dale! Gracias por avisar.";

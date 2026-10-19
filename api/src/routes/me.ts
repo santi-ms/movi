@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { notFound, parse } from "../lib/errors.js";
 import { currentUser, requireAuth, type AppEnv } from "../middleware/auth.js";
+import { deletePassenger } from '../services/account-deletion.js';
 
 export const me = new Hono<AppEnv>();
 me.use(requireAuth);
@@ -45,11 +46,7 @@ me.patch("/", async (c) => {
 /** Borrado de cuenta desde la app (obligatorio para App Store, guía 5.1.1(v)). */
 me.delete("/", async (c) => {
   const user = currentUser(c);
-  await db().transaction((sql) => [
-    sql`update rides set status = 'canceled', canceled_at = now(), canceled_by = 'rider', cancel_reason = 'Cuenta eliminada'
-        where rider_id = ${user.id} and status in ('searching', 'accepted', 'arrived', 'in_progress')`,
-    sql`delete from users where id = ${user.id}`,
-  ]);
+  await deletePassenger(user.id,user.phone);
   return c.json({ ok: true });
 });
 
@@ -100,6 +97,7 @@ me.post("/places", async (c) => {
 
 me.delete("/places/:id", async (c) => {
   const user = currentUser(c);
-  await db()`delete from saved_places where id = ${c.req.param("id")} and user_id = ${user.id}`;
+  const id=parse(z.uuid(),c.req.param('id'));
+  await db()`delete from saved_places where id = ${id} and user_id = ${user.id}`;
   return c.json({ ok: true });
 });

@@ -36,7 +36,6 @@ async function userFromHeader(header: string | undefined) {
     where s.token_hash = ${sha256(token)} and s.revoked_at is null and s.expires_at > now() and u.id = s.user_id
       and (not u.is_review or ${env.mode === 'demo'})
       and (${env.mode !== 'demo'} or u.phone = any(${env.demoPhones}::text[]))
-      and (${env.mode !== 'demo'} or u.phone = any(${env.demoPhones}::text[]))
     returning s.id as session_id, u.id, u.phone, u.first_name, u.last_name, u.email, u.rating, u.created_at
   `) as Row[];
   const r = rows[0];
