@@ -21,6 +21,11 @@
 //          arte de design/ integrado (R-020): bienvenida del pasajero (normal, chica 320x568 y oscura) y del
 //          conductor, historial vacío y con error de conexión, y "¿Desde dónde salís?" sin ubicación. Cuenta
 //          sintética 11 0000 0080-0087 al azar, eliminada al final por API.
+//   api-errors
+//          errores nuevos de la API (R-019): "Llegué" con la ubicación vencida (409 gps_required, tarda ~1 min),
+//          eliminar la cuenta del pasajero con un viaje en curso (409 ride_in_progress) y chat cerrado al terminar
+//          el viaje (409 chat_closed: la app deja de consultar). Cuentas sintéticas 11 0000 0050-0059 (conductor)
+//          y 0070-0079 (pasajero) al azar, eliminadas al final por API.
 //   driver-edge
 //          casos límite del conductor: pedido rechazado, pedido vencido, el pasajero cancela en camino,
 //          el conductor cancela, "No vino" (espera 2 min) y viaje de Mercado Pago. Cuentas sintéticas
@@ -813,7 +818,114 @@ async function phaseArt() {
   log('limpieza arte: pasajero', status);
 }
 
+/** Errores nuevos de la API en la interfaz: GPS vencido al llegar, borrar cuenta en viaje y chat cerrado. */
+async function phaseApiErrors() {
+  const n = Math.floor(Math.random() * 10);
+  const driverPhone = `110000005${n}`;
+  const riderPhone = `11 0000 007${n}`;
+  const h = await open();
+  const { page } = h;
+  page.on('dialog', (d) => d.accept());
+  let tick = 0;
+  let gps;
+  const startGps = () => {
+    clearInterval(gps);
+    gps = setInterval(() => h.context.setGeolocation({ latitude: PLAZA.lat + (tick++ % 2) * 0.00001, longitude: PLAZA.lng }).catch(() => {}), 4000);
+  };
+  startGps();
+  let riderToken, driverToken, ride;
+  try {
+    const otp = await call('POST', '/v1/auth/otp/start', { phone: riderPhone });
+    riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+    const user = (await call('PATCH', '/v1/me', { firstName: 'Errores' }, riderToken)).user;
+
+    await toDriverWelcome(h);
+    await h.tap(page.getByText('Manejá con MOVI'));
+    await h.wait('Empezar');
+    await driverSignup(h, driverPhone, 'Borde', 'Errores');
+    driverToken = (await h.store('movi-conductor.session'))?.token;
+    await h.tap(page.getByText('Conectarme'));
+    await h.wait('Desconectarme', 25000);
+
+    const quote = await call('POST', '/v1/quotes', { origin: PLAZA, destination: TERMINAL }, riderToken);
+    ride = (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod: 'cash' }, riderToken)).ride;
+    await page.getByLabel(/Aceptar pedido/).filter({ visible: true }).first().waitFor({ timeout: 40000 });
+    await h.tap(page.getByLabel(/Aceptar pedido/));
+    await h.wait('Llegué', 25000);
+
+    // 1) "Llegué" con la ubicación vencida: la API pide actualizarla (45 s) y la app muestra el motivo
+    clearInterval(gps);
+    // La app web sigue mandando la ubicación sola: se cortan los envíos para que la del servidor venza (45 s).
+    await h.context.route('**/v1/driver/location', (route) => route.abort());
+    await page.waitForTimeout(52000);
+    await h.tap(page.getByText('Llegué'));
+    await h.wait('Actualizá tu ubicación antes de marcar que llegaste.', 15000);
+    h.check(true, '"Llegué" con la ubicación vencida muestra el motivo (gps_required)');
+    await h.shot('errores-1-gps-vencido', 300);
+    await h.context.unroute('**/v1/driver/location');
+    startGps();
+    await page.waitForTimeout(9000);
+    await h.tap(page.getByText('Llegué'));
+    await h.wait('Ingresar PIN', 25000);
+    h.check(true, 'con la ubicación al día, "Llegué" funciona');
+
+    // Viaje en curso para las dos pruebas siguientes
+    const pin = (await call('GET', `/v1/rides/${ride.id}`, undefined, riderToken)).ride.pin;
+    await h.tap(page.getByText('Ingresar PIN'));
+    await h.wait('Confirmá el PIN');
+    await page.getByLabel('PIN del pasajero').fill(pin);
+    await h.tap(page.getByText('Iniciar viaje'));
+    await page.waitForURL(/\/driver\/home/, { timeout: 20000 });
+    await h.wait('Finalizar viaje', 25000);
+
+    // 2) El pasajero intenta eliminar la cuenta con el viaje en curso
+    const rider = await open();
+    try {
+      await rider.context.addInitScript(([session, prefs]) => {
+        if (localStorage.getItem('seeded')) return;
+        localStorage.setItem('seeded', '1');
+        localStorage.setItem('movi.session', session);
+        localStorage.setItem('movi.prefs', prefs);
+      }, [
+        JSON.stringify({ state: { token: riderToken, user }, version: 0 }),
+        JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [] }, version: 0 }),
+      ]);
+      rider.page.on('dialog', (d) => d.accept());
+      await rider.page.goto(`${BASE}/account`);
+      await rider.wait('Conductores', 40000);
+      await rider.tap(rider.page.getByText('Eliminar cuenta'));
+      await rider.wait('Terminá el viaje antes de eliminar tu cuenta.', 15000);
+      h.check(true, 'eliminar la cuenta con un viaje en curso muestra el motivo (ride_in_progress)');
+      await rider.shot('errores-2-borrar-con-viaje', 300);
+      const me = await fetch(`${API}/v1/me`, { headers: { Authorization: `Bearer ${riderToken}` } });
+      h.check(me.status === 200, `la cuenta del pasajero sigue existiendo (${me.status})`);
+
+      // 3) Terminar el viaje: el chat se cierra y la app deja de consultarlo
+      await h.tap(page.getByText('Finalizar viaje'));
+      await h.tap(page.getByText('Confirmar finalización'));
+      await h.wait('Ya cobré', 25000);
+      let requests = 0;
+      rider.page.on('request', (r) => { if (r.url().includes('/messages')) requests += 1; });
+      await rider.page.goto(`${BASE}/chat?rideId=${ride.id}`);
+      await rider.page.waitForTimeout(9000);
+      h.check(requests <= 2, `chat cerrado: la app no insiste (${requests} consultas en 9 s; sin el arreglo serían ~4)`);
+      await rider.shot('errores-3-chat-cerrado', 300);
+    } finally {
+      await rider.browser.close();
+    }
+  } catch (e) {
+    problems.push(`api-errors: ${e.message.split('\n')[0]}`);
+    await h.shot('error-api-errors', 100).catch(() => {});
+  }
+  clearInterval(gps);
+  await h.browser.close();
+  const del = async (path, token) => (token ? (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status : 'sin token');
+  if (ride && riderToken) await call('POST', `/v1/rides/${ride.id}/cancel`, { reason: 'Prueba' }, riderToken).catch(() => {});
+  log('limpieza api-errors: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
+}
+
 const run = {
+  'api-errors': phaseApiErrors,
   art: phaseArt,
   text: phaseText,
   'rider-retry': phaseRiderRetry,
@@ -833,4 +945,5 @@ for (const p of PHASES.length ? PHASES : ['modes', 'ride']) {
 log(problems.length ? `PROBLEMAS (${problems.length}):` : 'SIN PROBLEMAS');
 for (const p of problems) log('  -', p);
 // El 400 del PIN incorrecto es esperado: es la prueba negativa.
-process.exitCode = problems.some((p) => !p.includes('400 (Bad Request)')) ? 1 : 0;
+// Esperados: el 400 del PIN incorrecto, los 409 de api-errors y los cortes de red provocados a propósito.
+process.exitCode = problems.some((p) => !/400 \(Bad Request\)|409 \(Conflict\)|ERR_FAILED/.test(p)) ? 1 : 0;

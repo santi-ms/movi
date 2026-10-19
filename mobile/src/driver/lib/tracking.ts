@@ -5,7 +5,7 @@ import { AppState, Platform } from 'react-native';
 
 import { useSession } from '@/driver/store/session';
 
-import { api } from './api';
+import { api, ApiError } from './api';
 
 /**
  * Ubicación en segundo plano: cuando el conductor abre Google Maps o Waze, MOVI
@@ -41,7 +41,10 @@ if (backgroundSupported) {
         },
         token,
       )
-      .catch(() => {});
+      .catch(async (e) => {
+        // 409 `tracking_inactive`: ya no corresponde compartir la ubicación (está desconectado y sin viaje): se apaga.
+        if (e instanceof ApiError && e.code === 'tracking_inactive') await setBackgroundTracking(false);
+      });
   });
 }
 

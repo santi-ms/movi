@@ -26,6 +26,9 @@ export class ApiError extends Error {
   }
 }
 
+/** La API cierra el chat cuando el viaje termina o se cancela (409 `chat_closed`): no es una falla, solo no hay más mensajes. */
+export const isChatClosed = (e: unknown) => e instanceof ApiError && e.code === 'chat_closed';
+
 async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
   let res: Response;
   try {

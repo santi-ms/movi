@@ -16,7 +16,7 @@ import { toast } from '@/components/ui/Toast';
 import { enterDriverMode } from '@/driver/lib/mode';
 import { confirmAction } from '@/lib/confirm';
 import { paymentInfo } from '@/features/ride/parts';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { fullName, prettyPhone } from '@/lib/format';
 import { openLegal, openSupport, support } from '@/lib/support';
 import { usePrefs } from '@/store/prefs';
@@ -79,8 +79,9 @@ export default function Account() {
           await api.deleteMe();
           toast.info('Tu cuenta fue eliminada');
           leave();
-        } catch {
-          toast.error('No pudimos eliminar la cuenta', 'Probá de nuevo en un rato.');
+        } catch (e) {
+          // 409 `ride_in_progress`: no se puede eliminar con un viaje en curso; la API dice qué hacer.
+          toast.error('No pudimos eliminar la cuenta', e instanceof ApiError ? e.message : 'Probá de nuevo en un rato.');
         } finally {
           setBusy(false);
         }
