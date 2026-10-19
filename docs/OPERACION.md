@@ -1,5 +1,7 @@
 # Acceso de operación — backend preparado
 
+18/10/2026, Codex, R-028: regresión ampliada en movi_test. Deshabilitar cuenta o vencer sesión devuelve 401 en la siguiente solicitud; bajar reviewer a viewer devuelve 403 sin cambiar token. Solicitudes denegadas no agregan auditoría ni cambian el conductor. Los casos se restauran/eliminan dentro de la fixture de consistency; no se habilitó identidad operativa remota ni se creó una consola.
+
 18/10/2026, Codex. Requiere migración 006. Implementación local, sin usuarios operativos ni credenciales creados en producción. No es todavía una consola web ni un flujo de revisión documental (OPS-02/03).
 
 ## Identidad y permisos

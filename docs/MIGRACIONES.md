@@ -25,4 +25,6 @@ Migraciones usan conexión directa. Solo en QA, después de validar la URL/DB co
 
 ## Antes de otro destino
 
+R-028: 007_review_rides.sql añade marca de propietario privado, cascada y unicidad de pedido/cobro pendiente de revisión. Los siete archivos pasaron desde esquema vacío y 007 se aplicó solo en movi_test con checksum. Requiere 007 antes del nuevo snapshot API, incluso si DEMO_REVIEW_RIDES=false, porque las consultas normales excluyen explícitamente las filas marcadas. No aplicar en producción por inferencia; sigue pendiente aprobar el destino y su plan de recuperación.
+
 Revisar host/DB/rol, aprobación y punto de recuperación; confirmar schema_migrations, duplicados previos al índice 006 y compatibilidad del código. Un ensayo en schema vacío no demuestra una restauración de producción ni un RPO/RTO. Crear un ensayo de restauración en una rama dedicada sigue pendiente de aprobación; no resetear producción para comprobar este documento.

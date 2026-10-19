@@ -1,16 +1,16 @@
 # Ingreso de testers y revisión: decisión pendiente
 
-## Revisión del conductor sin segundo teléfono (plan, B-010 de Claude)
+## Revisión del conductor sin segundo teléfono (local, B-010 / R-028)
 
-18/10/2026, Codex. Preparado a partir de APPLE-REVIEW.md, **no implementado ni desplegado**. Hoy no existe un generador automático de pasajeros para la cuenta de revisión; las notas con ese supuesto siguen siendo un borrador. El demo público, su base y su activación siguen pendientes de decisión de Santino.
+18/10/2026, Codex. **Implementado y probado solo en movi_test; sin despliegue ni variables remotas.** Demo público/base separada/build siguen pendientes de aprobación. Las notas de Apple no deben presentarlo como disponible en una URL hasta comprobarla.
 
-- Una vez aprobado el destino aislado, habilitar un generador solo con MOVI_ENV=demo, host aprobado y cuenta persistida is_review que coincida con REVIEW_DRIVER_PHONE/allowlist. Un flag propuesto DEMO_REVIEW_RIDES, por defecto false y rechazado fuera de demo, necesitará implementación; no configurarlo todavía como si ya funcionara.
-- Al conectarse, crear a lo sumo un pasajero/viaje sintético por conductor de revisión. Usar el mismo despacho y endpoints de aceptación/PIN/fin/cobro, con identidad y datos claramente ficticios; no generar pedidos a otros conductores ni mezclarlo con producción. El PIN propuesto REVIEW_RIDE_PIN se entregaría de forma privada en notas, nunca embebido en la app o MD; hoy tampoco está implementado.
-- El origen/destino de referencia en Oberá debe poder probarse desde el lugar del revisor. El backend actual exige GPS fresco y cercanía reales para Llegué: un revisor en otro país no completará ese paso solo por tener un PIN fijo. Hace falta definir con Claude un recorrido demo explícito de ubicación simulada acotado a esa cuenta/entorno, o un mecanismo equivalente ensayado. No quitar globalmente las validaciones de GPS/distancia ni presentar esa ubicación sintética como GPS real.
-- Al desconectarse/cerrar sesión, cancelar ofertas de esa fixture y evitar reaparición durante viaje activo. Permitir reiniciar tras completar/cancelar con una cotización/identificador nuevos; limpieza acotada por marca y IDs. No cobrar dinero, enviar SMS ni usar aprobaciones de personas reales.
-- Criterio de aceptación antes de usar las notas: un único iPhone fuera de Oberá completa oferta → llegada → PIN → fin → efectivo, en ambos temas; teléfono no permitido falla, is_review fuera de demo falla y no hay doble pedido en reconexiones. Mantener las notas entre corchetes hasta contar con esa evidencia.
+- Requiere MOVI_ENV=demo, host aprobado, DEMO_REVIEW_RIDES=true y cuenta aprobada persistida is_review con teléfono REVIEW_DRIVER_PHONE en DEMO_PHONES. Flag por defecto false, rechazado fuera de demo. REVIEW_RIDE_PIN requiere cuatro dígitos; el código de ingreso sigue siendo otro, de seis.
+- POST online crea como máximo un pedido pendiente para esa cuenta, sin usuario/teléfono/sesión de pasajero: muestra “Pasajero demo” y nota de simulación. review_driver_account_id reserva el pedido y permite limpieza acotada. Se usan oferta de 20 s y endpoints normales de aceptación/PIN/fin/cash. El despacho público excluye estas filas; no se ofrecen a otros conductores. PIN privado, nunca en DTO/build/MD. El polling renueva la oferta vencida del mismo pendiente.
+- Online/location sustituyen solo el GPS de esa cuenta por partida ficticia en Oberá; durante in_progress usan destino. Llegué conserva GPS fresco/distancia, sin bypass global. Ruta es una línea sintética, distancia/duración ilustrativas; no navegación real. B-018 pide a Claude indicación visible de demo/GPS ficticio; el permiso para conectar sigue siendo necesario y queda pendiente probarlo en iPhone.
+- Reconexión reutiliza viaje activo o efectivo pendiente. Tras cobrar, rechazar o cancelar, otra conexión explícita permite un pedido nuevo; cobrar no abre otro automáticamente, para poder revisar actividad. Offline cancela la oferta sintética abierta; logout la libera y el siguiente ingreso puede reofrecer el mismo pendiente. Ganancias siguen fórmulas normales con importes ficticios. Sin cobros/SMS ni aprobaciones reales.
+- Antes de usar las notas: un único iPhone fuera de Oberá completa oferta → llegada → PIN → fin → efectivo en ambos temas sobre el destino aprobado. Backend ya prueba ocho conexiones paralelas, cuentas ajenas, marca/flag/teléfono/producción, vencimiento, PIN negativo, cobro repetido y ganancias; eso no equivale a QA nativa de la build.
 
-Las variables propuestas no se agregan al entorno efectivo ni al ejemplo de producción. La lista vigente de abajo prepara únicamente funcionalidades ya existentes. Este plan complementa el runbook; no es autorización para crear recursos ni modificar Vercel/Neon.
+Preparación local desde api/: `node --import tsx scripts/prepare-review.ts --enable-rides`. Solo movi_test; conserva el PIN privado existente o genera uno al habilitar por primera vez y lo guarda en `.env.review.local` ignorado sin imprimirlo. Sin esa opción, un archivo nuevo deja el flag apagado. No quitar guardas para usarlo con una DB nueva: adaptar al destino aprobado. Aplicar migración 007 antes de este snapshot. No autoriza recursos ni variables remotas.
 
 ## Plan de primera beta — preparado, sin ejecutar (continuación de R-013)
 
@@ -18,7 +18,7 @@ La app ya integra from-passenger y from-driver (Claude, R-013). No necesita otra
 
 1. Aprobar nombre/destino de un proyecto Vercel de demo, raíz api y región gru1, con dominio distinto del operativo. Git debe publicar únicamente el commit revisado; no enlazar un push automático a main como forma de probarlo.
 2. Preparar DB/rol/credenciales propios en São Paulo, vacíos o con esquema y semillas sintéticas; no copiar personas, sesiones ni pagos reales. No usar la movi_test compartida durante una beta externa. Registrar manifiesto del destino aprobado antes de adaptar el provisionador privado, que hoy solo admite movi_test.
-3. Aplicar 001–006; cargar exclusivamente ciudades/tarifas y vehículos de demostración. Preparar una identidad privada de revisión para ambos modos y comprobar sus marcas is_review. No retirar guardas para reutilizar el helper contra cualquier host.
+3. Aplicar 001–007; cargar exclusivamente ciudades/tarifas y vehículos de demostración. Preparar una identidad privada de revisión para ambos modos y comprobar sus marcas is_review. No retirar guardas para reutilizar el helper contra cualquier host.
 4. Transferir variables en privado, verificar salud y flujo ingreso → ambos modos → viaje → efectivo → propina → ganancias. Probar 403 con teléfono ajeno y rechazo de tokens de revisión fuera del demo. Repetir negativos de concurrencia en QA, sin mezclar ensayos destructivos con testers.
 5. Claude configura la URL HTTPS aprobada en el build único y las notas privadas de revisión. Dejar visible que es demostración; cuentas y vehículos sintéticos. Probar en iPhone antes de distribuir TestFlight. Sin Mercado Pago ni SMS reales.
 6. Registrar commit/deployment/URL/DB y resultado; dar acceso privado a los testers aprobados. Los pasos iOS y distribución se mantienen a cargo de Claude/Santino en IOS.md.
@@ -32,6 +32,7 @@ La app ya integra from-passenger y from-driver (Claude, R-013). No necesita otra
 | SECRET_KEY | Aleatoria propia, mínimo 32 caracteres; no reutilizar otra |
 | DEMO_PHONES | Allowlist privada explícita, +549 y diez dígitos |
 | REVIEW_DRIVER_PHONE / REVIEW_DRIVER_CODE | Par privado: teléfono permitido y código de seis dígitos; no incrustar en cliente/MD |
+| DEMO_REVIEW_RIDES / REVIEW_RIDE_PIN | Flag false por defecto; true solo demo privado aprobado, PIN fijo privado de cuatro dígitos para su pedido sintético |
 | REVIEW_PHONE / REVIEW_CODE | Vacíos: el acceso privado compartido de conductor también habilita al pasajero |
 | OTP_DEV_MODE | false para distribución; el acceso privado no depende de __DEV__ ni expone devCode |
 | SIMULATED_DRIVERS | true |
