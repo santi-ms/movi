@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readdir,readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {assertIntegrationTarget} from './lib/integration-guard.js';
+import target from '../integration-target.json' with {type:'json'};
+import {prepareLedger,applyMigration} from '../db/migration-engine.js';
+import {auditSchema} from '../db/schema-audit.js';
+assertIntegrationTarget(process.env,[],target);
+const {db}=await import('../src/db.js');const sql=db();
+const schema='qa_migration_'+randomUUID().replaceAll('-','');
+if(!/^qa_migration_[a-f0-9]{32}$/.test(schema))throw Error('Schema de fixture inválido');
+await sql.query(`create schema "${schema}"`);
+try {
+  await prepareLedger(sql,schema);
+  const dir=resolve(import.meta.dirname,'../db/migrations');
+  const files=(await readdir(dir)).filter(n=>n.endsWith('.sql')).sort();
+  for(const name of files)await applyMigration(sql,{name,text:await readFile(resolve(dir,name),'utf8')},schema);
+  assert.equal((await sql.query(`select name from "${schema}".schema_migrations`)).length,files.length);
+  await auditSchema(sql,schema);
+  const indexes=await sql`select indexname from pg_indexes where schemaname=${schema}`;
+  for(const index of ['rides_one_active_idx','rides_driver_one_active_idx','rides_rider_quote_once_idx'])assert.ok(indexes.some(r=>r.indexname===index));
+  const columns=await sql`select table_name,column_name from information_schema.columns where table_schema=${schema}`;
+  for(const [table,column] of [['sessions','phone_verified_at'],['driver_sessions','phone_verified_at'],['drivers','app_seen_at'],['rides','paid_amount'],['users','is_review']])assert.ok(columns.some(r=>r.table_name===table&&r.column_name===column));
+  console.log('OK: migraciones completas desde esquema vacío, índices y columnas actuales.');
+  const synthetic={name:'900_fixture_atomic.sql',text:'create table fixture_atomic(id int); insert into fixture_atomic values(1);'};
+  await Promise.all(Array.from({length:4},()=>applyMigration(sql,synthetic,schema)));
+  assert.equal((await sql.query(`select * from "${schema}".fixture_atomic`)).length,1);
+  console.log('OK: cuatro migradores simultáneos aplican el archivo una vez.');
+  await assert.rejects(()=>applyMigration(sql,{...synthetic,text:synthetic.text+' select 2;'},schema));
+  console.log('OK: checksum modificado se rechaza sin volver a ejecutar DDL.');
+  await assert.rejects(()=>applyMigration(sql,{name:'901_fixture_fail.sql',text:'create table fixture_fail(id int); select 1/0;'},schema));
+  const [missing]=await sql`select to_regclass(${schema+'.fixture_fail'}) as relation`;
+  assert.equal(missing!.relation,null);
+  assert.equal((await sql.query(`select name from "${schema}".schema_migrations where name='901_fixture_fail.sql'`)).length,0);
+  console.log('OK: DDL y registro se revierten juntos si falla una sentencia.');
+}finally{
+  // Solo el schema aleatorio recién creado en la DB fijada por la guarda.
+  await sql.query(`drop schema "${schema}" cascade`);
+  const [gone]=await sql`select 1 from pg_namespace where nspname=${schema}`;assert.equal(gone,undefined);
+  console.log('Schema de ensayo eliminado; no se revirtió ni borró public.');
+}

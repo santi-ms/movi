@@ -1,5 +1,17 @@
 # Ingreso de testers y revisión: decisión pendiente
 
+## Revisión del conductor sin segundo teléfono (plan, B-010 de Claude)
+
+18/10/2026, Codex. Preparado a partir de APPLE-REVIEW.md, **no implementado ni desplegado**. Hoy no existe un generador automático de pasajeros para la cuenta de revisión; las notas con ese supuesto siguen siendo un borrador. El demo público, su base y su activación siguen pendientes de decisión de Santino.
+
+- Una vez aprobado el destino aislado, habilitar un generador solo con MOVI_ENV=demo, host aprobado y cuenta persistida is_review que coincida con REVIEW_DRIVER_PHONE/allowlist. Un flag propuesto DEMO_REVIEW_RIDES, por defecto false y rechazado fuera de demo, necesitará implementación; no configurarlo todavía como si ya funcionara.
+- Al conectarse, crear a lo sumo un pasajero/viaje sintético por conductor de revisión. Usar el mismo despacho y endpoints de aceptación/PIN/fin/cobro, con identidad y datos claramente ficticios; no generar pedidos a otros conductores ni mezclarlo con producción. El PIN propuesto REVIEW_RIDE_PIN se entregaría de forma privada en notas, nunca embebido en la app o MD; hoy tampoco está implementado.
+- El origen/destino de referencia en Oberá debe poder probarse desde el lugar del revisor. El backend actual exige GPS fresco y cercanía reales para Llegué: un revisor en otro país no completará ese paso solo por tener un PIN fijo. Hace falta definir con Claude un recorrido demo explícito de ubicación simulada acotado a esa cuenta/entorno, o un mecanismo equivalente ensayado. No quitar globalmente las validaciones de GPS/distancia ni presentar esa ubicación sintética como GPS real.
+- Al desconectarse/cerrar sesión, cancelar ofertas de esa fixture y evitar reaparición durante viaje activo. Permitir reiniciar tras completar/cancelar con una cotización/identificador nuevos; limpieza acotada por marca y IDs. No cobrar dinero, enviar SMS ni usar aprobaciones de personas reales.
+- Criterio de aceptación antes de usar las notas: un único iPhone fuera de Oberá completa oferta → llegada → PIN → fin → efectivo, en ambos temas; teléfono no permitido falla, is_review fuera de demo falla y no hay doble pedido en reconexiones. Mantener las notas entre corchetes hasta contar con esa evidencia.
+
+Las variables propuestas no se agregan al entorno efectivo ni al ejemplo de producción. La lista vigente de abajo prepara únicamente funcionalidades ya existentes. Este plan complementa el runbook; no es autorización para crear recursos ni modificar Vercel/Neon.
+
 ## Plan de primera beta — preparado, sin ejecutar (continuación de R-013)
 
 La app ya integra from-passenger y from-driver (Claude, R-013). No necesita otra implementación de intercambio. Falta que Santino apruebe un demo HTTPS propio y el destino del build. Esta entrega no crea proyectos, ramas, deployments ni variables remotas, ni solicita push implícitamente.

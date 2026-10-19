@@ -1,0 +1,28 @@
+# Migraciones reproducibles y contraste de esquema
+
+18/10/2026, Codex, R-019/API-06. Se conservan intactos los archivos históricos 001–006. No se aplicó nada a producción; 005/006 siguen pendientes allí. Estado operativo y reversa: [DESPLIEGUE-RECUPERACION](DESPLIEGUE-RECUPERACION.md).
+
+## Comandos en QA
+
+Desde api/:
+
+```text
+node --import tsx scripts/run-integration.ts migrations
+node --import tsx scripts/run-integration.ts migrate
+node --import tsx scripts/run-integration.ts schema
+node --import tsx scripts/run-integration.ts privacy
+```
+
+El runner valida MOVI_ENV=test, rama, host y DB exactos de movi_test y rechaza Vercel/producción. `migrations` crea un schema temporal propio, aplica todo desde vacío, verifica índices/columnas/cascadas/vista, prueba migradores concurrentes/checksum alterado/fallo de DDL y elimina solo ese schema. No crea ni restaura ramas ni modifica los datos de public. `migrate` aplica pendientes en public y prepara su ledger; `schema` solo contrasta. `privacy` abre un servidor HTTP local efímero para dos clientes y lo cierra, sin usar 8787/8788/8789 ni Expo.
+
+## Motor y ledger
+
+Cada archivo usa una transacción y un bloqueo de migraciones por schema; la condición de aplicado se vuelve a leer después de adquirirlo. No se ejecuta dos veces si otro migrador termina mientras se espera. Un fallo revierte DDL y registro juntos. El parser respeta strings, identificadores, comentarios anidados y cuerpos dollar-quoted; no corta una función por sus puntos y coma internos. Los archivos nuevos guardan SHA-256 normalizado a LF; una modificación posterior se rechaza. No usar CREATE INDEX CONCURRENTLY en este runner transaccional.
+
+`schema_migrations.checksum` es metadata de control inicializada por el runner. Las seis migraciones históricas de movi_test no tenían checksum y permanecen NULL: no se inventa una prueba del pasado ni se reejecutan para rellenarlo. El baseline histórico requiere revisión; el contraste estructural actual y el ensayo vacío son evidencia distinta. Se rechazan entradas del ledger sin archivo local y checksums distintos. El informe `schema` compara siete columnas/tipos/nulabilidad, tres índices críticos y sus filtros, tres cascadas y la vista de despacho; no constituye un diff completo de todas las funciones/permisos/columnas de Postgres.
+
+Migraciones usan conexión directa. Solo en QA, después de validar la URL/DB conocidas, el runner transforma el hostname -pooler al hostname directo del mismo endpoint y vuelve a validar; no cambia variables ni archivos. Fuera de QA se exige una URL directa y MIGRATION_DATABASE_HOST exacto revisado. Nunca editar integration-target.json para hacer pasar un destino productivo por QA.
+
+## Antes de otro destino
+
+Revisar host/DB/rol, aprobación y punto de recuperación; confirmar schema_migrations, duplicados previos al índice 006 y compatibilidad del código. Un ensayo en schema vacío no demuestra una restauración de producción ni un RPO/RTO. Crear un ensayo de restauración en una rama dedicada sigue pendiente de aprobación; no resetear producción para comprobar este documento.

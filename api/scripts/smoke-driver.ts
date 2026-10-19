@@ -88,6 +88,7 @@ async function login(prefix: string, phone: string) {
 let riderToken = "";
 let driverToken = "";
 let driverId = "";
+const fixtureRideIds:string[]=[];
 
 try {
   // ---------- Alta del conductor ----------
@@ -137,6 +138,7 @@ try {
 
   // Primer pedido: el conductor lo rechaza.
   const first = (await call<{ ride: RiderRide }>("POST", "/v1/rides", riderToken, order)).ride;
+  fixtureRideIds.push(first.id);
   state = (await call<{ state: State }>("POST", "/v1/driver/location", driverToken, DRIVER_START)).state;
   expect(state.offer?.rideId === first.id, "le llega el pedido al conductor");
   expect(state.offer.price === price, "la oferta muestra el precio cerrado");
@@ -152,6 +154,7 @@ try {
   // Segundo pedido: lo acepta.
   order.quoteId = (await call<{ id: string }>('POST','/v1/quotes',riderToken,{origin:ORIGIN,destination:DEST})).id;
   const ride = (await call<{ ride: RiderRide }>("POST", "/v1/rides", riderToken, order)).ride;
+  fixtureRideIds.push(ride.id);
   state = (await call<{ state: State }>("POST", "/v1/driver/location", driverToken, DRIVER_START)).state;
   expect(state.offer?.rideId === ride.id, "llega el segundo pedido");
   const accepted = (await call<{ ride: DriverRide }>("POST", `/v1/driver/offers/${ride.id}/accept`, driverToken)).ride;
@@ -248,6 +251,7 @@ try {
 
   order.quoteId = (await call<{ id: string }>('POST','/v1/quotes',riderToken,{origin:ORIGIN,destination:DEST})).id;
   const canceledOwn = (await call<{ ride: RiderRide }>('POST', '/v1/rides', riderToken, order)).ride;
+  fixtureRideIds.push(canceledOwn.id);
   await call('POST', '/v1/driver/location', driverToken, DRIVER_START);
   await call('POST', `/v1/driver/offers/${canceledOwn.id}/accept`, driverToken);
   await call('POST', `/v1/driver/rides/${canceledOwn.id}/cancel`, driverToken, { reason: 'Prueba de historial' });
@@ -263,6 +267,7 @@ try {
   env.simulatedDrivers = true;
   order.quoteId = (await call<{ id: string }>('POST','/v1/quotes',riderToken,{origin:ORIGIN,destination:DEST})).id;
   const third = (await call<{ ride: RiderRide }>("POST", "/v1/rides", riderToken, order)).ride;
+  fixtureRideIds.push(third.id);
   state = (await call<{ state: State }>("POST", "/v1/driver/location", driverToken, DRIVER_START)).state;
   expect(state.offer?.rideId === third.id, "el pedido va primero al conductor real");
   await call("POST", `/v1/driver/offers/${third.id}/reject`, driverToken);
@@ -283,8 +288,10 @@ try {
   step("conductor fuera de línea");
 } finally {
   // ---------- Limpieza ----------
-  if (riderToken) await request("DELETE", "/v1/me", riderToken);
-  if (driverToken) await request("DELETE", "/v1/driver/me", driverToken);
+  await db()`delete from rides where id=any(${fixtureRideIds}::uuid[])`;
+  if (riderToken) {const r=await request("DELETE", "/v1/me", riderToken);if(r.status!==200)throw Error('No se borró el pasajero de smoke');}
+  if (driverToken) {const r=await request("DELETE", "/v1/driver/me", driverToken);if(r.status!==200)throw Error('No se borró el conductor de smoke');}
+  if((await db()`select id from rides where id=any(${fixtureRideIds}::uuid[])`).length)throw Error('Viajes de fixture sin limpiar');
   if (driverId) {
     const left = (await db()`select id from drivers where id = ${driverId}`) as unknown[];
     if (left.length) throw new Error("La ficha del conductor de prueba no se borró");

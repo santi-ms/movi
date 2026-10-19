@@ -22,6 +22,7 @@ import {
 } from "../services/drivers.js";
 import { loadRide, type RideRow } from "../services/rides.js";
 import { computeRoute, estimateRoute } from "../services/routing.js";
+import { deleteDriver } from '../services/account-deletion.js';
 
 /** Radio para marcar "Llegué": evita avisarle al pasajero desde otra cuadra. */
 const ARRIVE_RADIUS_M = 500;
@@ -34,7 +35,7 @@ const point = {
   lng: z.number().min(-180).max(180),
 };
 
-const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+const isUuid = (id: string) => z.uuid().safeParse(id).success;
 
 async function state(driverId: string) {
   const s = await driverState(driverId);
@@ -90,52 +91,48 @@ driver.put("/profile", async (c) => {
   const city = body.lat !== undefined && body.lng !== undefined ? await resolveCity({ lat: body.lat, lng: body.lng }) : null;
   const colorHex = body.vehicle.colorHex ?? "#9CA3AF";
 
-  let driverId = account.driverId;
-  if (driverId) {
-    const current = await loadDriver(driverId);
-    if (current?.is_online) throw conflict("Desconectate antes de cambiar tus datos.", "driver_online");
-    await db()`update drivers set first_name = ${body.firstName}, last_name = ${body.lastName}, ride_type = ${body.rideType},
-        vehicle_make = ${body.vehicle.make}, vehicle_model = ${body.vehicle.model}, vehicle_color = ${body.vehicle.color},
-        vehicle_color_hex = ${colorHex}, plate = ${plate}, city_id = coalesce(${city?.covered ? city.id : null}, city_id)
-      where id = ${driverId}`;
-  } else {
-    const [created] = (await db()`
-      insert into drivers (city_id, first_name, last_name, phone, rating, trips_count, ride_type,
-        vehicle_make, vehicle_model, vehicle_color, vehicle_color_hex, plate, is_simulated)
-      values (${city?.covered ? city.id : null}, ${body.firstName}, ${body.lastName}, ${account.phone}, 5.00, 0, ${body.rideType},
-        ${body.vehicle.make}, ${body.vehicle.model}, ${body.vehicle.color}, ${colorHex}, ${plate}, false)
-      returning id
-    `) as { id: string }[];
-    driverId = created!.id;
+  const result=await db().transaction(q=>[
+    q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`,
+    q`select id from driver_accounts where id=${account.id} for update`,
+    q`with allowed as (
+      select a.* from driver_accounts a join driver_sessions s on s.account_id=a.id
+      where a.id=${account.id} and s.id=${c.get('driverSessionId')}
+        and s.revoked_at is null and s.expires_at>clock_timestamp()
+        and not exists(select 1 from drivers d where d.id=a.driver_id and d.is_online)
+        and not exists(select 1 from rides where driver_id=a.driver_id and status in ('accepted','arrived','in_progress'))
+    ), updated as (
+      update drivers d set first_name=${body.firstName},last_name=${body.lastName},ride_type=${body.rideType},
+        vehicle_make=${body.vehicle.make},vehicle_model=${body.vehicle.model},vehicle_color=${body.vehicle.color},
+        vehicle_color_hex=${colorHex},plate=${plate},city_id=coalesce(${city?.covered ? city.id : null},d.city_id)
+      from allowed a where d.id=a.driver_id returning d.id
+    ), created as (
+      insert into drivers(city_id,first_name,last_name,phone,rating,trips_count,ride_type,vehicle_make,vehicle_model,vehicle_color,vehicle_color_hex,plate,is_simulated)
+      select ${city?.covered ? city.id : null},${body.firstName},${body.lastName},a.phone,5,0,${body.rideType},
+        ${body.vehicle.make},${body.vehicle.model},${body.vehicle.color},${colorHex},${plate},false
+      from allowed a where a.driver_id is null returning id
+    ), profile as(select id from updated union all select id from created)
+    update driver_accounts a set driver_id=p.id,
+      status=case when a.status='pending' and (${env.driverAutoApprove} or (${env.mode==='demo'} and a.is_review)) then 'approved' else a.status end,
+      updated_at=now() from profile p where a.id=${account.id} returning a.driver_id,a.status`,
+  ]);
+  const row=result[2]?.[0];
+  if(!row) {
+    const [current]=await db()`select a.id,d.is_online from driver_accounts a left join drivers d on d.id=a.driver_id where a.id=${account.id}`;
+    if(!current) throw new ApiError(401,'unauthorized','La cuenta ya no está disponible.');
+    throw conflict('Desconectate y terminá el viaje antes de cambiar tus datos.','driver_online');
   }
-
-  // En desarrollo (o con la cuenta de prueba de App Review) quedan aprobados al instante.
-  const autoApprove = env.driverAutoApprove || (env.mode === 'demo' && account.isReview);
-  const [updated] = (await db()`
-    update driver_accounts set driver_id = ${driverId},
-      status = case when status = 'pending' and ${autoApprove} then 'approved' else status end,
-      updated_at = now()
-    where id = ${account.id}
-    returning status
-  `) as { status: typeof account.status }[];
+  const driverId=row.driver_id as string;
+  const status=row.status as typeof account.status;
 
   const d = await loadDriver(driverId);
-  return c.json({ account: toAccountDto({ ...account, driverId, status: updated!.status }), driver: toDriverDto(d!) });
+  if(!d)throw new ApiError(401,'unauthorized','La cuenta ya no está disponible.');
+  return c.json({ account: toAccountDto({ ...account, driverId, status }), driver: toDriverDto(d!) });
 });
 
 /** Borrado de cuenta (App Store 5.1.1(v)): la ficha y las sesiones se eliminan. */
 driver.delete("/me", async (c) => {
   const account = currentAccount(c);
-  if (account.driverId) {
-    const [active] = (await db()`select id from rides where driver_id = ${account.driverId}
-      and status in ('accepted', 'arrived', 'in_progress') limit 1`) as { id: string }[];
-    if (active) throw conflict("Terminá el viaje en curso antes de eliminar tu cuenta.", "ride_in_progress");
-  }
-  // Los viajes pasados quedan sin conductor (anonimizados), igual que al borrar un pasajero.
-  await db().transaction((sql) => [
-    sql`delete from drivers where id = ${account.driverId}::uuid and not is_simulated`,
-    sql`delete from driver_accounts where id = ${account.id}`,
-  ]);
+  await deleteDriver(account.id);
   return c.json({ ok: true });
 });
 
@@ -154,25 +151,33 @@ const locationSchema = z.object({
  * Guarda la ubicación. Si el GPS no da rumbo (parado), lo deduce del último movimiento.
  * Con la app a la vista además marca app_seen_at: solo así entra en el despacho.
  */
-async function saveLocation(driverId: string, loc: z.infer<typeof locationSchema>) {
+async function saveLocation(driverId: string, loc: z.infer<typeof locationSchema>, sessionId:string, connecting=false) {
   const prev = await loadDriver(driverId);
   let heading = loc.heading !== null && loc.heading !== undefined && loc.heading >= 0 ? loc.heading % 360 : null;
   if (heading === null && prev?.last_lat !== null && prev?.last_lat !== undefined && prev.last_lng !== null) {
     const from = { lat: prev.last_lat, lng: prev.last_lng };
     heading = haversine(from, loc) > 4 ? bearing(from, loc) : prev.last_heading;
   }
-  await db()`update drivers set last_lat = ${loc.lat}, last_lng = ${loc.lng}, last_heading = ${heading},
+  const result=await db().transaction(q=>[
+    ...(connecting?[q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`]:[]),
+    q`update drivers set last_lat = ${loc.lat}, last_lng = ${loc.lng}, last_heading = ${heading},
       last_speed = ${loc.speed !== null && loc.speed !== undefined && loc.speed >= 0 ? loc.speed : null}, location_at = now(),
-      app_seen_at = case when ${loc.background === true} then app_seen_at else now() end
-    where id = ${driverId}`;
+      app_seen_at = case when ${loc.background === true && !connecting} then app_seen_at else now() end,
+      is_online=case when ${connecting} then true else is_online end,
+      online_since=case when ${connecting} and not is_online then now() else online_since end
+    where id = ${driverId}
+      and (${connecting} or is_online or exists(select 1 from rides where driver_id=${driverId} and status in ('accepted','arrived','in_progress')))
+      and exists(select 1 from driver_sessions s join driver_accounts a on a.id=s.account_id
+        where s.id=${sessionId} and s.revoked_at is null and s.expires_at>clock_timestamp() and a.driver_id=${driverId} and a.status='approved')
+    returning id`,
+  ]);
+  if(!result.at(-1)?.length)throw conflict('No estamos compartiendo ubicación. Volvé a conectarte si querés recibir viajes.','tracking_inactive');
 }
 
 driver.post("/online", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
   const loc = parse(locationSchema, await c.req.json());
-  await saveLocation(driverId, loc);
-  await db()`update drivers set is_online = true, online_since = case when is_online then online_since else now() end
-    where id = ${driverId}`;
+  await saveLocation(driverId, loc,c.get('driverSessionId')!,true);
   return c.json({ state: await state(driverId) });
 });
 
@@ -193,7 +198,7 @@ driver.post("/offline", async (c) => {
 driver.post("/location", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
   const loc = parse(locationSchema, await c.req.json());
-  await saveLocation(driverId, loc);
+  await saveLocation(driverId, loc,c.get('driverSessionId')!);
   if (loc.background) return c.json({ ok: true });
   return c.json({ state: await state(driverId) });
 });
@@ -278,13 +283,20 @@ driver.post("/rides/:id/arrive", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
   const ride = await ownedRide(c.req.param("id"), driverId);
   if (ride.status !== "accepted") throw conflict("Este viaje no está esperando tu llegada.", "bad_status");
+  if(ride.d_last_lat===null || ride.d_last_lng===null || !ride.d_location_at || Date.now()-new Date(ride.d_location_at).getTime()>45_000) {
+    throw conflict('Actualizá tu ubicación antes de marcar que llegaste.','gps_required');
+  }
   if (ride.d_last_lat !== null && ride.d_last_lng !== null) {
     const away = haversine({ lat: ride.d_last_lat, lng: ride.d_last_lng }, { lat: ride.origin_lat, lng: ride.origin_lng });
     if (away > ARRIVE_RADIUS_M) {
       throw conflict(`Todavía estás a ${Math.round(away / 100) * 100} m del punto de encuentro.`, "too_far");
     }
   }
-  await db()`update rides set status = 'arrived', arrived_at = now(), updated_at = now() where id = ${ride.id} and status = 'accepted'`;
+  const arrived=await db()`update rides set status = 'arrived', arrived_at = now(), updated_at = now() where id = ${ride.id} and status = 'accepted'
+    and exists(select 1 from drivers d where d.id=${driverId} and d.last_lat is not null and d.last_lng is not null
+      and d.location_at>clock_timestamp()-interval '45 seconds'
+      and geo_distance_m(d.last_lat,d.last_lng,origin_lat,origin_lng)<=${ARRIVE_RADIUS_M}) returning id`;
+  if(!arrived.length)throw conflict('El estado o la ubicación cambió. Actualizá el viaje antes de marcar que llegaste.','arrival_unavailable');
   return c.json({ ride: toDriverRideDto((await loadRide(ride.id))!) });
 });
 
@@ -355,6 +367,7 @@ driver.post("/rides/:id/cancel", async (c) => {
 driver.get("/rides/:id/messages", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
   const ride = await ownedRide(c.req.param("id"), driverId);
+  if (!(DRIVER_ACTIVE as readonly string[]).includes(ride.status)) throw conflict('El chat está disponible durante el viaje.','chat_closed');
   const rows = (await db()`
     select id, sender, body, created_at from ride_messages
     where ride_id = ${ride.id} and created_at <= now() order by created_at
@@ -369,8 +382,11 @@ driver.post("/rides/:id/messages", async (c) => {
   const { body } = parse(z.object({ body: z.string().trim().min(1).max(500) }), await c.req.json());
   const ride = await ownedRide(c.req.param("id"), driverId);
   if (!(DRIVER_ACTIVE as readonly string[]).includes(ride.status)) throw conflict("El chat está disponible durante el viaje.", "chat_closed");
-  const [msg] = (await db()`insert into ride_messages (ride_id, sender, body) values (${ride.id}, 'driver', ${body})
+  const [msg] = (await db()`with active as (
+    select id from rides where id=${ride.id} and driver_id=${driverId} and status in ('accepted','arrived','in_progress') for update
+  ) insert into ride_messages (ride_id, sender, body) select id,'driver',${body} from active
     returning id, sender, body, created_at`) as { id: string; sender: string; body: string; created_at: string }[];
+  if(!msg)throw conflict('El chat está disponible durante el viaje.','chat_closed');
   return c.json({ message: { id: msg!.id, sender: msg!.sender, body: msg!.body, createdAt: new Date(msg!.created_at).toISOString() } }, 201);
 });
 

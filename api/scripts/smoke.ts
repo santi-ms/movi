@@ -10,6 +10,8 @@ assertIntegrationTarget(process.env, [], target);
 process.env.SIM_TIME_SCALE = "40";
 process.env.OTP_DEV_MODE = "true";
 const { app } = await import("../src/api.js");
+const {db}=await import('../src/db.js');
+let fixtureRideId:string|null=null;
 
 const ORIGIN = { lat: -27.4862, lng: -55.1196, title: "Plaza San Martín", address: "Oberá, Misiones" };
 const DEST = { lat: -27.4765, lng: -55.1335, title: "Terminal de Ómnibus", address: "Oberá, Misiones" };
@@ -63,6 +65,7 @@ const { ride } = await call<{ ride: { id: string; status: string } }>("POST", "/
   note: "Estoy en la esquina",
 });
 step(`viaje pedido (${ride.status})`);
+fixtureRideId=ride.id;
 
 const seen = new Set<string>();
 let status = ride.status;
@@ -75,13 +78,16 @@ for (let i = 0; i < 120 && status !== "completed"; i++) {
     step(`estado → ${status}${r.driver ? ` (${r.driver.firstName})` : ""}${r.etaS !== null ? `, ETA ${r.etaS}s` : ""}`);
     if (status === "accepted") {
       await call("POST", `/v1/rides/${ride.id}/messages`, { body: "Ya bajo" });
+      const {messages}=await call<{messages:unknown[]}>('GET',`/v1/rides/${ride.id}/messages`);
+      if(!messages.length)throw Error('El chat activo no guardó el mensaje');
     }
   }
 }
 if (status !== "completed") throw new Error(`El viaje quedó en ${status}`);
 
-const { messages } = await call<{ messages: { sender: string; body: string }[] }>("GET", `/v1/rides/${ride.id}/messages`);
-step(`chat: ${messages.map((m) => `${m.sender}: ${m.body}`).join(" | ")}`);
+const closed=await app.request(`/v1/rides/${ride.id}/messages`,{headers:{Authorization:`Bearer ${token}`}});
+if(closed.status!==409)throw Error('El chat del viaje terminado debe quedar cerrado');
+step('chat activo comprobado; lectura posterior al viaje bloqueada');
 
 await call("POST", `/v1/rides/${ride.id}/rate`, { rating: 5, tags: ["Amable"], tip: 500 });
 step("calificado con 5 estrellas y propina");
@@ -91,7 +97,9 @@ step(`historial: ${history.rides.length} viaje(s), total $${history.rides[0]?.pr
 
 } finally {
   if (token) {
+    if(fixtureRideId)await db()`delete from rides where id=${fixtureRideId}::uuid`;
     await call("DELETE", "/v1/me");
+    if(fixtureRideId&&(await db()`select id from rides where id=${fixtureRideId}::uuid`).length)throw Error('La fixture no se limpió');
     step("cuenta de prueba eliminada");
   }
 }

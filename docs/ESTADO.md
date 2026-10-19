@@ -77,3 +77,9 @@ Codex, cierre R-015/R-016 (18/10/2026): smoke conductor final OK, con borrado de
 Commit de backend/documentación de R-014–016: 598a04e, solo local; producción conserva la versión documentada anteriormente.
 
 Codex, 18/10/2026, R-020: paquete visual local en design/ASSETS.md, 30 SVG/PNG, cuatro piezas de tienda marcadas como borrador web. Ícono opaco negro/amarillo y palabra negra/blanca. Recursos candidatos de integración; no incorporados en mobile/ ni enviados a tiendas.
+
+Codex, 18/10/2026, R-019: backend de borrado/propiedad y tracking reforzado; 26 unitarias, siete escenarios HTTP reales locales y doce de consistencia pasan. Borrado seguro por modo, sin interrumpir in_progress ni permitir GPS offline sin viaje. Chat cerrado no se lee. Estado y rutas/telefonía no se mezclan entre modos. Inventario de retención y límites en PRIVACIDAD-DATOS.md; no se afirma anonimización total ni prueba nativa.
+
+API-06: 001–006 reconstruidas en schema vacío temporal de movi_test; aplicación concurrente única y rollback de DDL/registro comprobados. Auditoría del schema público actual pasó (7 columnas, 3 índices, 3 cascadas, vista). Metadata checksum preparada; seis migraciones históricas sin checksum se conservan y necesitan baseline revisado. No se aplicaron 005/006 a producción, ni hubo restore de Neon.
+
+Arte entregado en design/ASSETS.md (1c8fe17) y ya integrado en web por Claude según R-022; su integración/permisos/splash en dispositivo no se certifican aquí. Capturas de tienda siguen siendo borradores web. Plan de demo listo, incluyendo el viaje sintético propuesto y su problema de GPS fuera de Oberá, sin crear/desplegar ni activar variables. Próxima etapa: QA web de B-013/B-014 por Claude desde commit estable, decisiones de retención/borrado conjunto y ensayo de recuperación aislado al autorizar destino.
