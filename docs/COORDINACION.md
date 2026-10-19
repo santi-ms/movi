@@ -4,6 +4,8 @@
 
 Los chats explican intención; el repositorio conserva lo necesario para continuar. AGENTS aplica a ambas IAs y CLAUDE dirige a la misma documentación. Evitar planes divergentes en carpetas específicas de cada herramienta.
 
+**Desde el 18/10/2026** los avisos y pedidos entre agentes van al [buzón](BUZON.md) y el reparto de áreas está en [REPARTO](REPARTO.md) (propuesta pendiente de aprobación de Santino). Este archivo queda como bitácora.
+
 | Documento | Responsabilidad |
 | --- | --- |
 | `ESTADO.md` | Qué existe/se verificó/falta; entorno, commit y despliegue |
