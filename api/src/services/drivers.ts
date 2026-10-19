@@ -1,4 +1,5 @@
 import { db, toIso } from "../db.js";
+import { env } from "../env.js";
 import type { DriverAccount } from "../middleware/driverAuth.js";
 import { currentOrNewOffer, OFFER_TTL_S, type OfferRef } from "./dispatch.js";
 import { liveState, loadRide, type RideRow } from "./rides.js";
@@ -34,7 +35,14 @@ export async function loadDriver(id: string): Promise<DriverRow | null> {
   return rows[0] ?? null;
 }
 
-export const toAccountDto = (a: DriverAccount) => ({ id: a.id, phone: a.phone, status: a.status, createdAt: a.createdAt });
+/** `demo: true` solo en el entorno demo y para la cuenta de revisión: la app muestra que el pedido y la ubicación son simulados. */
+export const toAccountDto = (a: DriverAccount) => ({
+  id: a.id,
+  phone: a.phone,
+  status: a.status,
+  createdAt: a.createdAt,
+  ...(env.mode === "demo" && a.isReview ? { demo: true as const } : {}),
+});
 
 export function toDriverDto(d: DriverRow) {
   return {

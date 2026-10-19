@@ -10,7 +10,8 @@ export type PaymentMethod = 'cash' | 'mercadopago';
 
 export type AccountStatus = 'pending' | 'approved' | 'suspended';
 
-export type Account = { id: string; phone: string; status: AccountStatus; createdAt: string };
+/** `demo`: solo en el entorno demo y para la cuenta de revisión (pedido y ubicación simulados). */
+export type Account = { id: string; phone: string; status: AccountStatus; createdAt: string; demo?: boolean };
 
 export type Vehicle = { make: string; model: string; color: string; colorHex: string; plate: string };
 

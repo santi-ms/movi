@@ -30,6 +30,10 @@
 //          auditoría de accesibilidad de las pantallas principales de los dos modos (árbol de accesibilidad de la
 //          vista web): controles sin nombre, zonas táctiles menores a 44 px, pantallas sin título e imágenes sin
 //          descripción. Escribe a11y.json en la carpeta de salida. Cuenta sintética 11 0000 0080-0087 al azar.
+//   demo-aviso
+//          aviso "DEMO · pedido y ubicación simulados" del conductor (la API solo marca `demo` en el entorno demo para
+//          la cuenta de revisión: acá se simula la marca en la sesión guardada y se comprueba que la app la muestra y
+//          que sin la marca no aparece). Cuenta sintética 11 0000 0080-0087 al azar.
 //   driver-edge
 //          casos límite del conductor: pedido rechazado, pedido vencido, el pasajero cancela en camino,
 //          el conductor cancela, "No vino" (espera 2 min) y viaje de Mercado Pago. Cuentas sintéticas
@@ -1061,7 +1065,52 @@ async function phaseA11y() {
   log('limpieza a11y: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
 }
 
+/** El aviso de modo demostración aparece solo con la marca `demo` de la cuenta. */
+async function phaseDemoNotice() {
+  const phone = `11 0000 008${Math.floor(Math.random() * 8)}`;
+  const otp = await call('POST', '/v1/auth/otp/start', { phone });
+  const riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+  await call('PATCH', '/v1/me', { firstName: 'Demo' }, riderToken);
+  const driverToken = (await call('POST', '/v1/driver/auth/from-passenger', {}, riderToken)).token;
+  await call('PUT', '/v1/driver/profile', { firstName: 'Demo', lastName: 'Aviso', rideType: 'auto', vehicle: { make: 'Fiat', model: 'Cronos', color: 'Gris', colorHex: '#9CA3AF', plate: 'AC456DE' } }, driverToken);
+  const me = await call('GET', '/v1/driver/me', undefined, driverToken);
+  const notice = 'DEMO · pedido y ubicación simulados';
+  for (const marked of [false, true]) {
+    const h = await open();
+    try {
+      const account = marked ? { ...me.account, demo: true } : me.account;
+      // La app vuelve a pedir la cuenta a la API y reemplaza la sesión guardada: se simula también esa respuesta.
+      await h.context.route('**/v1/driver/me', async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        await route.fulfill({ response: res, json: marked ? { ...body, account: { ...body.account, demo: true } } : body });
+      });
+      await h.context.addInitScript(([session, prefs]) => {
+        if (localStorage.getItem('seeded')) return;
+        localStorage.setItem('seeded', '1');
+        localStorage.setItem('movi-conductor.session', session);
+        localStorage.setItem('movi.prefs', prefs);
+      }, [
+        JSON.stringify({ state: { token: driverToken, account, driver: me.driver }, version: 0 }),
+        JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'light', paymentMethod: 'cash', recents: [], mode: 'driver' }, version: 0 }),
+      ]);
+      await h.page.goto(`${BASE}/driver/home`);
+      await h.wait('Conectarme', 40000);
+      await h.page.waitForTimeout(1500);
+      const shown = (await h.page.getByText(notice).filter({ visible: true }).count()) > 0;
+      h.check(shown === marked, marked ? 'con la marca demo, el aviso se muestra' : 'sin la marca demo, el aviso no aparece');
+      if (marked) await h.shot('demo-aviso-conductor', 300);
+    } catch (e) {
+      problems.push(`demo-aviso (${marked ? 'con' : 'sin'} marca): ${e.message.split('\n')[0]}`);
+    }
+    await h.browser.close();
+  }
+  const del = async (path, token) => (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status;
+  log('limpieza demo-aviso: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
+}
+
 const run = {
+  'demo-aviso': phaseDemoNotice,
   a11y: phaseA11y,
   'api-errors': phaseApiErrors,
   art: phaseArt,

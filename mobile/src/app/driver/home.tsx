@@ -68,6 +68,7 @@ export default function Home() {
   const [movedInPhase, setMovedInPhase] = useState<string | null>(null);
 
   const driver = useSession((s) => s.driver);
+  const demo = useSession((s) => Boolean(s.account?.demo));
   const setProfile = useSession((s) => s.setProfile);
   const askedBackground = usePrefs((s) => s.askedBackground);
   const markBackgroundAsked = usePrefs((s) => s.markBackgroundAsked);
@@ -424,6 +425,13 @@ export default function Home() {
             </PressableScale>
           )}
         </View>
+        {demo ? (
+          <View style={[styles.demoPill, { backgroundColor: t.primary }]} accessibilityLabel="Modo demostración: el pedido y la ubicación son simulados" accessible>
+            <Text variant="caption" weight="bold" color="onPrimary">
+              DEMO · pedido y ubicación simulados
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Centrar en mi auto: flota justo arriba del panel */}
@@ -443,6 +451,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: gutter - 4 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  demoPill: { alignSelf: 'center', marginTop: 8, minHeight: 26, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 13 },
   avatarBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 16, borderRadius: 23 },
   statusDot: { width: 9, height: 9, borderRadius: 5 },
