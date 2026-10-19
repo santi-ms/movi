@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Briefcase, House, Trash2 } from 'lucide-react-native';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card, Divider, ListRow } from '@/components/ui/ListRow';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -9,6 +9,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import type { SavedPlace } from '@/lib/types';
 import { useTheme } from '@/theme';
 
@@ -26,10 +27,7 @@ export default function Places() {
 
   const find = (kind: 'home' | 'work') => data?.places.find((p) => p.kind === kind);
   const confirmRemove = (p: SavedPlace) =>
-    Alert.alert(`¿Borrar ${p.label}?`, p.address, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Borrar', style: 'destructive', onPress: () => remove.mutate(p.id) },
-    ]);
+    confirmAction({ title: `¿Borrar ${p.label}?`, message: p.address, confirmLabel: 'Borrar', onConfirm: () => remove.mutate(p.id) });
 
   const row = (kind: 'home' | 'work') => {
     const p = find(kind);
