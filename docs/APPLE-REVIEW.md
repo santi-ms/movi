@@ -73,7 +73,7 @@ Almacenamiento en el teléfono: token de sesión en el llavero (`expo-secure-sto
 | --- | --- | --- |
 | Nombre público único y subtítulo | Santino (con Codex) | Pendiente; el nombre bajo el ícono sigue siendo MOVI |
 | Descripción, palabras clave y texto promocional | Codex redacta, Santino aprueba | Pendiente |
-| URL de política de privacidad y URL de soporte | Santino (LEG-01, NEG-03) | **Bloquea el envío**; sin ellas la app no muestra enlaces legales |
+| URL de política de privacidad y URL de soporte | Santino (LEG-01, NEG-03) | **Bloquea el envío**; sin ellas la app no muestra enlaces legales. Se publicarán en el sitio (`site/`, WEB-01, B-017) cuando se compre el dominio y se aprueben los textos |
 | Categoría y cuestionario de edad | Santino | Pendiente (sugerencia a evaluar: Viajes) |
 | Capturas de pantalla | Arte: Codex; capturas reales: Claude | Pendiente; confirmar los tamaños vigentes en App Store Connect |
 | Cuenta de revisión de los dos modos | Codex (existe en `movi_test`, solo demo) | Falta un demo HTTPS aislado (ACCESO-TESTERS) |

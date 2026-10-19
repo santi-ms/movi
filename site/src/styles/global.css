@@ -1,0 +1,601 @@
+:root {
+  --yellow: #ffc915;
+  --ink: #0e0f13;
+  --warm: #4a3e12;
+  --cream: #fff8e1;
+  --white: #ffffff;
+  --muted: #5b5f6b;
+  --radius: 32px;
+  --gutter: clamp(20px, 5vw, 48px);
+  --max: 1120px;
+  font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.5;
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+body[data-theme='cream'] {
+  background: var(--cream);
+}
+
+body[data-theme='ink'] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+img,
+svg {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+body[data-theme='ink'] :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  background: var(--ink);
+  color: var(--white);
+  padding: 10px 16px;
+  border-radius: 12px;
+  z-index: 50;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* ---------- Encabezado ---------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--yellow) 78%, transparent);
+  transition: background-color 0.5s ease;
+}
+
+body[data-theme='cream'] .site-header {
+  background: color-mix(in srgb, var(--cream) 80%, transparent);
+}
+
+body[data-theme='ink'] .site-header {
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  gap: 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 32px);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.nav a {
+  text-decoration: none;
+  padding: 10px 2px;
+}
+
+.nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+@media (max-width: 720px) {
+  .nav .hide-small {
+    display: none;
+  }
+}
+
+/* ---------- Botones de tienda ---------- */
+.stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.store {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 22px 8px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--white);
+  text-decoration: none;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.store small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.store strong {
+  display: block;
+  font-size: 18px;
+}
+
+.store svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+.store.is-soon {
+  cursor: default;
+  background: color-mix(in srgb, var(--ink) 88%, var(--yellow));
+}
+
+body[data-theme='ink'] .store {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+/* ---------- Portada ---------- */
+.hero {
+  padding: clamp(28px, 6vw, 72px) 0 clamp(48px, 8vw, 110px);
+}
+
+.hero .wrap {
+  display: grid;
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .hero .wrap {
+    grid-template-columns: 1.05fr 1fr;
+  }
+}
+
+.hero h1 {
+  margin: 0 0 20px;
+  font-weight: 800;
+  font-size: clamp(44px, 8.4vw, 96px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.hero h1 .word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+}
+
+.hero h1 .word > span {
+  display: inline-block;
+}
+
+.lead {
+  max-width: 34ch;
+  margin: 0 0 28px;
+  font-size: clamp(18px, 2.2vw, 22px);
+  color: var(--warm);
+}
+
+.hero-art {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: clamp(10px, 2vw, 18px);
+  box-shadow: 0 30px 60px -30px rgba(14, 15, 19, 0.45);
+}
+
+.hero-art img {
+  width: 100%;
+  height: auto;
+}
+
+.scroll-hint {
+  margin-top: 26px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--warm);
+}
+
+/* ---------- Historia de la ruta (fija mientras se desliza) ---------- */
+.story {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 84px 0 40px;
+}
+
+.story .wrap {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .story .wrap {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+}
+
+.kicker {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--warm);
+}
+
+.story h2 {
+  margin: 0 0 22px;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.steps {
+  position: relative;
+  min-height: 150px;
+}
+
+.step {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: 34ch;
+}
+
+.step h3 {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.1;
+}
+
+.step p {
+  margin: 0;
+  color: var(--warm);
+}
+
+.step .num {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--yellow);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.route-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 8px;
+  box-shadow: 0 30px 60px -30px rgba(14, 15, 19, 0.45);
+  width: min(100%, 460px);
+  justify-self: center;
+}
+
+.route-card svg {
+  width: 100%;
+  height: auto;
+  max-height: 62svh;
+}
+
+/* Sin JavaScript o con "reducir movimiento": los tres pasos se ven uno debajo del otro y la ruta completa. */
+:is(html:not(.has-js), .no-motion) .steps {
+  min-height: 0;
+  display: grid;
+  gap: 20px;
+}
+
+:is(html:not(.has-js), .no-motion) .step {
+  position: static;
+}
+
+:is(html:not(.has-js), .no-motion) .story {
+  min-height: 0;
+}
+
+/* ---------- Secciones comunes ---------- */
+.section {
+  padding: clamp(64px, 10vw, 140px) 0;
+}
+
+.section h2 {
+  margin: 0 0 18px;
+  font-size: clamp(34px, 5.6vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  max-width: 16ch;
+}
+
+.section p.lead {
+  max-width: 44ch;
+}
+
+/* Cada sección lleva su propio fondo: se lee igual con "reducir movimiento" o sin JavaScript. */
+.drivers {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.drivers .lead,
+.drivers .kicker {
+  color: #d8d4c0;
+}
+
+#seguridad {
+  background: var(--cream);
+}
+
+.cards {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+@media (min-width: 800px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  padding: 24px;
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.card p {
+  margin: 0;
+  color: #d8d4c0;
+  font-size: 17px;
+}
+
+.sample {
+  display: grid;
+  gap: 4px;
+  margin-top: 44px;
+  padding: 28px;
+  border-radius: var(--radius);
+  background: var(--yellow);
+  color: var(--ink);
+  max-width: 420px;
+}
+
+.sample .label {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sample .amount {
+  font-size: clamp(44px, 8vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sample .note {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--warm);
+}
+
+.pin {
+  display: flex;
+  gap: 12px;
+  margin: 36px 0 0;
+}
+
+.pin span {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 11vw, 84px);
+  aspect-ratio: 1;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: clamp(30px, 6vw, 46px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.safety-grid {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .safety-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.checks {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.checks li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-weight: 700;
+}
+
+.checks svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cta {
+  text-align: center;
+}
+
+.cta h2 {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 14ch;
+}
+
+.cta .stores {
+  justify-content: center;
+}
+
+/* ---------- Pie ---------- */
+.site-footer {
+  padding: 40px 0 56px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.site-footer a {
+  padding: 8px 0;
+}
+
+/* ---------- Páginas de texto (privacidad, términos, soporte) ---------- */
+.prose {
+  max-width: 720px;
+  padding: clamp(40px, 7vw, 96px) 0 96px;
+}
+
+.prose h1 {
+  margin: 0 0 16px;
+  font-size: clamp(36px, 6vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.prose h2 {
+  margin: 36px 0 8px;
+  font-size: 24px;
+}
+
+.prose p,
+.prose li {
+  color: var(--warm);
+}
+
+.notice {
+  margin: 24px 0;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* En celulares la historia fija tiene que entrar entera en la pantalla: título, paso y ruta. */
+@media (max-width: 899px) {
+  .route-card svg {
+    max-height: 40svh;
+  }
+}
+
+.fine {
+  max-width: 52ch;
+  margin: 28px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #d8d4c0;
+}

@@ -24,6 +24,7 @@ Criterio: **cada área tiene un dueño**. El dueño decide y es el único que ed
 | **Integraciones, lado servidor** | Codex | SMS, Mercado Pago, mapas/rutas, push (tokens, avisos, webhooks) | — |
 | **Integraciones, lado app** | Claude | SDK, permisos, pantallas, manejo de errores del cliente | Codex avisa los contratos antes de commitear |
 | **Pipelines y builds** | Claude | `codemagic.yaml`, `IOS.md`, Android (AND-xx), builds y TestFlight | Codex aporta variables y URLs de API |
+| **Sitio web (`site/`)** | Claude (interfaz y movimiento) y Codex (contenido y publicación) | Claude: `site/**`, animaciones, accesibilidad, rendimiento; Codex: proyecto en Vercel, dominio, textos legales (`docs/legales`) y contenido, con Santino | Cambios de texto legal por buzón; nada se publica sin el OK de Santino |
 | **Pruebas de API y concurrencia** | Codex | `api/tests`, `scripts/run-integration.ts`, fixtures, `prepare-review.ts` | — |
 | **Pruebas de interfaz y evidencia** | Claude | `scripts/ux-*.mjs`, `scripts/api-snapshot.mjs`, `docs/evidence/**`, `UX.md` | Codex puede agregar fixtures que se le pidan |
 | **Negocio, legal y tienda** | Codex redacta, Santino decide | Fichas de App Store (descripción, palabras clave), respuestas de privacidad, inventario de datos, borradores de términos | Claude aporta lo que hace la app (permisos, datos que recoge) |

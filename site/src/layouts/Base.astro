@@ -1,0 +1,63 @@
+---
+import '@fontsource/figtree/500.css';
+import '@fontsource/figtree/700.css';
+import '@fontsource/figtree/800.css';
+import '../styles/global.css';
+import Wordmark from '../components/Wordmark.astro';
+import { supportEmail } from '../config';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Las páginas en preparación (legales sin texto definitivo) no se indexan. */
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FFC915" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : null}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <script is:inline>
+      // Sin JavaScript todo se ve completo; con él se activan las animaciones al deslizar.
+      document.documentElement.classList.add('has-js');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('no-motion');
+    </script>
+  </head>
+  <body data-theme="yellow">
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="MOVI, inicio"><Wordmark height={30} /></a>
+        <nav class="nav" aria-label="Principal">
+          <a class="hide-small" href="/#como-funciona">Cómo funciona</a>
+          <a class="hide-small" href="/#conductores">Conductores</a>
+          <a href="/#seguridad">Seguridad</a>
+        </nav>
+      </div>
+    </header>
+    <main id="contenido">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© {new Date().getFullYear()} MOVI. Hecho en Argentina.</span>
+        <nav aria-label="Legal">
+          <a href="/privacidad">Privacidad</a>
+          <a href="/terminos">Términos</a>
+          <a href="/soporte">Soporte</a>
+          {supportEmail ? <a href={`mailto:${supportEmail}`}>{supportEmail}</a> : null}
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

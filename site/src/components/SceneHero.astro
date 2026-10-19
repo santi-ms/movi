@@ -1,0 +1,66 @@
+---
+import scene from '../data/scene.json';
+
+// Escena de bienvenida por capas (arte de Codex, design/layers, R-026): cada pieza es un archivo WebP recortado a su
+// contenido y ubicado en % del lienzo de 1536×1024, con su punto de apoyo (`originX/Y`) para girar o escalar desde ahí.
+// Sin JavaScript o con "reducir movimiento" se ve la escena completa y quieta.
+type Layer = (typeof scene.layers)[number];
+const layers = scene.layers as Layer[];
+const byName = (name: string) => layers.find((l) => l.name === name)!;
+const style = (l: Layer) =>
+  `left:${l.left}%;top:${l.top}%;width:${l.width}%;height:${l.height}%;transform-origin:${l.originX}% ${l.originY}%;`;
+
+const base = ['road', 'buildings', 'tree', 'lamp', 'shadows'].map(byName);
+const woman = ['woman-body', 'waving-arm'].map(byName);
+// El auto se mueve entero: ruedas, carrocería y conductor mantienen su orden.
+const car = ['wheel-front', 'wheel-rear', 'car-body', 'driver'].map(byName);
+---
+
+<div
+  class="scene"
+  role="img"
+  aria-label="Una pasajera saluda a un auto amarillo que llega a buscarla."
+  style={`aspect-ratio:${scene.canvas[0]}/${scene.canvas[1]}`}
+>
+  {
+    base.map((l) => (
+      <img class="layer" data-layer={l.name} src={`/img/scene/${l.file}`} alt="" aria-hidden="true" decoding="async" style={style(l)} />
+    ))
+  }
+  <div class="group woman-group">
+    {
+      woman.map((l) => (
+        <img class="layer" data-layer={l.name} src={`/img/scene/${l.file}`} alt="" aria-hidden="true" decoding="async" style={style(l)} />
+      ))
+    }
+  </div>
+  <div class="group car-group">
+    {
+      car.map((l) => (
+        <img class="layer" data-layer={l.name} src={`/img/scene/${l.file}`} alt="" aria-hidden="true" decoding="async" style={style(l)} />
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .scene {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 12px);
+  }
+
+  .layer {
+    position: absolute;
+    display: block;
+    max-width: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .group {
+    position: absolute;
+    inset: 0;
+  }
+</style>

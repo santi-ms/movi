@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { supportEmail } from '../config';
+---
+
+<Base title="Soporte — MOVI" description="Cómo pedir ayuda con un viaje, tu cuenta o tus datos." noindex>
+  <div class="wrap">
+    <article class="prose">
+      <h1>Soporte</h1>
+      <p>Cómo pedir ayuda con un viaje, tu cuenta o tus datos.</p>
+      <p class="notice" role="note">Esta página está en preparación. El canal de soporte (correo y horarios) se define antes de publicar la app.</p>
+      <h2>Cómo contactarnos</h2>
+      <p>
+        Mientras tanto, la app solo se prueba con personas invitadas.
+        {supportEmail ? <>Escribinos a <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</> : null}
+      </p>
+    </article>
+  </div>
+</Base>

@@ -31,3 +31,8 @@ mobile/android/
 
 # Borradores de arte; los recursos entregables se versionan en design/.
 output/
+
+# Sitio web (site/): dependencias y salida de compilación
+site/node_modules/
+site/dist/
+site/.astro/
