@@ -9,6 +9,15 @@
 //          `node --import tsx scripts/run-integration.ts driver-ui ...` desde api/ (usa .env.test.local).
 //   bridge pasajero verificado -> modo conductor SIN segundo SMS (y de vuelta), con las dos sesiones
 //          separadas (cuenta sintética 11 0000 0067, eliminada al final por API).
+//   rider-retry
+//          pasajero: cancelar mientras busca y volver a pedir con el mismo destino debe crear un viaje NUEVO
+//          (la API usa la cotización como clave del pedido y devuelve el mismo viaje si se repite). Cuenta
+//          sintética 11 0000 0080-0087 al azar, eliminada al final por API.
+//   driver-edge
+//          casos límite del conductor: pedido rechazado, pedido vencido, el pasajero cancela en camino,
+//          el conductor cancela, "No vino" (espera 2 min) y viaje de Mercado Pago. Cuentas sintéticas
+//          del rango reservado 11 0000 0050-0059 (conductor) y 0070-0079 (pasajero), elegidas al azar en
+//          cada corrida por el límite de códigos por hora; se eliminan al final por API.
 //   driver, driver-dark, driver-compact
 //          recorrido completo del conductor (registro, conectarse, oferta, en camino, llegada, chat, PIN,
 //          viaje, cobro, importes, historial, detalle, cuenta y ayuda) en claro, oscuro y pantalla chica
@@ -58,7 +67,7 @@ async function open({ scheme = 'light', viewport = { width: 390, height: 844 } }
     vis: (t) => page.getByText(t).filter({ visible: true }).first(),
     wait: (t, ms = 30000) => h.vis(t).waitFor({ timeout: ms }),
     tap: async (loc) => { await loc.filter({ visible: true }).first().click(); await page.waitForTimeout(400); },
-    shot: async (name, settle = 900) => { await page.waitForTimeout(settle); await page.screenshot({ path: join(OUT, `${name}.jpg`), type: 'jpeg', quality: 82 }); log('📸', name); },
+    shot: async (name, settle = 900) => { await page.waitForTimeout(settle); await page.screenshot({ path: join(OUT, `${name}.jpg`), type: 'jpeg', quality: 82 }); log('📸', name); if (process.env.UX_MEASURE) log('  medida', JSON.stringify(await page.evaluate(() => ({ alto: innerHeight, visual: visualViewport?.height, boton: [...document.querySelectorAll('*')].filter((e) => /^(Desconectarme|Rechazar|Conectarme|Llegué)$/.test(e.textContent ?? '')).slice(-1).map((e) => Math.round(e.getBoundingClientRect().bottom)) })))); },
     path: () => new URL(page.url()).pathname,
     store: (k) => page.evaluate((key) => { const v = localStorage.getItem(key); return v ? JSON.parse(v).state : null; }, k),
     check: (cond, msg) => { log(cond ? '✓' : '✗ FALLA:', msg); if (!cond) problems.push(`check: ${msg}`); },
@@ -337,6 +346,11 @@ async function phaseDriverFlow(tag, opts) {
       await h.tap(page.getByLabel(/Importe/));
       await h.wait('Importes del día', 15000).catch(() => {});
       await h.shot(s('19-importes'), 1500);
+      // La propina llegó después del cobro: al volver, el importe del inicio se actualiza solo (refresco al enfocar).
+      await page.goBack();
+      await page.getByText('$5.150').filter({ visible: true }).first().waitFor({ timeout: 10000 });
+      h.check(true, 'el importe de hoy del inicio incluye la propina posterior al cobro ($5.150)');
+      await h.shot(s('19b-inicio-con-propina'), 600);
     });
 
     await step('historial', async () => {
@@ -449,7 +463,195 @@ async function phaseBridge() {
   log('limpieza bridge: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
 }
 
+/** Casos límite del conductor; el pasajero lo simula el guion por API. */
+async function phaseDriverEdge() {
+  const h = await open();
+  const { page } = h;
+  const s = (n) => `borde-${n}`;
+  // La API limita los códigos por hora a cada celular: cada corrida usa números distintos del rango reservado
+  // (conductor 11 0000 0050-0059, pasajero 11 0000 0070-0079; ver docs/REPARTO.md).
+  const n = Math.floor(Math.random() * 10);
+  const driverPhone = `110000005${n}`;
+  const riderPhone = `11 0000 007${n}`;
+  page.on('dialog', (d) => d.accept()); // confirmAction usa window.confirm en la vista web
+  let tick = 0;
+  const gps = setInterval(() => h.context.setGeolocation({ latitude: PLAZA.lat + (tick++ % 2) * 0.00001, longitude: PLAZA.lng }).catch(() => {}), 4000);
+  let rider, driverToken;
+  const rides = [];
+  const cancelRide = (id) => call('POST', `/v1/rides/${id}/cancel`, { reason: 'Prueba' }, rider).catch(() => {});
+  const request = async (paymentMethod = 'cash') => {
+    const quote = await call('POST', '/v1/quotes', { origin: PLAZA, destination: TERMINAL }, rider);
+    const ride = (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod }, rider)).ride;
+    rides.push(ride.id);
+    return ride;
+  };
+  const accept = () => page.getByLabel(/Aceptar pedido/).filter({ visible: true }).first();
+  const takeOffer = async (ride) => {
+    await accept().waitFor({ timeout: 40000 });
+    await h.tap(accept());
+    await h.wait('Llegué', 25000);
+  };
+  const step = async (name, fn) => {
+    try { await fn(); } catch (e) { problems.push(`borde ${name}: ${e.message.split('\n')[0]}`); await h.shot(s(`error-${name}`), 100).catch(() => {}); }
+  };
+  try {
+    await toDriverWelcome(h);
+    await h.tap(page.getByText('Manejá con MOVI'));
+    await h.wait('Empezar');
+    await driverSignup(h, driverPhone, 'Borde', 'Casos');
+    driverToken = (await h.store('movi-conductor.session'))?.token;
+    await h.tap(page.getByText('Conectarme'));
+    await h.wait('Desconectarme', 25000);
+    const otp = await call('POST', '/v1/auth/otp/start', { phone: riderPhone });
+    rider = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+
+    await step('rechazo', async () => {
+      const r = await request();
+      await accept().waitFor({ timeout: 40000 });
+      await h.tap(page.getByText('Rechazar'));
+      await accept().waitFor({ state: 'hidden', timeout: 15000 });
+      await h.wait('Desconectarme', 10000);
+      await h.shot(s('01-oferta-rechazada'), 1200);
+      await cancelRide(r.id);
+    });
+
+    await step('vencimiento', async () => {
+      const r = await request();
+      await accept().waitFor({ timeout: 40000 });
+      await page.waitForTimeout(14000);
+      await h.shot(s('02-oferta-por-vencer'), 0);
+      await accept().waitFor({ state: 'hidden', timeout: 20000 });
+      await h.wait('Desconectarme', 10000);
+      await h.shot(s('03-oferta-vencida'), 1200);
+      await cancelRide(r.id);
+    });
+
+    await step('pasajero-cancela', async () => {
+      const r = await request();
+      await takeOffer(r);
+      await cancelRide(r.id);
+      await h.wait('El pasajero canceló el viaje', 25000);
+      await h.shot(s('04-pasajero-cancelo'), 300);
+      await h.wait('Desconectarme', 15000);
+      await h.shot(s('05-despues-de-la-cancelacion'), 3500);
+    });
+
+    await step('conductor-cancela', async () => {
+      const r = await request();
+      await takeOffer(r);
+      await h.tap(page.getByLabel('Cancelar', { exact: true }));
+      await h.wait('Desconectarme', 25000);
+      await h.shot(s('06-conductor-cancelo'), 1200);
+      const status = (await call('GET', `/v1/rides/${r.id}`, undefined, rider)).ride.status;
+      h.check(status === 'canceled', `el pasajero ve el viaje cancelado (${status})`);
+    });
+
+    await step('no-vino', async () => {
+      const r = await request();
+      await takeOffer(r);
+      await h.tap(page.getByText('Llegué'));
+      await h.wait('Ingresar PIN', 25000);
+      await h.shot(s('07-no-vino-bloqueado'), 800);
+      await page.getByText(/^No vino$/).first().waitFor({ timeout: 140000 });
+      await h.shot(s('08-no-vino-habilitado'), 400);
+      await h.tap(page.getByText(/^No vino$/));
+      await h.wait('Desconectarme', 25000);
+      await h.shot(s('09-no-vino-cancelado'), 1200);
+      const status = (await call('GET', `/v1/rides/${r.id}`, undefined, rider)).ride.status;
+      h.check(status === 'canceled', `"No vino" cancela el viaje (${status})`);
+    });
+
+    await step('mercadopago', async () => {
+      const r = await request('mercadopago');
+      await takeOffer(r);
+      await h.tap(page.getByText('Llegué'));
+      await h.wait('Ingresar PIN', 25000);
+      const pin = (await call('GET', `/v1/rides/${r.id}`, undefined, rider)).ride.pin;
+      await h.tap(page.getByText('Ingresar PIN'));
+      await h.wait('Confirmá el PIN');
+      await page.getByLabel('PIN del pasajero').fill(pin);
+      await h.tap(page.getByText('Iniciar viaje'));
+      await page.waitForURL(/\/driver\/home/, { timeout: 20000 });
+      await h.wait('Finalizar viaje', 25000);
+      await h.shot(s('10-mercadopago-en-viaje'), 1500);
+      await h.tap(page.getByText('Finalizar viaje'));
+      await h.tap(page.getByText('Confirmar finalización'));
+      await h.wait('Desconectarme', 25000);
+      h.check((await page.getByText('Ya cobré').count()) === 0, 'un viaje de Mercado Pago no pide cobrar efectivo');
+      await h.shot(s('11-mercadopago-terminado'), 1500);
+    });
+  } catch (e) {
+    problems.push(`borde: ${e.message.split('\n')[0]}`);
+    await h.shot(s('error'), 100).catch(() => {});
+  }
+  clearInterval(gps);
+  await h.browser.close();
+  for (const id of rides) await cancelRide(id);
+  const del = async (path, token) => (token ? (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status : 'sin token');
+  log('limpieza borde: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', rider).catch((e) => e.message));
+}
+
+/** Pasajero: cancelar y volver a pedir con el mismo destino crea un viaje nuevo (cotización de un solo uso). */
+async function phaseRiderRetry() {
+  const h = await open();
+  const { page } = h;
+  const phone = `11 0000 008${Math.floor(Math.random() * 8)}`;
+  let token;
+  const active = async () => (await call('GET', '/v1/rides/active', undefined, token)).ride;
+  try {
+    const otp = await call('POST', '/v1/auth/otp/start', { phone });
+    token = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+    const user = (await call('PATCH', '/v1/me', { firstName: 'Reintento' }, token)).user;
+    await h.context.addInitScript(([session, prefs]) => {
+      if (localStorage.getItem('seeded')) return;
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem('movi.session', session);
+      localStorage.setItem('movi.prefs', prefs);
+    }, [
+      JSON.stringify({ state: { token, user }, version: 0 }),
+      JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [] }, version: 0 }),
+    ]);
+    await page.goto(`${BASE}/home`);
+    await h.wait('¿A dónde vamos?', 40000);
+    await page.waitForTimeout(2500);
+    await h.tap(page.getByTestId('home-search'));
+    await page.getByTestId('search-input').fill('terminal');
+    await h.wait('Terminal de Ómnibus de Oberá', 20000);
+    await h.tap(page.getByText('Terminal de Ómnibus de Oberá'));
+    await h.wait('de viaje', 30000);
+
+    await h.tap(page.getByTestId('options-confirm'));
+    await h.wait('Buscando tu conductor', 15000);
+    const first = await active();
+    h.check(Boolean(first?.id), `primer pedido creado (${first?.status})`);
+    await h.shot('retry-1-buscando', 800);
+
+    await h.tap(page.getByLabel('Cancelar'));
+        await h.tap(page.getByTestId('cancel-confirm'));
+    await h.wait('Viaje cancelado', 15000);
+    await page.getByTestId('options-confirm').filter({ visible: true }).first().waitFor({ timeout: 20000 });
+    await h.shot('retry-2-destino-guardado', 1200);
+
+    await h.tap(page.getByTestId('options-confirm'));
+    await h.wait('Buscando tu conductor', 20000);
+    const second = await active();
+    h.check(Boolean(second?.id) && second.id !== first.id, `volver a pedir crea un viaje nuevo (${first?.id?.slice(0, 8)} -> ${second?.id?.slice(0, 8)})`);
+    h.check(second?.status === 'searching', `el viaje nuevo está buscando conductor (${second?.status})`);
+    await h.shot('retry-3-segundo-pedido', 800);
+  } catch (e) {
+    problems.push(`rider-retry: ${e.message.split('\n')[0]}`);
+    await h.shot('error-rider-retry', 100).catch(() => {});
+  }
+  await h.browser.close();
+  const ride = token ? await active().catch(() => null) : null;
+  if (ride) await call('POST', `/v1/rides/${ride.id}/cancel`, { reason: 'Prueba' }, token).catch(() => {});
+  const status = token ? (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ status: 'error' }))).status : 'sin token';
+  log('limpieza rider-retry: pasajero', status);
+}
+
 const run = {
+  'rider-retry': phaseRiderRetry,
+  'driver-edge': phaseDriverEdge,
   bridge: phaseBridge,
   modes: phaseModes,
   ride: phaseRide,

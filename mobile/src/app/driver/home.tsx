@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { LocateFixed, Wallet } from 'lucide-react-native';
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Platform, StyleSheet, Vibration, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -88,7 +88,10 @@ export default function Home() {
   const userMoved = movedInPhase === phase;
   const sharing = online || Boolean(ride);
 
-  const earnings = useQuery({ queryKey: ['driver', 'earnings', 'today'], queryFn: () => api.earnings(), staleTime: 60_000, enabled: Boolean(state) });
+  const earnings = useQuery({ queryKey: ['driver', 'earnings', 'today'], queryFn: () => api.earnings(), staleTime: 60_000, refetchInterval: 30_000, enabled: Boolean(state) });
+  // La propina del pasajero puede llegar después del cobro: se vuelve a pedir al volver a esta pantalla y cada 30 s.
+  const refetchEarnings = earnings.refetch;
+  useFocusEffect(useCallback(() => { void refetchEarnings(); }, [refetchEarnings]));
   const today = earnings.data ? { total: earnings.data.totals.total, trips: earnings.data.totals.trips } : null;
 
   const messages = useQuery({

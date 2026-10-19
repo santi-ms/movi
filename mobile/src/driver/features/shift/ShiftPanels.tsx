@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { useNow } from '@/hooks/useNow';
-import { count, duration, greeting, money } from '@/lib/format';
+import { count, duration, greeting, money, plural } from '@/lib/format';
 import { brand, radius, useTheme } from '@/theme';
 
 import { panelStyles } from './parts';
@@ -20,7 +20,7 @@ function TodayCard({ today, onPress }: { today: TodaySummary; onPress: () => voi
     <PressableScale
       onPress={onPress}
       scaleTo={0.98}
-      accessibilityLabel={today ? `Importe registrado hoy ${money(today.total)} en ${today.trips} viajes. Ver actividad` : 'Ver actividad'}
+      accessibilityLabel={today ? `Importe registrado hoy ${money(today.total)} en ${plural(today.trips, 'viaje', 'viajes')}. Ver actividad` : 'Ver actividad'}
       style={[styles.today, { backgroundColor: t.bgSubtle }]}>
       <View style={panelStyles.flex}>
         <Text variant="caption" color="textTertiary">

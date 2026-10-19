@@ -36,6 +36,7 @@ export default function RateScreen() {
   const [tags, setTags] = useState<string[]>([]);
   const [tip, setTip] = useState(0);
   const [comment, setComment] = useState('');
+  const [paying, setPaying] = useState(false);
 
   const close = () => (router.canDismiss() ? router.dismissTo('/home') : router.replace('/home'));
 
@@ -52,11 +53,23 @@ export default function RateScreen() {
   });
 
   const pay = async () => {
+    if (paying) return;
+    setPaying(true);
     try {
+      // El importe del pago se congela al crear el link: si ya eligió estrellas y propina, se registran antes.
+      // Enviar dos veces la misma calificación es idempotente en la API.
+      if (stars > 0) await api.rateRide(rideId, { rating: stars, tags, tip, comment: comment.trim() || undefined });
       const { url } = await api.payWithMercadoPago(rideId);
       await WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
     } catch (e) {
-      toast.info('Pagale al conductor', e instanceof ApiError && e.code === 'mp_not_configured' ? 'Mercado Pago se activa pronto: pagá con QR o transferencia.' : 'Probá de nuevo en un momento.');
+      const code = e instanceof ApiError ? e.code : '';
+      if (code === 'mp_not_configured') toast.info('Pagale al conductor', 'Mercado Pago se activa pronto: pagá con QR o transferencia.');
+      else if (code === 'payment_in_progress') toast.info('Ya hay un pago en curso', 'Esperá a que termine en Mercado Pago antes de intentar de nuevo.');
+      else if (code === 'payment_uncertain') toast.error('No pudimos confirmar el pago', 'Revisá en tu cuenta de Mercado Pago si se acreditó antes de intentar otra vez.');
+      else if (code === 'rating_conflict') toast.error('Ya calificaste este viaje', 'No se puede cambiar la calificación ni la propina.');
+      else toast.error('No pudimos abrir el pago', 'Probá de nuevo en un momento.');
+    } finally {
+      setPaying(false);
     }
   };
 
@@ -109,7 +122,7 @@ export default function RateScreen() {
                     Pagale {money(total)} en efectivo a {d?.firstName}.{tip ? ' Incluye la propina.' : ''}
                   </Text>
                 ) : (
-                  <Button title={`Pagar ${money(total)} con Mercado Pago`} onPress={pay} style={{ backgroundColor: partner.mercadoPago }} />
+                  <Button title={`Pagar ${money(total)} con Mercado Pago`} onPress={pay} loading={paying} style={{ backgroundColor: partner.mercadoPago }} />
                 )}
               </>
             ) : (
