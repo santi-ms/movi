@@ -11,7 +11,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/components/ui/Toast';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, isChatClosed } from '@/lib/api';
 import { clock } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import type { ChatMessage } from '@/lib/types';
@@ -30,7 +30,13 @@ export default function ChatScreen() {
   const list = useRef<FlatList<ChatMessage>>(null);
 
   const ride = useQuery({ queryKey: ['ride', rideId], queryFn: () => api.ride(rideId), enabled: Boolean(rideId) });
-  const messages = useQuery({ queryKey: ['messages', rideId], queryFn: () => api.messages(rideId), refetchInterval: 2500 });
+  // Al terminar el viaje la API cierra el chat (409): se conserva lo ya cargado y se deja de consultar.
+  const messages = useQuery({
+    queryKey: ['messages', rideId],
+    queryFn: () => api.messages(rideId),
+    refetchInterval: (q) => (isChatClosed(q.state.error) ? false : 2500),
+    retry: (count, e) => !isChatClosed(e) && count < 2,
+  });
   const items = messages.data?.messages ?? [];
   const driver = ride.data?.ride.driver;
   const driverCount = items.filter((m) => m.sender === 'driver').length;

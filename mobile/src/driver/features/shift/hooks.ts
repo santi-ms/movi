@@ -9,6 +9,7 @@ import { api, ApiError } from '@/driver/lib/api';
 import { haversine } from '@/lib/geo';
 import { haptic } from '@/lib/haptics';
 import type { DriverRide, DriverState, Fix, LatLng } from '@/driver/lib/types';
+import { setBackgroundTracking } from '@/driver/lib/tracking';
 import { useSession } from '@/driver/store/session';
 
 export const SHIFT_KEY = ['driver', 'shift'] as const;
@@ -110,8 +111,17 @@ export function useShift(pose: Pose | null) {
       const prev = queryClient.getQueryData<DriverState>(SHIFT_KEY);
       const at = poseRef.current;
       const sharing = Boolean(prev?.online || prev?.ride);
-      const res = sharing && at && Date.now() - at.timestamp < 20_000 ? await api.ping(toFix(at)) : await api.state();
-      return res.state;
+      if (sharing && at && Date.now() - at.timestamp < 20_000) {
+        try {
+          return (await api.ping(toFix(at))).state;
+        } catch (e) {
+          // 409 `tracking_inactive`: el servidor ya no comparte la ubicación (se desconectó desde otro lado o venció).
+          // Se toma el estado real y se apaga el seguimiento en segundo plano en vez de mostrar un error.
+          if (!(e instanceof ApiError && e.code === 'tracking_inactive')) throw e;
+          void setBackgroundTracking(false);
+        }
+      }
+      return (await api.state()).state;
     },
     enabled: Boolean(token) && approved,
     refetchInterval: (q) => (q.state.data?.online || q.state.data?.ride ? config.pingIntervalMs : 15_000),
@@ -186,7 +196,11 @@ export function useShiftActions() {
         haptic.success();
         applyRide(ride);
       },
-      onError: failed('Todavía no'),
+      onError: (e) => {
+        failed('Todavía no')(e);
+        // 409 `arrival_unavailable`: el viaje o la ubicación cambió; se vuelve a pedir el estado real.
+        if (e instanceof ApiError && e.code === 'arrival_unavailable') refresh();
+      },
     }),
     complete: useMutation({
       mutationFn: (rideId: string) => api.complete(rideId),

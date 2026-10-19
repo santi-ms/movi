@@ -185,6 +185,14 @@ Corrección de privacidad (B-013/B-014 de Codex): el diálogo de eliminar cuenta
 
 Decisiones y límites: el splash claro se mantiene amarillo (continúa el ícono y la bienvenida) en lugar del blanco de `design/splash`, a confirmar con Santino ([BUZON](BUZON.md) B-012); con trazo negro, las ilustraciones pierden parte del contorno en modo oscuro pero se leen por el relleno; el splash, el ícono recortado por el sistema (incluido el de capas de iOS 26) y el tema de íconos de Android no se vieron en un dispositivo; las capturas de tienda de `design/store` siguen siendo borradores web y necesitan capturas nativas.
 
+## R-023 — La app adapta los errores nuevos de la API (B-013, B-014)
+
+18/10/2026, Claude Code. Cambios del cliente para el commit `2a753b6` de Codex (R-019): (1) **borrar la cuenta con un viaje en curso** (409 `ride_in_progress`): el pasajero ve el motivo de la API y no el genérico "probá de nuevo"; (2) **"Llegué"** con la ubicación vencida muestra el motivo (`gps_required`, la API acepta hasta 45 s) y ante `arrival_unavailable` vuelve a pedir el estado; (3) **chat cerrado** (409 `chat_closed`) en el chat del pasajero y del conductor: se conserva lo ya cargado, se deja de consultar y no se muestra como error (`isChatClosed` en `lib/api.ts`); (4) **ubicación inactiva** (409 `tracking_inactive`): en primer plano se toma el estado real y se apaga el seguimiento, y la tarea de segundo plano se detiene sola.
+
+Verificado contra `2a753b6` (movi_test, cuentas sintéticas eliminadas): fase nueva `api-errors` de `scripts/ux-modes.mjs` con cuatro comprobaciones en la interfaz web: "Llegué" con GPS vencido (se cortan los envíos de ubicación 52 s) muestra el motivo y funciona al volver la señal; eliminar la cuenta del pasajero con el viaje en curso muestra el motivo y la cuenta sigue existiendo; al cerrar el viaje el chat hace una sola consulta en 9 s (antes unas 4); `tsc` y `lint:offline` sin advertencias. Corregido en el guion: la web sigue mandando la ubicación sola, así que para vencerla hay que cortar los envíos.
+
+Límites: el apagado real del seguimiento en segundo plano necesita un iPhone y la fase no prueba `tracking_inactive` (provocarlo exige que el servidor y la app discrepen sobre estar en línea); el borrado conjunto de los dos modos sigue sin definirse (decisión de producto).
+
 ## Plantilla de nueva entrega
 
 ```text
