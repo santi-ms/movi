@@ -5,7 +5,7 @@ Landing y páginas legales del producto. **Prototipo local: no está publicado**
 ## Qué tiene
 
 - **Inicio** (`src/pages/index.astro`): la escena de bienvenida por capas (arte de `design/layers`, convertido a WebP recortado en `public/img/scene` y `src/data/scene.json`: 204 KB en total), la historia "Del toque al destino" que queda fija mientras se desliza (la ruta se dibuja y el auto la recorre), conductores, seguridad y cierre con los botones de tienda en "Próximamente".
-- **Páginas** `/privacidad`, `/terminos` y `/soporte`: hoy son avisos "en preparación" con `noindex`. Los textos definitivos salen de `docs/legales` cuando estén aprobados.
+- **Páginas** `/privacidad`, `/terminos` y `/soporte`: muestran los borradores de `docs/legales` (copiados a `src/content/legal` con `npm run sync:legal`, porque el proyecto de Vercel solo ve `site/`). Mientras tengan marcadores `[PENDIENTE: …]` o digan "borrador" llevan un aviso y `noindex`, y `npm run build:release` se niega a compilar.
 - **Movimiento:** una sola librería, **GSAP + ScrollTrigger** (licencia gratuita "no charge", verificar los términos vigentes antes de publicar). Todo vive en `src/scripts/home.ts` dentro de `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`: con "reducir movimiento" o sin JavaScript la página se ve completa y quieta (probado: pasos uno debajo del otro, ruta completa, fondos fijos por sección).
 - **Sin rastreadores:** no hay analítica, cookies ni fuentes externas (Figtree va empaquetada con `@fontsource`).
 
@@ -16,6 +16,8 @@ cd site
 npm install
 npm run dev      # http://localhost:4321 (también la configuración `site` de .claude/launch.json)
 npm run build    # genera dist/ (sitio estático)
+npm run sync:legal     # vuelve a copiar los borradores de docs/legales
+npm run build:release  # compila y falla si queda texto sin aprobar (PENDIENTE, borrador, noindex)
 ```
 
 ## Cosas que cambian después
@@ -25,7 +27,7 @@ npm run build    # genera dist/ (sitio estático)
 | Enlaces a App Store y Google Play (hoy `null` = "Próximamente"). Al publicar, usar las insignias oficiales de cada tienda sin modificarlas | `src/config.ts` y `src/components/StoreButtons.astro` |
 | Correo de soporte (vacío = no se muestra) | `src/config.ts` |
 | Dominio (`site:` de Astro para el mapa del sitio y los enlaces canónicos) | `astro.config.mjs` |
-| Textos legales, sin marcadores `[PENDIENTE: …]` ni `noindex` al aprobarlos | `src/pages/{privacidad,terminos,soporte}.astro` |
+| Textos legales: se aprueban en `docs/legales` (sin `[PENDIENTE: …]` ni la palabra "borrador"), se copian con `npm run sync:legal` y se commitean | `src/content/legal/*.md` |
 | Enlaces universales de iOS y App Links de Android para abrir la app desde el sitio | necesitan el dominio y cambios en `mobile/app.config.ts` y Codemagic (Claude) |
 
 ## Publicación (Vercel)

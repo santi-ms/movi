@@ -7,11 +7,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "sync:legal": "node scripts/sync-legal.mjs",
+    "build:release": "astro build && node scripts/check-release.mjs"
   },
   "dependencies": {
     "@fontsource/figtree": "^5.2.0",
     "astro": "^5.18.2",
-    "gsap": "^3.15.0"
+    "gsap": "^3.15.0",
+    "marked": "^18.1.1"
   }
 }

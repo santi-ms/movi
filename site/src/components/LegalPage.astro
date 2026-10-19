@@ -1,0 +1,31 @@
+---
+import { marked } from 'marked';
+import Base from '../layouts/Base.astro';
+
+// Página de texto legal armada con el borrador de docs/legales (copiado por `npm run sync:legal`).
+// Mientras queden marcadores [PENDIENTE: …] o la palabra "borrador" se muestra un aviso y no se indexa;
+// `npm run build:release` directamente se niega a compilar en ese estado.
+interface Props {
+  title: string;
+  description: string;
+  markdown: string;
+}
+const { title, description, markdown } = Astro.props;
+const unfinished = /PENDIENTE/i.test(markdown) || /borrador/i.test(markdown);
+const html = marked.parse(markdown, { async: false }) as string;
+---
+
+<Base title={`${title} — MOVI`} description={description} noindex={unfinished}>
+  <div class="wrap">
+    <article class="prose">
+      {
+        unfinished ? (
+          <p class="notice" role="note">
+            Borrador interno: este texto todavía no está aprobado ni vigente y no se publica hasta completar los datos pendientes.
+          </p>
+        ) : null
+      }
+      <Fragment set:html={html} />
+    </article>
+  </div>
+</Base>
