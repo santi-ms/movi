@@ -161,6 +161,12 @@ Verificado contra la API en `1b43ef1` (movi_test, cuentas sintéticas eliminadas
 
 Límites: el viaje con Mercado Pago se probó con proveedor simulado (INT-03 sigue pendiente); en los casos límite del conductor, varias corridas del navegador mostraron el panel inferior con espacio en blanco debajo; no se pudo reproducir de forma estable ni con mediciones del DOM (la estructura medida es la correcta) y solo se vio en la vista web, así que queda para revisar en un iPhone. El guion `driver-edge` espera 2 minutos reales por "No vino".
 
+## R-018 — Borrador para la revisión de Apple (IOS-04, preparación)
+
+18/10/2026, Claude Code. Nuevo [APPLE-REVIEW](APPLE-REVIEW.md), armado con lo que la app hace hoy (commit `d32ebb2`): dependencias sin analítica, publicidad ni seguimiento; sin cámara, micrófono, contactos, fotos ni Face ID; ubicación "siempre" solo al conectarse como conductor; eliminación de cuenta en los dos modos; pagos fuera de la app. Incluye notas para el revisor (inglés, listas para pegar), tabla de permisos con sus textos reales, inventario de datos para "App Privacy" y riesgos de rechazo conocidos con responsable. Se pidió a Codex el pedido sintético del demo para el conductor de revisión (B-010).
+
+Límites: es un borrador sin ficha, sin URLs legales y sin cuenta de revisión desplegada; las categorías de "App Privacy" y los requisitos de Apple deben contrastarse con App Store Connect y con quien decida lo legal antes de enviar; no se probó en un iPhone ni se envió nada a revisión.
+
 ## Plantilla de nueva entrega
 
 ```text
