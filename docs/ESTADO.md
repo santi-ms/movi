@@ -115,3 +115,5 @@ Claude Code, R-038 (19/10/2026), por decisión de Santino: la primera beta entra
 Claude Code (19/10/2026), con Santino: la pantalla de consentimiento de Google pasó a **En producción** (hubo que completar la información de la marca con la página principal, la política de privacidad, las condiciones y el dominio autorizado `moviapp.ar`). Ya no hace falta cargar usuarios de prueba. Esos enlaces apuntan a un sitio todavía protegido con login y con textos legales en borrador: antes de lanzar, aprobar los textos y quitar la protección (LEG-01).
 
 Claude Code (19/10/2026): primera build de Codemagic (workflow `ios`, commit `c2d3866`) compiló y firmó el `.ipa` pero no lo subió: la ruta de `artifacts` no coincidía con la carpeta de salida porque el workflow trabaja en `mobile/` ("no IPAs or PKGs found"). Corregido en `codemagic.yaml` (ver docs/IOS.md); falta repetir la build y ver el build en App Store Connect → TestFlight.
+
+Claude Code (19/10/2026): la build 3 de Codemagic (commit `fbb2744`) subió `MOVI.ipa` 1.0.0 a App Store Connect y TestFlight lo muestra "Procesando". Falta el grupo de pruebas internas y probar con Apple y Google en un iPhone real.
