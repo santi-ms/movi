@@ -17,6 +17,10 @@
 //          pantallas principales de los dos modos con texto grande simulado: levantar la app web con
 //          EXPO_PUBLIC_FONT_SCALE=1.4 (o 2) y pasar APP_URL y TEXT_SCALE con el mismo valor (configuraciones
 //          `app-web-ux-text14` y `app-web-ux-text20` de .claude/launch.json). Cuenta sintética 11 0000 0080-0087.
+//   social
+//          ingreso con Google y Apple (R-036): formas de ingreso, vinculo con el codigo, error, sin formas externas,
+//          conductor y pantalla chica. Pide la app web con EXPO_PUBLIC_SOCIAL_TEST=1 (configuracion app-web-ux-social,
+//          puerto 8086, y APP_URL=http://localhost:8086); los tokens y las respuestas de /v1/auth/social se simulan.
 //   welcome
 //          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
 //          pregunta con qué modo entrar, "Volver" y "Ver precios sin cuenta". No necesita cuenta ni la API.
@@ -1179,7 +1183,193 @@ async function phaseWelcome() {
   await h.browser.close();
 }
 
+/**
+ * Ingreso con Google y Apple (R-036), con la app web en modo de prueba (EXPO_PUBLIC_SOCIAL_TEST=1: configuración
+ * `app-web-ux-social`, puerto 8086; pasar APP_URL). Los botones devuelven un token que deja puesto el guion y las
+ * respuestas de /v1/auth/social se simulan: acá se prueba la interfaz y lo que la app le manda a la API. La verificación
+ * real de tokens y del vínculo se prueba en api/ (tests/social.test.ts y scripts/test-social.ts).
+ */
+async function phaseSocial() {
+  const LINK = 'l1.prueba-de-interfaz.firma';
+  const profile = { firstName: 'Pia', lastName: 'Lopez', email: 'pia@example.com' };
+  const providers = (both = true) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ google: both, apple: both }) });
+  const setup = async (h, { available = true, social } = {}) => {
+    await h.context.addInitScript(() => {
+      globalThis.__MOVI_SOCIAL_TEST__ = { google: { idToken: 'g'.repeat(40) }, apple: { idToken: 'a'.repeat(40), firstName: 'Ana', lastName: 'Gomez' } };
+    });
+    await h.context.route('**/v1/auth/providers', (route) => route.fulfill(providers(available)));
+    const sent = { social: [], verify: [], driverSocial: [], driverVerify: [] };
+    const body = (route) => { try { return JSON.parse(route.request().postData() ?? '{}'); } catch { return {}; } };
+    await h.context.route('**/v1/auth/social', (route) => { sent.social.push(body(route)); return social ? route.fulfill({ status: social.status ?? 200, contentType: 'application/json', body: JSON.stringify(social.body) }) : route.abort(); });
+    await h.context.route('**/v1/driver/auth/social', (route) => { sent.driverSocial.push(body(route)); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'phone_required', linkToken: LINK, profile }) }); });
+    await h.context.route('**/v1/auth/otp/verify', (route) => { sent.verify.push(body(route)); return route.continue(); });
+    await h.context.route('**/v1/driver/auth/otp/verify', (route) => { sent.driverVerify.push(body(route)); return route.continue(); });
+    return sent;
+  };
+  const phoneNumber = () => `11 0000 008${Math.floor(Math.random() * 8)}`;
+  const cleanup = async (h) => {
+    const token = (await h.store('movi.session'))?.token;
+    if (token) log('limpieza social: pasajero', (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ status: 'error' }))).status);
+  };
+
+  // A. Pasajero con una identidad nueva de Google: pide verificar el celular y el vínculo viaja con el código
+  {
+    const h = await open();
+    try {
+      const sent = await setup(h, { social: { body: { status: 'phone_required', linkToken: LINK, profile } } });
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Bienvenido', 40000);
+      await h.tap(h.page.getByTestId('welcome-rider'));
+      await h.wait('¿Cómo querés', 15000);
+      h.check(h.path() === '/auth/methods', `"Quiero viajar" abre las formas de ingreso (${h.path()})`);
+      for (const label of ['Continuar con Apple', 'Continuar con Google', 'Continuar con mi celular']) {
+        h.check((await h.page.getByLabel(label, { exact: true }).count()) + (await h.page.getByText(label, { exact: true }).count()) > 0, `se ofrece "${label}"`);
+      }
+      h.check((await h.page.getByText('Si elegís Apple o Google, te pedimos verificar tu celular una sola vez.').count()) > 0, 'se explica que el celular se verifica una vez');
+      await h.shot('social-1-formas-de-ingreso', 600);
+      await h.tap(h.page.getByTestId('social-google'));
+      await h.wait('Falta verificar tu celular', 15000);
+      h.check(h.path() === '/auth/phone', `con una identidad nueva sigue al celular (${h.path()})`);
+      h.check((await h.page.getByText(/Entraste con Google, Pia/).count()) > 0, 'el celular explica con qué cuenta entró y saluda por el nombre');
+      h.check(sent.social.length === 1 && sent.social[0].provider === 'google' && sent.social[0].idToken.length === 40 && Boolean(sent.social[0].nonce), 'la app manda proveedor, token y nonce a /v1/auth/social');
+      await h.shot('social-2-verificar-celular', 600);
+      await h.page.getByTestId('phone-input').fill(phoneNumber());
+      await h.tap(h.page.getByTestId('phone-submit'));
+      await h.wait('Ingresá el código', 20000);
+      await h.tap(h.page.getByText(/Modo desarrollo/));
+      await h.page.waitForTimeout(3500);
+      h.check(sent.verify.length >= 1 && sent.verify[0].linkToken === LINK, 'el código se verifica junto con el vínculo firmado');
+      h.check(h.path() === '/auth/name', `cuenta nueva sigue al nombre (${h.path()})`);
+      await cleanup(h);
+    } catch (e) {
+      problems.push(`social A: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-A', 100).catch(() => {});
+      await cleanup(h).catch(() => {});
+    }
+    await h.browser.close();
+  }
+
+  // B. Pasajero con una identidad ya vinculada: entra directo, sin celular ni código
+  {
+    const h = await open();
+    let riderToken = null;
+    try {
+      const otp = await call('POST', '/v1/auth/otp/start', { phone: phoneNumber() });
+      const verified = await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode });
+      riderToken = verified.token;
+      await call('PATCH', '/v1/me', { firstName: 'Pia' }, riderToken);
+      const me = await call('GET', '/v1/me', undefined, riderToken);
+      const sent = await setup(h, { social: { body: { status: 'signed_in', token: riderToken, isNew: false, user: me.user } } });
+      await h.context.addInitScript(() => localStorage.setItem('movi.prefs', JSON.stringify({ state: { seenWelcome: false, askedLocation: true, appearance: 'light', paymentMethod: 'cash', recents: [] }, version: 0 })));
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Bienvenido', 40000);
+      await h.tap(h.page.getByTestId('welcome-login'));
+      await h.tap(h.page.getByTestId('welcome-login-rider'));
+      await h.wait('¿Cómo querés', 15000);
+      await h.tap(h.page.getByTestId('social-apple'));
+      await h.page.waitForTimeout(4000);
+      h.check(sent.social[0]?.provider === 'apple' && sent.social[0]?.firstName === 'Ana', 'con Apple la app manda el nombre que entregó Apple');
+      h.check((await h.store('movi.session'))?.token === riderToken, 'la sesión queda guardada sin pedir celular ni código');
+      h.check(!h.path().startsWith('/auth'), `entra a la app (${h.path()})`);
+      await h.shot('social-3-entra-directo', 800);
+    } catch (e) {
+      problems.push(`social B: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-B', 100).catch(() => {});
+    }
+    if (riderToken) log('limpieza social B: pasajero', (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${riderToken}` } }).catch(() => ({ status: 'error' }))).status);
+    await h.browser.close();
+  }
+
+  // C. Error del proveedor: se muestra el mensaje y se puede seguir con el celular
+  {
+    const h = await open();
+    try {
+      await setup(h, { social: { status: 401, body: { error: { code: 'social_token_invalid', message: 'No pudimos verificar tu cuenta. Probá de nuevo.' } } } });
+      await h.page.goto(`${BASE}/auth/methods?mode=rider`);
+      await h.wait('¿Cómo querés', 40000);
+      await h.tap(h.page.getByTestId('social-google'));
+      await h.wait('No pudimos verificar tu cuenta', 10000);
+      h.check(h.path() === '/auth/methods', 'ante un error se queda en la pantalla y avisa');
+      await h.shot('social-4-error', 300);
+      await h.tap(h.page.getByTestId('methods-phone'));
+      await h.wait('¿Cuál es tu celular?', 15000);
+      h.check(h.path() === '/auth/phone' && (await h.page.getByText('Falta verificar tu celular').count()) === 0, 'seguir con el celular no arrastra nada del intento fallido');
+    } catch (e) {
+      problems.push(`social C: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-C', 100).catch(() => {});
+    }
+    await h.browser.close();
+  }
+
+  // D. Sin Apple ni Google disponibles no hay nada que elegir: va directo al celular
+  {
+    const h = await open();
+    try {
+      await setup(h, { available: false });
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Bienvenido', 40000);
+      await h.tap(h.page.getByTestId('welcome-rider'));
+      await h.wait('¿Cuál es tu celular?', 15000);
+      h.check(h.path() === '/auth/phone', `sin formas externas "Quiero viajar" va directo al celular (${h.path()})`);
+      await h.tap(h.page.getByLabel('Volver'));
+      await h.wait('Bienvenido', 15000);
+      h.check(h.path() === '/welcome', `y "Volver" regresa a la bienvenida (${h.path()})`);
+    } catch (e) {
+      problems.push(`social D: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-D', 100).catch(() => {});
+    }
+    await h.browser.close();
+  }
+
+  // E. Conductor con una identidad nueva: sigue al celular del conductor; al volver y elegir el celular no queda rastro
+  {
+    const h = await open();
+    try {
+      const sent = await setup(h);
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Bienvenido', 40000);
+      await h.tap(h.page.getByTestId('welcome-driver'));
+      await h.wait('Para manejar con MOVI.', 15000);
+      await h.shot('social-5-conductor-formas', 500);
+      await h.tap(h.page.getByTestId('social-google'));
+      await h.wait('Falta verificar tu celular', 15000);
+      h.check(h.path() === '/driver/auth/phone', `el conductor con identidad nueva sigue a su celular (${h.path()})`);
+      h.check(sent.driverSocial.length === 1 && sent.driverSocial[0].provider === 'google', 'usa /v1/driver/auth/social');
+      await h.shot('social-6-conductor-verificar-celular', 500);
+      await h.tap(h.page.getByLabel('Volver'));
+      await h.wait('Bienvenido', 15000);
+      await h.tap(h.page.getByTestId('welcome-driver'));
+      await h.wait('Para manejar con MOVI.', 15000);
+      await h.tap(h.page.getByTestId('methods-phone'));
+      await h.wait('Tu celular, tu cuenta', 15000);
+      h.check((await h.page.getByText('Falta verificar tu celular').count()) === 0, 'elegir el celular después de volver no arrastra el ingreso anterior');
+    } catch (e) {
+      problems.push(`social E: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-E', 100).catch(() => {});
+    }
+    await h.browser.close();
+  }
+
+  // F. Pantalla chica: sin desborde horizontal
+  {
+    const h = await open({ viewport: { width: 320, height: 568 } });
+    try {
+      await setup(h);
+      await h.page.goto(`${BASE}/auth/methods?mode=rider`);
+      await h.wait('¿Cómo querés', 40000);
+      await h.page.waitForTimeout(800);
+      const over = await h.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      h.check(over <= 1, `formas de ingreso a 320x568 sin desborde horizontal (${over}px)`);
+      await h.shot('social-7-chico', 300);
+    } catch (e) {
+      problems.push(`social F: ${e.message.split('\n')[0]}`);
+    }
+    await h.browser.close();
+  }
+}
+
 const run = {
+  social: phaseSocial,
   welcome: phaseWelcome,
   'demo-aviso': phaseDemoNotice,
   a11y: phaseA11y,
@@ -1204,4 +1394,4 @@ log(problems.length ? `PROBLEMAS (${problems.length}):` : 'SIN PROBLEMAS');
 for (const p of problems) log('  -', p);
 // El 400 del PIN incorrecto es esperado: es la prueba negativa.
 // Esperados: el 400 del PIN incorrecto, los 409 de api-errors y los cortes de red provocados a propósito.
-process.exitCode = problems.some((p) => !/400 \(Bad Request\)|409 \(Conflict\)|ERR_FAILED/.test(p)) ? 1 : 0;
+process.exitCode = problems.some((p) => !/400 \(Bad Request\)|409 \(Conflict\)|ERR_FAILED/.test(p) && !(PHASES.includes('social') && p.includes('401 (Unauthorized)'))) ? 1 : 0;

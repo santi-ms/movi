@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/Text';
 import { api, ApiError } from '@/lib/api';
 import { typingPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { useSocialLink } from '@/store/social-link';
 import { gutter, radius, type as typeScale, useTheme } from '@/theme';
 
 /** Limpia lo que pega el autocompletado de iOS ("+54 9 3755 41-2345"). */
@@ -26,6 +27,9 @@ export default function PhoneScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { from } = useLocalSearchParams<{ from?: string }>();
+  // Si se entró con Google o Apple, esta pantalla solo verifica el celular (una sola vez)
+  const link = useSocialLink((s) => s.link);
+  const providerName = link?.provider === 'apple' ? 'Apple' : 'Google';
   const [digits, setDigits] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -58,12 +62,14 @@ export default function PhoneScreen() {
       <View style={styles.body}>
         <Animated.View entering={FadeInDown.springify()} style={styles.titles}>
           <Text variant="title1" accessibilityRole="header">
-            ¿Cuál es tu celular?
+            {link ? 'Falta verificar tu celular' : '¿Cuál es tu celular?'}
           </Text>
           <Text variant="callout" color="textSecondary">
-            {from === 'home'
-              ? 'Para pedir tu viaje necesitamos tu celular. Te mandamos un código por SMS y volvés al pedido.'
-              : 'Te mandamos un código por SMS para entrar. Nada de contraseñas.'}
+            {link
+              ? `Entraste con ${providerName}${link.profile.firstName ? `, ${link.profile.firstName}` : ''}. Te mandamos un código por SMS, una sola vez, para confirmar que el número es tuyo.`
+              : from === 'home'
+                ? 'Para pedir tu viaje necesitamos tu celular. Te mandamos un código por SMS y volvés al pedido.'
+                : 'Te mandamos un código por SMS para entrar. Nada de contraseñas.'}
           </Text>
         </Animated.View>
 

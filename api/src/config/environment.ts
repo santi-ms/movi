@@ -15,6 +15,10 @@ function positive(value: string | undefined, fallback: number, name: string) {
   return n;
 }
 
+function list(value: string | undefined) {
+  return (value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+}
+
 /** Configuración pura, verificable sin secretos ni conexión a la base. */
 export function readEnvironment(source: EnvironmentSource) {
   const hosted = source.VERCEL === "1" || Boolean(source.VERCEL_ENV);
@@ -59,11 +63,19 @@ export function readEnvironment(source: EnvironmentSource) {
     mpAccessToken: source.MP_ACCESS_TOKEN ?? "",
     mpWebhookSecret: source.MP_WEBHOOK_SECRET ?? '',
     publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
+    // Ingreso con Google y Apple: IDs de cliente aceptados como audiencia del token. Apple usa el Bundle ID de la app.
+    social: {
+      googleClientIds: list(source.GOOGLE_CLIENT_IDS),
+      appleClientIds: source.APPLE_CLIENT_IDS === undefined ? ["ar.movi.app"] : list(source.APPLE_CLIENT_IDS),
+      // Solo desarrollo y pruebas: clave pública (PEM en base64) con la que firman los tokens falsos de los tests.
+      testPublicKey: source.SOCIAL_TEST_KEY_B64 ? Buffer.from(source.SOCIAL_TEST_KEY_B64, "base64").toString("utf8") : "",
+    },
   };
   if (safeMode && (config.otpDevMode || config.simulatedDrivers || config.driverAutoApprove || config.simTimeScale !== 1)) {
     throw new Error("Producción no admite OTP de desarrollo, simulación, autoaprobación ni tiempo acelerado");
   }
   if (mode === "demo" && config.demoPhones.length === 0) throw new Error("Demo requiere DEMO_PHONES explícitos");
+  if (config.social.testPublicKey && (safeMode || mode === "demo" || hosted)) throw new Error("SOCIAL_TEST_KEY_B64 no se admite en producción, demo ni Vercel");
   if ((config.reviewDriverPhone || config.reviewDriverCode) && mode !== 'demo') throw new Error('La revisión de conductor solo está disponible en MOVI_ENV=demo');
   if (mode === 'demo' && config.mpAccessToken) throw new Error('Demo no admite MP_ACCESS_TOKEN');
   if ((config.demoReviewRides || config.reviewRidePin) && mode !== 'demo') throw new Error('Los pedidos de revisión solo están disponibles en demo');
@@ -82,6 +94,8 @@ export function validateEnvironment(config: ReturnType<typeof readEnvironment>) 
   if (Boolean(config.reviewDriverPhone) !== Boolean(config.reviewDriverCode) || (config.reviewDriverCode && !/^\d{6}$/.test(config.reviewDriverCode))) throw new Error('REVIEW_DRIVER_PHONE y REVIEW_DRIVER_CODE de seis dígitos deben configurarse juntos');
   if (config.reviewDriverPhone && (!/^\+549\d{10}$/.test(config.reviewDriverPhone) || !config.demoPhones.includes(config.reviewDriverPhone))) throw new Error('REVIEW_DRIVER_PHONE debe estar en DEMO_PHONES y usar formato +549');
   if (config.demoReviewRides && (!config.reviewDriverPhone || !/^\d{4}$/.test(config.reviewRidePin))) throw new Error('Pedidos de revisión requieren cuenta privada y REVIEW_RIDE_PIN de cuatro dígitos');
+  if (config.social.googleClientIds.some((id) => !/^[0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com$/.test(id))) throw new Error("GOOGLE_CLIENT_IDS contiene un ID de cliente inválido");
+  if (config.social.appleClientIds.some((id) => !/^[A-Za-z0-9.-]{3,155}$/.test(id))) throw new Error("APPLE_CLIENT_IDS contiene un identificador inválido");
   if (!config.secretKey || ((config.isProduction || config.hosted) && config.secretKey.length < 32)) {
     throw new Error("SECRET_KEY requiere al menos 32 caracteres en producción o Vercel");
   }

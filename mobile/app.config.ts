@@ -7,11 +7,22 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *  - IOS_GOOGLE_MAPS_API_KEY ..... activa Google Maps en iOS (si no, Apple Maps)
  *  - ANDROID_GOOGLE_MAPS_API_KEY . Google Maps en Android
  *  - BUILD_NUMBER ................ número de build creciente (Codemagic usa la fecha)
+ *  - EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID  ID de cliente de Google para iOS (Google Cloud → Credenciales). Sin él no
+ *    aparece "Continuar con Google" y no se registra el esquema de regreso de Google.
+ *  - APPLE_SIGN_IN=false ......... quita "Iniciar sesión con Apple" de la firma (solo si el App ID todavía no tiene esa
+ *    capacidad activada en Apple Developer; Apple la exige para publicar si hay otro ingreso con cuenta externa).
  */
 const VERSION = '1.0.0';
 const iosMapsKey = process.env.IOS_GOOGLE_MAPS_API_KEY;
 const androidMapsKey = process.env.ANDROID_GOOGLE_MAPS_API_KEY;
 const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+const appleSignIn = process.env.APPLE_SIGN_IN !== 'false';
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+if (googleIosClientId && !/^[0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com$/.test(googleIosClientId)) {
+  throw new Error('EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID no parece un ID de cliente de Google (termina en .apps.googleusercontent.com).');
+}
+// Google vuelve a la app por un esquema propio: el ID de cliente al revés.
+const googleScheme = googleIosClientId ? 'com.googleusercontent.apps.' + googleIosClientId.replace('.apps.googleusercontent.com', '') : null;
 if (process.env.NODE_ENV === 'production' && !apiUrl?.startsWith('https://')) {
   throw new Error('Definí EXPO_PUBLIC_API_URL con una URL HTTPS antes de compilar MOVI.');
 }
@@ -29,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'movi',
   version: VERSION,
   orientation: 'portrait',
-  scheme: 'movi',
+  scheme: googleScheme ? ['movi', googleScheme] : 'movi',
   userInterfaceStyle: 'automatic',
   icon: './assets/images/icon.png',
   backgroundColor: '#FFC915',
@@ -38,6 +49,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     buildNumber: process.env.BUILD_NUMBER ?? '1',
     icon: './assets/movi.icon',
     supportsTablet: false,
+    usesAppleSignIn: appleSignIn,
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       CFBundleDevelopmentRegion: 'es',
@@ -70,6 +82,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Solo guarda el token en el llavero: sin Face ID (no se usa autenticación biométrica).
     ['expo-secure-store', { faceIDPermission: false }],
     'expo-web-browser',
+    ...(appleSignIn ? ['expo-apple-authentication'] : []),
     [
       'expo-splash-screen',
       {

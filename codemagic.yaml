@@ -133,6 +133,9 @@ workflows:
         BUNDLE_ID: "ar.movi.app"
         XCODE_NAME: "MOVI"
         EXPO_PUBLIC_API_URL: "https://movi-kodo-lab.vercel.app"
+        # Activa "Continuar con Google" (ID de cliente de OAuth para iOS, no es secreto; ver docs/LOGIN.md):
+        # EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "123456789-xxxxxxxx.apps.googleusercontent.com"
+        # Solo si el App ID todavía no tiene "Sign in with Apple" activado: APPLE_SIGN_IN: "false"
       node: 22
       xcode: latest
       cocoapods: default

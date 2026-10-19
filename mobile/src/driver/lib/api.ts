@@ -1,5 +1,5 @@
 import { config } from '@/config';
-import { ApiError } from '@/lib/api';
+import { ApiError, type SocialBody, type SocialResult } from '@/lib/api';
 import { useSession } from '@/driver/store/session';
 
 import type { Account, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
@@ -44,12 +44,15 @@ export const api = {
       '/v1/driver/auth/otp/start',
       { phone },
     ),
-  verifyOtp: (phone: string, code: string, device?: string) =>
+  verifyOtp: (phone: string, code: string, device?: string, linkToken?: string) =>
     request<{ token: string; isNew: boolean; account: Account; driver: Driver | null }>('POST', '/v1/driver/auth/otp/verify', {
       phone,
       code,
       device,
+      linkToken,
     }),
+  socialSignIn: (body: SocialBody) =>
+    request<SocialResult<{ token: string; isNew: boolean; account: Account; driver: Driver | null }>>('POST', '/v1/driver/auth/social', body, null),
   /** Sin SMS: con la sesión de pasajero (verificada hace menos de 10 min) abre la de conductor. */
   fromPassenger: (riderToken: string, device?: string) =>
     request<{ token: string; isNew: boolean; account: Account; driver: Driver | null }>('POST', '/v1/driver/auth/from-passenger', { device }, riderToken),

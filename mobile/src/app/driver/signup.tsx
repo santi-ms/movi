@@ -12,8 +12,15 @@ import { profileError } from '@/driver/lib/forms';
 import type { ProfileInput } from '@/driver/lib/types';
 import { emptyProfile, useProfileDraft } from '@/driver/store/profile-draft';
 import { homeFor, useSession } from '@/driver/store/session';
+import { useSocialLink } from '@/store/social-link';
 
 const categories = { moto: 'Moto', auto: 'Auto', remis: 'Remis', xl: 'XL' } as const;
+
+/** Nombre que trajo Google o Apple al registrarse (se usa una sola vez; la persona lo puede corregir). */
+function nameFromProvider() {
+  const profile = useSocialLink.getState().takeProfile();
+  return profile ? { firstName: profile.firstName ?? '', lastName: profile.lastName ?? '' } : {};
+}
 
 export default function Signup() {
   const account = useSession((s) => s.account)!;
@@ -24,7 +31,7 @@ export default function Signup() {
   useEffect(() => {
     if (draft.hydrated && draft.accountId !== account.id) draft.set(account.id, driver ? {
       firstName: driver.firstName, lastName: driver.lastName, rideType: driver.rideType, vehicle: { ...driver.vehicle },
-    } : emptyProfile());
+    } : { ...emptyProfile(), ...nameFromProvider() });
   }, [draft, account.id, driver]);
   const form = draft.form;
   const update = (patch: Partial<ProfileInput>) => { draft.set(account.id, { ...form, ...patch }); setValidation(null); };

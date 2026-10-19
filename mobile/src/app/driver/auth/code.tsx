@@ -10,6 +10,7 @@ import { api } from '@/driver/lib/api';
 import { prettyPhone } from '@/lib/format';
 import { useOtp } from '@/driver/store/otp';
 import { useSession } from '@/driver/store/session';
+import { useSocialLink } from '@/store/social-link';
 
 export default function Code() {
   const { phone, retryAt, devCode } = useOtp();
@@ -17,8 +18,9 @@ export default function Code() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000));
-  const verify = useMutation({ mutationFn: () => api.verifyOtp(phone, code), onSuccess: (data) => {
+  const verify = useMutation({ mutationFn: () => api.verifyOtp(phone, code, undefined, useSocialLink.getState().link?.linkToken), onSuccess: (data) => {
     useOtp.getState().clear();
+    useSocialLink.getState().clearLink();
     useSession.getState().setSession(data.token, data.account, data.driver);
   } });
   const resend = useMutation({ mutationFn: () => api.startOtp(phone), onSuccess: (data) => {

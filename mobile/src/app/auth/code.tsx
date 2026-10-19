@@ -23,6 +23,7 @@ import { api, ApiError } from '@/lib/api';
 import { finishAuth } from '@/lib/auth';
 import { prettyPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { useSocialLink } from '@/store/social-link';
 import { useSession } from '@/store/session';
 import { gutter, radius, useTheme } from '@/theme';
 
@@ -63,13 +64,21 @@ export default function CodeScreen() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.verifyOtp(params.phone, value, Device.modelName ?? undefined);
+      // Si se entró con Google o Apple, el vínculo viaja con el código: la API lo guarda recién cuando el SMS es correcto
+      const res = await api.verifyOtp(params.phone, value, Device.modelName ?? undefined, useSocialLink.getState().link?.linkToken);
+      useSocialLink.getState().clearLink();
       haptic.success();
       setSession(res.token, res.user);
       if (res.isNew || !res.user.firstName) router.replace({ pathname: '/auth/name', params: { from: params.from ?? '' } });
       else finishAuth(params.from);
     } catch (e) {
       haptic.error();
+      if (e instanceof ApiError && e.code === 'link_token_invalid') {
+        // El paso de Google o Apple venció (15 minutos): hay que volver a elegir cómo ingresar
+        useSocialLink.getState().clear();
+        router.dismissTo({ pathname: '/auth/methods', params: { mode: 'rider', from: params.from ?? '' } });
+        return;
+      }
       shake.set(withSequence(
         withTiming(-12, { duration: 50 }),
         withRepeat(withTiming(12, { duration: 70 }), 4, true),

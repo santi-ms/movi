@@ -118,7 +118,7 @@ export default function Account() {
           <Text variant="subhead" color="#4A3E12">
             Pedí viajes, guardá tus lugares y mirá tu historial.
           </Text>
-          <Button title="Continuar" variant="ink" size="md" onPress={() => router.push({ pathname: '/auth/phone', params: { from: 'home' } })} style={{ marginTop: 8 }} />
+          <Button title="Continuar" variant="ink" size="md" onPress={() => router.push({ pathname: '/auth/methods', params: { mode: 'rider', from: 'home' } })} style={{ marginTop: 8 }} />
         </Animated.View>
       )}
 

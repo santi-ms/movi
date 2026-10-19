@@ -3,10 +3,11 @@ export async function auditSchema(sql:NeonQueryFunction<false,false>,schema='pub
   const columns=await sql`select table_name,column_name,data_type,is_nullable from information_schema.columns where table_schema=${schema}`;
   const expected=[['sessions','phone_verified_at','timestamp with time zone','YES'],['driver_sessions','phone_verified_at','timestamp with time zone','YES'],
     ['drivers','app_seen_at','timestamp with time zone','YES'],['rides','paid_amount','numeric','YES'],['users','is_review','boolean','NO'],
-    ['driver_accounts','is_review','boolean','NO'],['otp_codes','attempts','integer','NO'],['rides','review_driver_account_id','uuid','YES']];
+    ['driver_accounts','is_review','boolean','NO'],['otp_codes','attempts','integer','NO'],['rides','review_driver_account_id','uuid','YES'],
+    ['auth_identities','provider','text','NO'],['auth_identities','subject','text','NO'],['auth_identities','phone','text','NO']];
   for(const [table,column,type,nullable] of expected)if(!columns.some(c=>c.table_name===table&&c.column_name===column&&c.data_type===type&&c.is_nullable===nullable))throw Error(`Schema divergente: ${table}.${column}`);
   const indexes=await sql`select indexname,indexdef from pg_indexes where schemaname=${schema}`;
-  for(const [index,parts] of [['rides_one_active_idx',['UNIQUE','rider_id','searching','in_progress']],['rides_driver_one_active_idx',['UNIQUE','driver_id','dispatch_mode','in_progress']],['rides_rider_quote_once_idx',['UNIQUE','rider_id','quote_id']]] as const){
+  for(const [index,parts] of [['rides_one_active_idx',['UNIQUE','rider_id','searching','in_progress']],['rides_driver_one_active_idx',['UNIQUE','driver_id','dispatch_mode','in_progress']],['rides_rider_quote_once_idx',['UNIQUE','rider_id','quote_id']],['auth_identities_phone_provider_idx',['UNIQUE','phone','provider']]] as const){
     const def=indexes.find(i=>i.indexname===index)?.indexdef as string|undefined;
     if(!def||!parts.every(p=>def.includes(p)))throw Error('Índice divergente: '+index);
   }
