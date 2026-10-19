@@ -29,7 +29,7 @@ npm run build:release  # compila y falla si queda texto sin aprobar (PENDIENTE, 
 | --- | --- |
 | Enlaces a App Store y Google Play (hoy `null` = "Próximamente"). Al publicar, usar las insignias oficiales de cada tienda sin modificarlas | `src/config.ts` y `src/components/StoreButtons.astro` |
 | Correo de soporte (vacío = no se muestra) | `src/config.ts` |
-| Dominio: `moviapp.ar` (registrado en NIC.ar el 19/10/2026, vence el 19/10/2027; hay que delegarlo a Vercel con los servidores de nombres que indique el proyecto `movi-site`). Cuando funcione, completar `site:` de Astro (enlaces canónicos) y el correo de soporte | `astro.config.mjs`, `src/config.ts` |
+| Dominio: `moviapp.ar` (registrado en NIC.ar el 19/10/2026, vence el 19/10/2027; ya está agregado al proyecto `movi-site` y falta delegarlo en NIC.ar a `ns1.vercel-dns.com` y `ns2.vercel-dns.com`). Mientras los textos legales sean borrador, la protección de Vercel está en "all": también el dominio propio pide iniciar sesión (al publicar, pasar a "all_except_custom_domains" o quitarla, y borrar el noindex de `vercel.json`). Cuando funcione, completar `site:` de Astro (enlaces canónicos) y el correo de soporte | `astro.config.mjs`, `src/config.ts` |
 | Textos legales: se aprueban en `docs/legales` (sin `[PENDIENTE: …]` ni la palabra "borrador"), se copian con `npm run sync:legal` y se commitean | `src/content/legal/*.md` |
 | Enlaces universales de iOS y App Links de Android para abrir la app desde el sitio | necesitan el dominio y cambios en `mobile/app.config.ts` y Codemagic (Claude) |
 
