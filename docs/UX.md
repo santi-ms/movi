@@ -123,6 +123,15 @@ El resto (bienvenida, celular, inicio, cuenta, pago, actividad, seguridad, condu
 
 **Límites.** Por decisión de diseño el texto no pasa de ×1,4: las tallas de accesibilidad de iOS (hasta ×3,1) quedan limitadas a ×1,4. No se probó un diseño para ×2 o más (`app-web-ux-text20` queda para esa decisión), así que **no conviene declarar soporte completo de "Texto más grande"** en las etiquetas de accesibilidad de la tienda sin esa prueba. La simulación solo escala la escala tipográfica del tema: el texto con tamaño propio (por ejemplo el campo del PIN) y el comportamiento real del sistema se confirman en un iPhone.
 
+## Movimiento con scroll (bienvenida)
+
+Claude Code, 18/10/2026. Evidencia en [evidence/movimiento](evidence/movimiento) (video `bienvenida-scroll.webm` y tres capturas); registro en [REGISTRO R-024](REGISTRO.md). La app es nativa, así que no usa las librerías de las páginas web (GSAP + ScrollTrigger, Framer Motion, three.js): su equivalente es **Reanimated** (ya instalado), que corre las animaciones en el hilo de la interfaz y se ata al scroll con un valor compartido (`useAnimatedScrollHandler`), igual que ScrollTrigger. La bienvenida del pasajero ahora es una página que se desliza: la primera pantalla es la de siempre y los botones quedan fijos abajo.
+
+- **Ilustración:** flota suave y, al deslizar, sube más despacio, se achica y se desvanece; el titular la acompaña.
+- **"Así funciona" (`components/art/RouteStory.tsx`):** una ruta que se dibuja a medida que se desliza (`strokeDashoffset` animado sobre `react-native-svg`), un auto que la recorre girando según la curva (posición y rumbo salen de una tabla de muestras de la ruta) y el destino que aparece al llegar, con tres pasos que entran uno por uno ("Elegís a dónde vas", "Ves el precio antes de subir", "Seguís el viaje en vivo").
+- **Accesibilidad:** con "Reducir movimiento" del sistema no flota y la ruta se muestra completa; el dibujo es decorativo (oculto al lector de pantalla) y los tres pasos son texto.
+- **Límites:** verificado en la vista web con scroll de rueda; la fluidez a 60 cuadros por segundo y el gesto táctil de iOS no se midieron en un iPhone. La ilustración de Codex es una imagen plana, así que solo admite flotar, achicarse y desvanecerse; para mover sus partes (la persona saluda, el auto llega, los edificios se desplazan con parallax) hace falta arte por capas ([BUZON](BUZON.md) B-016).
+
 ## Reproducir
 
 1. API local contra `movi_test`: `npm start` en `api/` (o la configuración `api` de `.claude/launch.json`). **Si otro agente está editando `api/`**, usar una copia fija del último commit: `node scripts/api-snapshot.mjs` y la configuración `api-ux-snap` (puerto 8788, sin conductores simulados), como se explica en [REPARTO](REPARTO.md); `tsx watch` reinicia la API en cada guardado ajeno y un cambio a medias rompe las corridas.

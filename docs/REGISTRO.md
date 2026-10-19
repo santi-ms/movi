@@ -193,6 +193,12 @@ Verificado contra `2a753b6` (movi_test, cuentas sintéticas eliminadas): fase nu
 
 Límites: el apagado real del seguimiento en segundo plano necesita un iPhone y la fase no prueba `tracking_inactive` (provocarlo exige que el servidor y la app discrepen sobre estar en línea); el borrado conjunto de los dos modos sigue sin definirse (decisión de producto).
 
+## R-024 — Bienvenida con movimiento atado al scroll
+
+18/10/2026, Claude Code. A pedido de Santino (arte que no sea solo imágenes estáticas, como las páginas con GSAP/ScrollTrigger). `app/welcome.tsx` pasa a `Animated.ScrollView` con la primera pantalla intacta y los botones fijos; la ilustración flota y reacciona al scroll; el nuevo `components/art/RouteStory.tsx` dibuja una ruta, mueve un auto por ella con su rumbo y muestra tres pasos al ritmo del scroll. Detalle y límites en [UX.md](UX.md). Pedidos a Codex: arte por capas (B-016) y propuesta de sitio web animado con las URLs legales (B-017, espera a Santino).
+
+Verificado: video y capturas en `docs/evidence/movimiento` con scroll de rueda en la vista web (la ruta se dibuja, el auto gira en las curvas, el destino aparece al final y los pasos van entrando); la primera pantalla sigue igual en 390×844 y en 320×568 (fase `art`); `tsc` y `lint:offline` sin advertencias. Límites: no se midió la fluidez en un iPhone ni con "Reducir movimiento" activado en un dispositivo; el scroll táctil de iOS puede sentirse distinto al de la rueda.
+
 ## Plantilla de nueva entrega
 
 ```text
