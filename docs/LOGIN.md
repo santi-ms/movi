@@ -53,4 +53,4 @@ Se guardan, por cada cuenta externa vinculada, el identificador del proveedor (`
 
 ## Límites
 
-Probado en la vista web y contra `movi_test`; **no probado con una cuenta real de Apple ni de Google, ni en un iPhone**: el flujo nativo (ventana de Apple, ventana web de Google con PKCE) necesita una build. Google en Android y Apple en Android no están hechos (Android es AND-01). La migración 008 y las rutas nuevas están solo en local hasta que Santino apruebe aplicarla en producción y subir el código.
+Probado en la vista web y contra `movi_test`; **no probado con una cuenta real de Apple ni de Google, ni en un iPhone**: el flujo nativo (ventana de Apple, ventana web de Google con PKCE) necesita una build. Google en Android y Apple en Android no están hechos (Android es AND-01). La migración 008 se aplicó en producción y la API con las rutas nuevas está desplegada desde el 19/10/2026 (producción responde `{google:false,apple:true}` en `/v1/auth/providers`: Apple queda habilitada por defecto y Google se activa al cargar `GOOGLE_CLIENT_IDS`).
