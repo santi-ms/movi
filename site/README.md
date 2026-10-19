@@ -35,7 +35,7 @@ npm run build:release  # compila y falla si queda texto sin aprobar (PENDIENTE, 
 
 ## Publicación (Vercel)
 
-Proyecto aparte de la API: carpeta raíz `site/`, framework Astro, comando `npm run build`, salida `dist`, Node 22. Sitio estático: no necesita variables de entorno, base de datos ni región de ejecución. **No se publica con dominio sin la aprobación de Santino.** Mientras sea un prototipo, `vercel.json` agrega `X-Robots-Tag: noindex, nofollow` a todas las páginas (para que los buscadores no lo indexen); `npm run build:release` falla si sigue puesto, así que se borra al publicar.
+Proyecto aparte de la API: carpeta raíz `site/`, framework Astro, comando `npm run build`, salida `dist`, Node 22. Sitio estático: no necesita variables de entorno, base de datos ni región de ejecución. Hoy hay una vista previa en el proyecto `movi-site` de KodoLab (https://movi-site-kodo-lab.vercel.app, protegida con el login de Vercel), desplegada con `vercel deploy` desde `site/` y sin Git conectado; para actualizarla se repite el comando. **No se publica con dominio sin la aprobación de Santino.** Mientras sea un prototipo, `vercel.json` agrega `X-Robots-Tag: noindex, nofollow` a todas las páginas (para que los buscadores no lo indexen); `npm run build:release` falla si sigue puesto, así que se borra al publicar.
 
 ## Seguridad y versiones
 
