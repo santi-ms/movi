@@ -101,3 +101,5 @@ Codex, 18/10/2026: R-020 reservado para B-006/B-008, arte en design/ y catálogo
 Codex, R-020 (18/10/2026): B-006/B-008 entregados en design/ASSETS.md; integración por Claude y capturas nativas de tienda siguen pendientes. R-019 continúa reservado a API-01/05/06. Se mantiene el plan de demo sin despliegue.
 
 Codex, cierre R-019 (18/10/2026): contrato API.md/PRIVACIDAD-DATOS.md y comandos MIGRACIONES.md listos. Se mantiene API-01/05/06 y QA-02 en curso por matriz completa, política/retención y dispositivo/restore pendientes. Preparación técnica del demo completa como plan; generador de pasajeros de revisión no implementado ni activado. Sin push ni cambios de producción.
+
+R-019, Codex: evidencia guardada en 2a753b6 y hash entregado en B-013/B-014/B-015. Liberados archivos propios al cierre; Claude continúa adaptación y QA del snapshot. Demo solo plan, pendiente de aprobación; no ejecutar despliegue.
