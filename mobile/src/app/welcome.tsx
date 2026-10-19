@@ -18,9 +18,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Illustration } from '@/components/art/Illustration';
 import { Wordmark } from '@/components/art/Logo';
 import { RouteStory } from '@/components/art/RouteStory';
+import { SCENE_RATIO, SceneHero } from '@/components/art/SceneHero';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { openLegal, support } from '@/lib/support';
@@ -46,7 +46,7 @@ export default function Welcome() {
     scrollY.set(e.contentOffset.y);
   });
   // La ilustración (3:2) se ajusta al espacio libre: con texto grande o pantallas chicas se achica en vez de cortarse.
-  const artW = Math.max(150, Math.min(screenW - gutter * 2 - 24, (artH - 24) * (960 / 597)));
+  const artW = Math.max(150, Math.min(screenW - gutter * 2 - 24, (artH - 24) * SCENE_RATIO));
 
   // Flotación suave de la ilustración (quieta con "reducir movimiento")
   const float = useSharedValue(0);
@@ -91,7 +91,7 @@ export default function Welcome() {
         <View style={{ height: viewH }}>
           <View style={styles.art} onLayout={(e) => setArtH(e.nativeEvent.layout.height)}>
             <Animated.View style={[styles.artCard, hero]}>
-              <Illustration name="welcome" width={artW} />
+              <SceneHero width={artW} scrollY={scrollY} viewportH={viewH} />
             </Animated.View>
           </View>
 

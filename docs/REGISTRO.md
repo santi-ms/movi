@@ -215,6 +215,18 @@ Verificado en Chromium: 1280×800 y 390×844 sin desborde horizontal ni errores 
 
 Límites: nada está publicado ni hay dominio; no se midió Lighthouse ni un teléfono real; los textos legales siguen siendo borradores de Codex sin conectar; `npm audit` marca advisories de Astro 5 en funciones que el sitio no usa (la corrección es subir a Astro 7, que pide Node ≥ 22.22); la licencia de GSAP ("no charge") se verifica antes de publicar; las insignias oficiales de las tiendas se agregan al publicar.
 
+## R-030 — Aviso de modo demostración (B-018)
+
+18/10/2026, Claude Code. Codex terminó el pedido privado de revisión (R-028) y pidió una indicación visible de demo. Como `isReview` no llegaba a la app, la API agrega `account.demo: true` solo con `MOVI_ENV=demo` y la cuenta de revisión (`toAccountDto`, con prueba unitaria `tests/account-dto.test.ts`: fuera de demo nunca aparece, ni siquiera para la cuenta de revisión) y la app muestra bajo la barra del conductor un aviso fijo "DEMO · pedido y ubicación simulados" (`app/driver/home.tsx`, `Account.demo`). Verificado en web con la fase nueva `demo-aviso` (con la marca el aviso se muestra, sin ella no aparece), 28 pruebas de la API, `tsc` y `lint:offline` sin advertencias. Límites: la rama positiva se probó simulando la marca en la respuesta de `/v1/driver/me`; falta probar con la cuenta de revisión real en un entorno demo y en un iPhone.
+
+## R-031 — Sitio: textos de Codex y borradores legales conectados (WEB-01)
+
+18/10/2026, Claude Code. Respuesta a B-022 y B-019: el modo conductor pasa a "Tu jornada, desde MOVI" con "una vez aprobada tu cuenta y dentro de la cobertura habilitada"; la sección de seguridad pasa a "Herramientas para cuidarte" sin "verificado" ni atención de emergencias propia ("acceso rápido para llamar al 911 desde la app"). Los tres borradores de `docs/legales` se copian a `site/src/content/legal` (`npm run sync:legal`, necesario porque el proyecto de Vercel solo ve `site/`) y se muestran con un aviso y `noindex`; `npm run build:release` falla si el sitio compilado tiene `PENDIENTE`, "borrador" o `noindex` (hoy falla, como corresponde). Verificado: build de 4 páginas, página de privacidad renderizada, sin JavaScript y con "reducir movimiento" siguen bien. Límites: los textos legales siguen siendo borradores sin aprobar y nada está publicado.
+
+## R-032 — Bienvenida de la app con la escena por capas (B-021)
+
+18/10/2026, Claude Code. `components/art/SceneHero.tsx` arma la bienvenida del pasajero con las once capas de `design/layers` (WebP recortado, 236 KB en total, reemplaza la imagen plana de 111 KB): entra el fondo, llega la mujer y después el auto, la mano saluda seis veces cada 3,2 s girando desde el codo, el árbol y el farol se mecen y, al deslizar, cada capa sube a distinta velocidad (Reanimated, en el hilo de la interfaz); con "reducir movimiento" queda armada y quieta; es decorativa y se oculta al lector de pantalla. Verificado en web: capturas a 0, 1,5, 3,9 y 5,2 s y con scroll (el fondo se arma antes que los personajes, la mano levantada, parallax y continuidad con la historia de la ruta), sin errores de consola; `tsc` y `lint:offline` sin advertencias. Límites: el giro del brazo desde el codo y la fluidez a 60 cuadros por segundo se confirman en un iPhone.
+
 ## Plantilla de nueva entrega
 
 ```text

@@ -1,0 +1,151 @@
+{
+ "canvas": [
+  1536,
+  1024
+ ],
+ "layers": [
+  {
+   "id": "01-road",
+   "name": "road",
+   "z": 0,
+   "file": "01-road.webp",
+   "left": 1.823,
+   "top": 70.508,
+   "width": 98.177,
+   "height": 23.828,
+   "originX": 49.07,
+   "originY": 72.95,
+   "group": null
+  },
+  {
+   "id": "02-buildings",
+   "name": "buildings",
+   "z": 1,
+   "file": "02-buildings.webp",
+   "left": 43.424,
+   "top": 12.5,
+   "width": 55.013,
+   "height": 41.113,
+   "originX": 53.61,
+   "originY": 97.86,
+   "group": null
+  },
+  {
+   "id": "03-tree",
+   "name": "tree",
+   "z": 2,
+   "file": "03-tree.webp",
+   "left": 0.456,
+   "top": 3.613,
+   "width": 28.32,
+   "height": 69.141,
+   "originX": 38.62,
+   "originY": 100.0,
+   "group": null
+  },
+  {
+   "id": "04-lamp",
+   "name": "lamp",
+   "z": 3,
+   "file": "04-lamp.webp",
+   "left": 92.253,
+   "top": 22.266,
+   "width": 5.273,
+   "height": 58.496,
+   "originX": 50.62,
+   "originY": 98.0,
+   "group": null
+  },
+  {
+   "id": "05-shadows",
+   "name": "shadows",
+   "z": 4,
+   "file": "05-shadows.webp",
+   "left": 1.367,
+   "top": 75.0,
+   "width": 97.396,
+   "height": 11.621,
+   "originX": 65.44,
+   "originY": 52.1,
+   "group": null
+  },
+  {
+   "id": "06-woman-body",
+   "name": "woman-body",
+   "z": 5,
+   "file": "06-woman-body.webp",
+   "left": 13.021,
+   "top": 13.867,
+   "width": 22.526,
+   "height": 71.484,
+   "originX": 43.35,
+   "originY": 96.99,
+   "group": null
+  },
+  {
+   "id": "07-waving-arm",
+   "name": "waving-arm",
+   "z": 6,
+   "file": "07-waving-arm.webp",
+   "left": 30.729,
+   "top": 22.363,
+   "width": 11.979,
+   "height": 17.578,
+   "originX": 31.52,
+   "originY": 83.89,
+   "group": null
+  },
+  {
+   "id": "10-wheel-front",
+   "name": "wheel-front",
+   "z": 7,
+   "file": "10-wheel-front.webp",
+   "left": 77.148,
+   "top": 63.867,
+   "width": 8.984,
+   "height": 22.461,
+   "originX": 52.9,
+   "originY": 56.96,
+   "group": "car"
+  },
+  {
+   "id": "11-wheel-rear",
+   "name": "wheel-rear",
+   "z": 8,
+   "file": "11-wheel-rear.webp",
+   "left": 92.643,
+   "top": 63.281,
+   "width": 5.534,
+   "height": 18.945,
+   "originX": 45.88,
+   "originY": 52.58,
+   "group": "car"
+  },
+  {
+   "id": "09-car-body",
+   "name": "car-body",
+   "z": 9,
+   "file": "09-car-body.webp",
+   "left": 39.974,
+   "top": 34.57,
+   "width": 58.724,
+   "height": 45.215,
+   "originX": 49.45,
+   "originY": 103.89,
+   "group": "car"
+  },
+  {
+   "id": "08-driver",
+   "name": "driver",
+   "z": 10,
+   "file": "08-driver.webp",
+   "left": 68.424,
+   "top": 38.477,
+   "width": 12.174,
+   "height": 14.844,
+   "originX": 63.64,
+   "originY": 89.47,
+   "group": "car"
+  }
+ ]
+}

@@ -3,7 +3,6 @@ import { View, type ImageStyle, type StyleProp } from 'react-native';
 
 // Arte de design/illustrations (R-020), recortado y en WebP liviano por mobile/assets/illustrations.
 const art = {
-  welcome: { source: require('../../../assets/illustrations/welcome.webp'), ratio: 960 / 597 },
   'empty-history': { source: require('../../../assets/illustrations/empty-history.webp'), ratio: 480 / 322 },
   offline: { source: require('../../../assets/illustrations/offline.webp'), ratio: 480 / 656 },
   'location-unavailable': { source: require('../../../assets/illustrations/location-unavailable.webp'), ratio: 480 / 386 },
