@@ -25,3 +25,6 @@ mobile/android/
 
 # Sesiones temporales del guion de capturas (scripts/ux-capture.mjs)
 *ux-session*.json
+
+# Copia fija de la API para pruebas de interfaz (scripts/api-snapshot.mjs): incluye variables locales
+.claude/api-snapshot/

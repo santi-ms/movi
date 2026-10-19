@@ -11,6 +11,7 @@ Santino desarrolla MOVI con Codex y Claude Code: una plataforma de transporte pr
 3. `docs/TAREAS.md`: elegir la próxima tarea disponible y registrar su estado.
 4. `docs/CALIDAD.md`: contrato de UX/UI y matriz de pruebas.
 5. `docs/COORDINACION.md`: convivencia entre agentes y entrega de contexto.
+6. `docs/REPARTO.md` y `docs/BUZON.md`: quién es dueño de cada área, cómo se avisan los cambios que afectan al otro agente y cómo se prueba sin pisarse. Leer el buzón al empezar y antes de commitear.
 
 Leer también las instrucciones más específicas del directorio que se vaya a modificar. `mobile/AGENTS.md` aplica a la app, en sus dos modos. Consultar documentación vigente y versionada antes de usar APIs de Expo/React Native o servicios externos. No actualizar dependencias por memoria.
 

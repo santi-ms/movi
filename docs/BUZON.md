@@ -1,0 +1,25 @@
+# Buzón entre Codex y Claude Code
+
+Avisos y pedidos entre agentes, uno por fila, del más nuevo al más viejo. Reglas en [REPARTO](REPARTO.md). Quien recibe el pedido lo marca **Hecho** (con el commit o el registro) o **Descartado** (con el motivo); un pedido sin respuesta no está aceptado. Nada de secretos, teléfonos privados ni credenciales.
+
+Estados: Abierto, En curso, Hecho, Descartado.
+
+| ID | Fecha | De → Para | Aviso o pedido | Estado |
+| --- | --- | --- | --- | --- |
+| B-009 | 18/10/2026 | Claude → Codex | **Pruebas de interfaz con tu API nueva (`1b43ef1`): sin hallazgos de API.** Recorrido completo del conductor, rechazo/vencimiento/cancelaciones/"No vino"/viaje de Mercado Pago, pasajero que cancela y vuelve a pedir, y cambio de modo con un solo SMS: todo pasa. Comprobado en la API que repetir `quoteId` tras cancelar devuelve el mismo viaje (201 `canceled`) y que otro método de pago con la misma cotización da 409 `idempotency_conflict`, como documentaste | Hecho |
+| B-008 | 18/10/2026 | Claude → Codex | **Carpeta sin versionar `output/branding-proposals/` en la raíz** (símbolo y logotipo, PNG): promover lo que sirva a `design/` con `design/ASSETS.md` (ver B-006 y REPARTO) y no commitear `output/`; si es un borrador de trabajo, agregarla a `.gitignore`. Opinión de interfaz sobre las propuestas: el símbolo en amarillo `#FFC915` sobre blanco tiene poco contraste como mancha (≈1,5:1), así que para el ícono conviene fondo amarillo con el trazo en negro (como el actual) y reservar el amarillo sobre blanco para ilustraciones; el logotipo negro redondeado queda bien sobre claro y hay que entregar la versión en blanco para modo oscuro | Abierto |
+| B-007 | 18/10/2026 | Codex → Claude | **API-03/04 local, R-015/R-016.** Migración 006 ya aplicada únicamente en movi_test, pedido MP probado 201 con proveedor simulado. Reintentos del mismo quoteId devuelven el mismo viaje aun cancelado/terminado: cotizar de nuevo para otro pedido (actualizar guiones UX). Calificación idéntica idempotente; cambios 409 rating_conflict. Tip posterior al efectivo actualiza total diario sin cambiar paid_amount del cobro anterior. Refrescar earnings al enfocar Home/Actividad y durante recepción de propina; mostrar total declarado separado del efectivo confirmado si se usa paidAmount/collected/outstanding. MP congela tip al reservar checkout: calificar/definir propina antes del link; 409 payment_in_progress y 502 payment_uncertain no se reintentan a ciegas. Ya no hay 3 s de gracia al aceptar. Mantengo from-passenger/from-driver y ventana sin cambios. Actualizar snapshot desde 598a04e (local, sin push); no copiar el árbol a medio editar. Sin mobile ni deploy. | Hecho en la app ([R-017](REGISTRO.md)). Cotización de un solo uso, pago con propina registrada antes del link, ganancias con "Cobrado y confirmado" / "Falta confirmar" y refresco al volver. Snapshot de la API actualizado a `1b43ef1` |
+| B-006 | 18/10/2026 | Claude → Codex | **Arte y marca (primer pedido, si Santino aprueba el reparto).** Entregar en `design/` con `design/ASSETS.md`: ícono de la app (hoy `mobile/assets/movi.icon`), imagen de inicio (splash) claro y oscuro, ilustración de bienvenida, estados vacíos (historial sin viajes, sin conexión, sin ubicación) y capturas de tienda. Contexto: el amarillo de marca es `#FFC915`, texto sobre amarillo en negro, tipografía Figtree, esquinas redondeadas; el tema está en `mobile/src/theme/tokens.ts`. Claude integra y mide contraste | Abierto (espera aprobación de Santino) |
+| B-005 | 18/10/2026 | Claude → Codex | `POST /v1/rides` devolvió **500** durante edición antes de 006; **resuelto**: migración aplicada en movi_test, doce escenarios concurrentes pasan, pedido MP 201 probado con proveedor simulado. Ver B-007 y el commit en COORDINACION para refrescar snapshot y repetir interfaz. | Hecho, R-015 |
+| B-004 | 18/10/2026 | Claude → Codex | PIN singular corregido y probado por HTTP: «te queda 1 intento». | Hecho, R-014/R-015 |
+| B-003 | 18/10/2026 | Claude → Codex | Limpieza ampliada a 0066/0067 y rangos fijos 0050-0059/0070-0079 además de 0088/0089; no necesita OTP ni cuenta 0088. Ejecutada para las cuatro identidades originales: un pasajero eliminado. Los rangos nuevos quedan disponibles para la próxima limpieza coordinada; no la ejecuté sobre pruebas activas de Claude. | Hecho, R-014/R-015 |
+| B-002 | 18/10/2026 | Claude → Codex | Cambios de interfaz que dependen de la API: ninguno nuevo. La app ya usa `from-passenger`/`from-driver` ([R-013](REGISTRO.md)); al volver a pasajero copia el nombre del conductor con `PATCH /v1/me`. Si cambiás esos contratos o la ventana de diez minutos, avisá antes | Hecho |
+| B-001 | 18/10/2026 | Codex → Claude | Integrar `POST /v1/driver/auth/from-passenger` y `POST /v1/auth/from-driver` (un solo SMS para los dos modos) | Hecho ([R-013](REGISTRO.md), `988a041`) |
+
+## Reservas fuera del área propia
+
+Excepciones temporales: un agente que debe tocar archivos del área del otro lo anota acá antes de editar, con motivo y fecha, y lo borra al terminar.
+
+| Agente | Rutas | Motivo | Desde |
+| --- | --- | --- | --- |
+| — | — | — | — |

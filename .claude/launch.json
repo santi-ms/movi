@@ -28,6 +28,21 @@
       }
     },
     {
+      "name": "api-ux-snap",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        ".claude/api-snapshot/api",
+        "run",
+        "dev"
+      ],
+      "port": 8788,
+      "env": {
+        "PORT": "8788",
+        "SIMULATED_DRIVERS": "false"
+      }
+    },
+    {
       "name": "app-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
