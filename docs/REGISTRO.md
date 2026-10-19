@@ -207,6 +207,14 @@ Verificado: la auditoría pasa de 12 zonas chicas, 2 imágenes y 5 pantallas sin
 
 Límites: no es VoiceOver; orden de lectura, anuncios en vivo, foco y el deslizador de finalizar necesitan un iPhone; no se declaró ningún soporte en las etiquetas de accesibilidad de la tienda.
 
+## R-029 — Sitio web: landing animada con la escena por capas (WEB-01, prototipo)
+
+18/10/2026, Claude Code. Santino confirmó en el chat que quiere dominio propio y una landing con los botones a App Store y Google Play y animaciones al deslizar. Prototipo local en `site/` (Astro 5.18 + GSAP/ScrollTrigger; ver [site/README.md](../site/README.md)): inicio con la escena de `design/layers` (R-026) armada por capas (cada pieza WebP recortada a su contenido y ubicada en % del lienzo: 204 KB en total frente a 10 MB de los SVG con PNG incrustados), entrada por partes (el auto llega, la persona saluda, el árbol y el farol se mecen) y parallax al deslizar; historia fija "Del toque al destino" con la ruta que se dibuja y el auto que la recorre; conductores con un importe de ejemplo que cuenta; seguridad con el PIN; cierre con botones "Próximamente"; páginas legales y de soporte en preparación con `noindex`. Textos acordes a [SITIO-PROPUESTA](../docs/SITIO-PROPUESTA.md) (sin promesas de tarifa, plazos ni cobertura).
+
+Verificado en Chromium: 1280×800 y 390×844 sin desborde horizontal ni errores de consola (videos y capturas en `docs/evidence/sitio`); el fondo y la barra cambian por sección; con "reducir movimiento" no hay fijado ni animación y todo se lee (con fondos propios por sección); sin JavaScript los pasos quedan uno debajo del otro; `npm run build` genera 4 páginas estáticas (unos 420 KB); páginas legales con `noindex`. Corregido durante las pruebas: el cambio de fondo calculaba mal las posiciones porque se creaba antes de la historia fija (ScrollTrigger exige crear en orden de página), y con "reducir movimiento" la sección oscura quedaba ilegible porque el fondo dependía de la animación.
+
+Límites: nada está publicado ni hay dominio; no se midió Lighthouse ni un teléfono real; los textos legales siguen siendo borradores de Codex sin conectar; `npm audit` marca advisories de Astro 5 en funciones que el sitio no usa (la corrección es subir a Astro 7, que pide Node ≥ 22.22); la licencia de GSAP ("no charge") se verifica antes de publicar; las insignias oficiales de las tiendas se agregan al publicar.
+
 ## Plantilla de nueva entrega
 
 ```text

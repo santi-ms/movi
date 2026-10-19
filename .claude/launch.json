@@ -114,6 +114,21 @@
         "EXPO_PUBLIC_API_URL": "http://localhost:8788",
         "EXPO_PUBLIC_FONT_SCALE": "2"
       }
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "site",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4321",
+        "--host"
+      ],
+      "port": 4321
     }
   ]
 }

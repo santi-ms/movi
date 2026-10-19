@@ -1,0 +1,35 @@
+---
+import { storeLinks } from '../config';
+
+// Mientras las apps no estén publicadas, los botones dicen "Próximamente" y no llevan a ningún lado.
+// Al publicar se completan los enlaces en src/config.ts y se reemplazan por las insignias oficiales de cada tienda
+// (App Store y Google Play tienen reglas de uso: no se deben modificar).
+const stores = [
+  { key: 'ios', label: 'App Store', small: 'Descargá en el', href: storeLinks.ios },
+  { key: 'android', label: 'Google Play', small: 'Disponible en', href: storeLinks.android },
+] as const;
+---
+
+<div class="stores">
+  {
+    stores.map((s) =>
+      s.href ? (
+        <a class="store" href={s.href}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.2l4.1-4.1 1.4 1.4L12 17 6.5 11.5l1.4-1.4 4.1 4.1V3zM5 19h14v2H5z" /></svg>
+          <span>
+            <small>{s.small}</small>
+            <strong>{s.label}</strong>
+          </span>
+        </a>
+      ) : (
+        <span class="store is-soon" role="img" aria-label={`${s.label}: próximamente`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.2l4.1-4.1 1.4 1.4L12 17 6.5 11.5l1.4-1.4 4.1 4.1V3zM5 19h14v2H5z" /></svg>
+          <span>
+            <small>Próximamente en</small>
+            <strong>{s.label}</strong>
+          </span>
+        </span>
+      ),
+    )
+  }
+</div>

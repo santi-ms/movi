@@ -1,0 +1,17 @@
+---
+// Palabra "movi" (arte de design/brand/wordmark-*.svg). Toma el color del texto que la rodea.
+interface Props {
+  height?: number;
+}
+const { height = 30 } = Astro.props;
+const width = Math.round((height * 1075) / 360);
+---
+
+<svg role="img" aria-label="MOVI" width={width} height={height} viewBox="0 0 1075 360">
+  <g fill="none" stroke="currentColor" stroke-width="72" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 280V170C70 65 220 65 220 170V280 M220 170C220 65 370 65 370 170V280"></path>
+    <circle cx="540" cy="190" r="90"></circle>
+    <path d="M725 107L815 280L905 107 M1000 160V280"></path>
+  </g>
+  <circle cx="1000" cy="65" r="37" fill="currentColor"></circle>
+</svg>
