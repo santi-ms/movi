@@ -3,6 +3,7 @@ import { ArrowLeft, MapPin, RotateCw, ShieldCheck, StickyNote, User } from 'luci
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 
+import { Illustration } from '@/components/art/Illustration';
 import { VehicleArt } from '@/components/art/Vehicles';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -113,7 +114,7 @@ export function OptionsPanel(p: Props) {
       {p.needsOrigin ? (
         <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.originGate}>
           <View style={[styles.originCard, { backgroundColor: t.infoSoft }]}>
-            <MapPin size={22} color={t.info} strokeWidth={2.3} />
+            <Illustration name="location-unavailable" width={64} />
             <View style={styles.flex}>
               <Text variant="headline">¿Desde dónde salís?</Text>
               <Text variant="subhead" color="textSecondary">

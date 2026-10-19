@@ -1,10 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Car, ChevronLeft, RotateCw, Star, WifiOff } from 'lucide-react-native';
+import { ChevronLeft, RotateCw, Star } from 'lucide-react-native';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Illustration } from '@/components/art/Illustration';
 import { RouteSketch } from '@/components/art/RouteSketch';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -125,9 +126,7 @@ export default function Activity() {
           ) : q.isError ? (
             // Sin datos por un error: no decir "todavía no viajaste" cuando no lo sabemos.
             <Animated.View entering={FadeInDown.springify()} style={styles.empty} accessibilityLiveRegion="polite">
-              <View style={[styles.emptyIcon, { backgroundColor: t.dangerSoft }]}>
-                <WifiOff size={32} color={t.danger} strokeWidth={2} />
-              </View>
+              <Illustration name="offline" width={96} />
               <Text variant="title3">No pudimos cargar tus viajes</Text>
               <Text variant="subhead" color="textSecondary" align="center">
                 {q.error instanceof ApiError ? q.error.message : 'Revisá tu conexión e intentá de nuevo.'}
@@ -136,9 +135,7 @@ export default function Activity() {
             </Animated.View>
           ) : (
             <Animated.View entering={FadeInDown.springify()} style={styles.empty}>
-              <View style={[styles.emptyIcon, { backgroundColor: t.accentSoft }]}>
-                <Car size={34} color={t.text} strokeWidth={2} />
-              </View>
+              <Illustration name="empty-history" width={150} />
               <Text variant="title3">Todavía no viajaste</Text>
               <Text variant="subhead" color="textSecondary" align="center">
                 Cuando hagas tu primer viaje, vas a ver acá el recorrido, el precio y el recibo.

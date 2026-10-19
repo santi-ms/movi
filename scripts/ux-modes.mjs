@@ -17,6 +17,10 @@
 //          pantallas principales de los dos modos con texto grande simulado: levantar la app web con
 //          EXPO_PUBLIC_FONT_SCALE=1.4 (o 2) y pasar APP_URL y TEXT_SCALE con el mismo valor (configuraciones
 //          `app-web-ux-text14` y `app-web-ux-text20` de .claude/launch.json). Cuenta sintética 11 0000 0080-0087.
+//   art
+//          arte de design/ integrado (R-020): bienvenida del pasajero (normal, chica 320x568 y oscura) y del
+//          conductor, historial vacío y con error de conexión, y "¿Desde dónde salís?" sin ubicación. Cuenta
+//          sintética 11 0000 0080-0087 al azar, eliminada al final por API.
 //   driver-edge
 //          casos límite del conductor: pedido rechazado, pedido vencido, el pasajero cancela en camino,
 //          el conductor cancela, "No vino" (espera 2 min) y viaje de Mercado Pago. Cuentas sintéticas
@@ -55,11 +59,11 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const problems = [];
 const json = (r) => r.json();
 
-async function open({ scheme = 'light', viewport = { width: 390, height: 844 } } = {}) {
+async function open({ scheme = 'light', viewport = { width: 390, height: 844 }, geo = true } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({
     viewport, deviceScaleFactor: 1, colorScheme: scheme, locale: 'es-AR',
-    timezoneId: 'America/Argentina/Buenos_Aires', geolocation: { latitude: -27.4862, longitude: -55.1196 }, permissions: ['geolocation'],
+    timezoneId: 'America/Argentina/Buenos_Aires', ...(geo ? { geolocation: { latitude: -27.4862, longitude: -55.1196 }, permissions: ['geolocation'] } : {}),
   });
   context.setDefaultTimeout(25000);
   const page = await context.newPage();
@@ -735,7 +739,82 @@ async function phaseText() {
   log('limpieza texto: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
 }
 
+/** Arte de design/ integrado: bienvenida, estados vacíos, error de conexión y sin ubicación. */
+async function phaseArt() {
+  const phone = `11 0000 008${Math.floor(Math.random() * 8)}`;
+  const otp = await call('POST', '/v1/auth/otp/start', { phone });
+  const token = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+  const user = (await call('PATCH', '/v1/me', { firstName: 'Arte' }, token)).user;
+  const seedScript = ([r, pf]) => {
+    if (localStorage.getItem('seeded')) return;
+    localStorage.setItem('seeded', '1');
+    localStorage.setItem('movi.session', r);
+    localStorage.setItem('movi.prefs', pf);
+  };
+  const seedArgs = [
+    JSON.stringify({ state: { token, user }, version: 0 }),
+    JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [] }, version: 0 }),
+  ];
+  const wide = async (h, path) => {
+    const over = await h.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 1) problems.push(`arte: ${path} se desborda ${over}px a lo ancho`);
+  };
+
+  // Bienvenida sin sesión: normal, chica y oscura; y la del conductor
+  for (const [tag, opts] of [['claro', {}], ['chico', { viewport: { width: 320, height: 568 } }], ['oscuro', { scheme: 'dark' }]]) {
+    const h = await open(opts);
+    try {
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Tu ciudad', 40000);
+      await h.page.waitForTimeout(2500);
+      await wide(h, `/welcome ${tag}`);
+      await h.shot(`arte-1-bienvenida-${tag}`, 0);
+      if (tag === 'claro') {
+        await h.page.goto(`${BASE}/driver/welcome`);
+        await h.wait('Empezar', 30000);
+        await h.shot('arte-2-bienvenida-conductor', 1500);
+      }
+    } catch (e) { problems.push(`arte bienvenida ${tag}: ${e.message.split('\n')[0]}`); await h.shot(`arte-error-${tag}`, 100).catch(() => {}); }
+    await h.browser.close();
+  }
+
+  // Historial vacío y con error de conexión (se corta /v1/rides)
+  for (const [tag, scheme, offline] of [['vacio', 'light', false], ['vacio-oscuro', 'dark', false], ['sin-conexion', 'light', true]]) {
+    const h = await open({ scheme });
+    try {
+      await h.context.addInitScript(seedScript, seedArgs);
+      if (offline) await h.context.route('**/v1/rides?*', (route) => route.abort());
+      if (offline) await h.context.route('**/v1/rides', (route) => route.abort());
+      await h.page.goto(`${BASE}/activity`);
+      await h.wait(offline ? 'No pudimos cargar tus viajes' : 'Todavía no viajaste', 40000);
+      await h.shot(`arte-3-historial-${tag}`, 1200);
+    } catch (e) { problems.push(`arte historial ${tag}: ${e.message.split('\n')[0]}`); await h.shot(`arte-error-historial-${tag}`, 100).catch(() => {}); }
+    await h.browser.close();
+  }
+
+  // Sin ubicación: "¿Desde dónde salís?"
+  const nog = await open({ geo: false });
+  try {
+    await nog.context.addInitScript(seedScript, seedArgs);
+    await nog.page.goto(`${BASE}/home`);
+    await nog.wait('¿A dónde vamos?', 40000);
+    await nog.page.waitForTimeout(2500);
+    await nog.shot('arte-4-inicio-sin-ubicacion', 0);
+    await nog.tap(nog.page.getByTestId('home-search'));
+    await nog.page.getByTestId('search-input').fill('terminal');
+    await nog.wait('Terminal de Ómnibus de Oberá', 20000);
+    await nog.tap(nog.page.getByText('Terminal de Ómnibus de Oberá'));
+    await nog.wait('¿Desde dónde salís?', 30000);
+    await nog.shot('arte-5-desde-donde-salis', 1200);
+  } catch (e) { problems.push(`arte sin ubicación: ${e.message.split('\n')[0]}`); await nog.shot('arte-error-ubicacion', 100).catch(() => {}); }
+  await nog.browser.close();
+
+  const status = (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status;
+  log('limpieza arte: pasajero', status);
+}
+
 const run = {
+  art: phaseArt,
   text: phaseText,
   'rider-retry': phaseRiderRetry,
   'driver-edge': phaseDriverEdge,

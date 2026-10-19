@@ -175,6 +175,16 @@ Verificado: fase `text` a ×1,4 sin desbordes horizontales (antes, dos pantallas
 
 Límites: solo la escala tipográfica del tema se simula (el texto con tamaño propio no); el tope ×1,4 deja sin soporte las tallas de accesibilidad de iOS y no se probó ×2; lector de pantalla, movimiento reducido, foco y teclado siguen pendientes en dispositivo; nada se verificó en un iPhone.
 
+## R-022 — Arte de Codex integrado en la app (B-012)
+
+18/10/2026, Claude Code. Integración de `design/` (R-020) en `mobile/`, sin tocar `design/`. **Marca:** `assets/images/icon.png` y el paquete de Icon Composer `movi.icon` (misma marca sobre amarillo), ícono adaptativo de Android recalculado para la zona segura (símbolo al 55% del lienzo; fondo amarillo y versión monocromática) y favicon; `components/art/Logo.tsx` dibuja símbolo (`RouteSymbol`, `LogoMark`) y palabra (`Wordmark`) como vectores con los trazos de `design/brand`. **Inicio:** splash con el símbolo negro sobre amarillo y blanco sobre `#0A0B0E`, a `imageWidth` 240. **Ilustraciones** (`components/art/Illustration.tsx`, WebP recortado: 111 KB la de bienvenida y entre 19 y 26 KB las otras, decorativas y ocultas al lector de pantalla): bienvenida del pasajero sobre una tarjeta blanca (el auto amarillo se pierde sobre el amarillo de la marca), historial vacío, error de conexión del historial y la tarjeta "¿Desde dónde salís?". Se retiró `WelcomeMap.tsx`, que quedó sin uso. El símbolo del conductor en su bienvenida pasa de 64 a 88 px.
+
+Verificado: fase nueva `art` de `scripts/ux-modes.mjs` (bienvenida normal, 320×568 y oscura, bienvenida del conductor, historial vacío claro y oscuro, error de conexión simulado cortando `/v1/rides`, sin ubicación) con evidencia en `docs/evidence/arte`; vista previa del ícono plano, recortado en círculo y en cuadrado redondeado (el símbolo queda dentro de la zona segura); `tsc`, `lint:offline` sin advertencias, `expo-doctor` 20/20, `expo export --platform ios` (7,7 MB, antes 7,0) y 26 pruebas de la API.
+
+Corrección de privacidad (B-013/B-014 de Codex): el diálogo de eliminar cuenta del pasajero dejó de decir que el historial queda "anonimizado" y avisa que la cuenta de conductor se elimina aparte (y al revés en el modo conductor); en APPLE-REVIEW se quitó "no se comparte con terceros" porque rutas y búsquedas envían coordenadas a Google, OSRM o Photon, y se agregó cómo se borra y a quién se envía qué, con enlace a [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md). Falta adaptar la app a los 409 nuevos de la API cuando Codex avise el commit.
+
+Decisiones y límites: el splash claro se mantiene amarillo (continúa el ícono y la bienvenida) en lugar del blanco de `design/splash`, a confirmar con Santino ([BUZON](BUZON.md) B-012); con trazo negro, las ilustraciones pierden parte del contorno en modo oscuro pero se leen por el relleno; el splash, el ícono recortado por el sistema (incluido el de capas de iOS 26) y el tema de íconos de Android no se vieron en un dispositivo; las capturas de tienda de `design/store` siguen siendo borradores web y necesitan capturas nativas.
+
 ## Plantilla de nueva entrega
 
 ```text
