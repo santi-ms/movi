@@ -20,4 +20,10 @@ Antes de App Store: reemplazar cada fuente por captura nativa de la build candid
 
 ## Reproducir y verificar
 
+## Bienvenida por capas (B-016 / R-026)
+
+Entrega en [layers/LAYERS.md](layers/LAYERS.md): once elementos independientes en SVG transparente de 1536×1024, con PNG fuente, orden de apilado y pivotes. Incluye cuerpo/brazo separados, carrocería sin conductor y dos ruedas. Los SVG contienen raster incrustado y alineación, no trazado vectorial puro; las fuentes PNG no se apilan directamente. Previews estáticos claro/oscuro y manifest layout.json revisados. Ilustración original sin reemplazar; Claude integra, optimiza y verifica movimiento reducido, peso/rendimiento y articulaciones antes de usar. No integrar previews opacos como capas.
+
+## Comandos del paquete
+
 Desde raíz, con dependencias ya disponibles: fijar MOVI_ASSET_MODULES al directorio node_modules que contiene sharp y ejecutar `node design/build-assets.mjs`, luego `node design/audit-assets.mjs`. No instala dependencias ni consume servicios. Requiere propuestas originales en output/ para recrear references/ y Figtree instalada en mobile/node_modules para títulos; los SVG/PNG finales ya están versionados y no necesitan esas dependencias para usarse. audit.json mide pares de colores planos y dimensiones/canal alfa, no certifica accesibilidad de pantallas. build-assets no regenera las ilustraciones AI.
