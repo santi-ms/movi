@@ -34,7 +34,7 @@ import { backgroundSupported, requestBackgroundPermission, setBackgroundTracking
 import { useChatSeen } from '@/driver/store/chat';
 import { usePrefs } from '@/driver/store/prefs';
 import { useSession } from '@/driver/store/session';
-import { gutter, useTheme } from '@/theme';
+import { gutter, useTextScale, useTheme } from '@/theme';
 
 type Phase = 'loading' | 'offline' | 'idle' | 'offer' | 'collect' | 'accepted' | 'arrived' | 'in_progress';
 
@@ -58,6 +58,9 @@ const explainBackground = () =>
 export default function Home() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  // Con texto grande la barra superior no alcanza: el importe sale de ahí (sigue en el panel "Importe de hoy").
+  const textScale = useTextScale();
+  const bigText = textScale > 1.15;
   const map = useRef<MoviMapHandle>(null);
   const visibleHeight = useSharedValue(320);
   const [sheetH, setSheetH] = useState(320);
@@ -211,7 +214,7 @@ export default function Home() {
   const topInset = insets.top + 64;
   const mapPadding = { top: topInset, right: 0, bottom: sheetH - 16, left: 0 };
   // Las etiquetas ("Retiro · Plaza San Martín") miden hasta ~220 px y van centradas en el punto: sin margen se cortan.
-  const fitPadding = { top: 50, right: 104, bottom: 36, left: 104 };
+  const fitPadding = { top: 50, right: 104 * textScale, bottom: 36, left: 104 * textScale };
   const frameCamera = useEffectEvent(() => {
     const m = map.current;
     if (!m || userMoved) return;
@@ -410,14 +413,16 @@ export default function Home() {
             <OnlineSwitch online={online} busy={actions.online.isPending || actions.offline.isPending || phase === 'loading'} onToggle={toggle} />
           )}
 
-          <PressableScale onPress={goEarnings} accessibilityLabel={today ? `Importe de hoy: ${money(today.total)}` : 'Ver actividad'} scaleTo={0.94}>
-            <Glass interactive style={styles.earnPill}>
-              <Wallet size={16} color={t.text} strokeWidth={2.3} />
-              <Text variant="subhead" weight="extrabold" tabular>
-                {today ? money(today.total) : '$0'}
-              </Text>
-            </Glass>
-          </PressableScale>
+          {bigText ? null : (
+            <PressableScale onPress={goEarnings} accessibilityLabel={today ? `Importe de hoy: ${money(today.total)}` : 'Ver actividad'} scaleTo={0.94}>
+              <Glass interactive style={styles.earnPill}>
+                <Wallet size={16} color={t.text} strokeWidth={2.3} />
+                <Text variant="subhead" weight="extrabold" tabular>
+                  {today ? money(today.total) : '$0'}
+                </Text>
+              </Glass>
+            </PressableScale>
+          )}
         </View>
       </View>
 

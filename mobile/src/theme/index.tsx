@@ -1,9 +1,9 @@
 import { createContext, use, type ReactNode } from 'react';
-import { Platform, useColorScheme, type ViewStyle } from 'react-native';
+import { Platform, useColorScheme, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { usePrefs } from '@/store/prefs';
 
-import { palettes, type Palette } from './tokens';
+import { emulatedTextScale, maxTextScale, palettes, type Palette } from './tokens';
 
 export * from './tokens';
 
@@ -18,6 +18,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   return use(ThemeContext);
+}
+
+/** Escala de texto efectiva: la del sistema (Texto más grande de iOS) hasta el tope, o la simulada en la web de pruebas. */
+export function useTextScale() {
+  const { fontScale } = useWindowDimensions();
+  return emulatedTextScale !== 1 ? emulatedTextScale : Math.min(fontScale, maxTextScale);
 }
 
 /** Sombra suave y consistente entre plataformas. */

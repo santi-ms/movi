@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 
-import { font, type, useTheme, type Palette, type TypeVariant } from '@/theme';
+import { font, maxTextScale, type, useTheme, type Palette, type TypeVariant } from '@/theme';
 
 type ColorKey = 'text' | 'textSecondary' | 'textTertiary' | 'textInverse' | 'onPrimary' | 'onAccent' | 'success' | 'danger' | 'info' | 'accent';
 
@@ -17,7 +17,7 @@ export function Text({ variant = 'body', color = 'text', weight, align, tabular,
   const resolved = color in t ? (t[color as keyof Palette] as string) : color;
   return (
     <RNText
-      maxFontSizeMultiplier={1.4}
+      maxFontSizeMultiplier={maxTextScale}
       {...rest}
       style={[
         type[variant],

@@ -120,19 +120,30 @@ export const font = {
   extrabold: 'Figtree_800ExtraBold',
 } as const;
 
+/**
+ * Solo para pruebas en la vista web (`EXPO_PUBLIC_FONT_SCALE`, ver docs/UX.md): simula el texto grande de iOS, que en
+ * el teléfono aplica el sistema hasta el tope `maxFontSizeMultiplier` de `Text`. Sin la variable, o fuera de la web,
+ * no hace nada.
+ */
+export const emulatedTextScale = typeof document !== 'undefined' ? Number(process.env.EXPO_PUBLIC_FONT_SCALE) || 1 : 1;
+/** Tope del texto ampliado por el sistema (Texto más grande de iOS): hasta ×1,4 los paneles y botones se acomodan. */
+export const maxTextScale = 1.4;
+const scaled = <T extends { fontSize: number; lineHeight: number }>(style: T): T =>
+  emulatedTextScale === 1 ? style : { ...style, fontSize: style.fontSize * emulatedTextScale, lineHeight: style.lineHeight * emulatedTextScale };
+
 export const type = {
-  display: { fontFamily: font.extrabold, fontSize: 38, lineHeight: 42, letterSpacing: -1 },
-  title1: { fontFamily: font.extrabold, fontSize: 29, lineHeight: 35, letterSpacing: -0.6 },
-  title2: { fontFamily: font.bold, fontSize: 23, lineHeight: 29, letterSpacing: -0.35 },
-  title3: { fontFamily: font.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 },
-  headline: { fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.1 },
-  body: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, letterSpacing: 0 },
-  callout: { fontFamily: font.medium, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
-  subhead: { fontFamily: font.medium, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
-  footnote: { fontFamily: font.medium, fontSize: 14, lineHeight: 19, letterSpacing: 0 },
-  caption: { fontFamily: font.semibold, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.1 },
-  overline: { fontFamily: font.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.9, textTransform: 'uppercase' as const },
-  price: { fontFamily: font.extrabold, fontSize: 18, lineHeight: 23, letterSpacing: -0.2 },
+  display: scaled({ fontFamily: font.extrabold, fontSize: 38, lineHeight: 42, letterSpacing: -1 }),
+  title1: scaled({ fontFamily: font.extrabold, fontSize: 29, lineHeight: 35, letterSpacing: -0.6 }),
+  title2: scaled({ fontFamily: font.bold, fontSize: 23, lineHeight: 29, letterSpacing: -0.35 }),
+  title3: scaled({ fontFamily: font.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 }),
+  headline: scaled({ fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.1 }),
+  body: scaled({ fontFamily: font.medium, fontSize: 17, lineHeight: 24, letterSpacing: 0 }),
+  callout: scaled({ fontFamily: font.medium, fontSize: 16, lineHeight: 22, letterSpacing: 0 }),
+  subhead: scaled({ fontFamily: font.medium, fontSize: 15, lineHeight: 20, letterSpacing: 0 }),
+  footnote: scaled({ fontFamily: font.medium, fontSize: 14, lineHeight: 19, letterSpacing: 0 }),
+  caption: scaled({ fontFamily: font.semibold, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.1 }),
+  overline: scaled({ fontFamily: font.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.9, textTransform: 'uppercase' as const }),
+  price: scaled({ fontFamily: font.extrabold, fontSize: 18, lineHeight: 23, letterSpacing: -0.2 }),
 } as const;
 
 export type TypeVariant = keyof typeof type;

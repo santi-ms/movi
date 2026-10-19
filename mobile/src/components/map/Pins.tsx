@@ -4,7 +4,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { TopDownCar } from '@/components/art/Vehicles';
 import { Text } from '@/components/ui/Text';
 import type { LatLng, NearbyCar } from '@/lib/types';
-import { brand, elevation, useTheme } from '@/theme';
+import { brand, elevation, useTextScale, useTheme } from '@/theme';
 
 import { MapMarker } from './MoviMap';
 import { useGlide } from './useGlide';
@@ -24,9 +24,10 @@ export function StopPin({ coordinate, kind }: { coordinate: LatLng; kind: 'origi
 /** Globo con texto arriba de un punto ("Recogida · 3 min"). */
 export function PinLabel({ coordinate, title, detail }: { coordinate: LatLng; title: string; detail?: string }) {
   const t = useTheme();
-  const width = Math.min(220, 26 + title.length * 7.4 + (detail ? 50 : 0));
+  const scale = useTextScale();
+  const width = Math.min(220, 26 + title.length * 7.4 + (detail ? 50 : 0)) * scale;
   return (
-    <MapMarker coordinate={coordinate} anchor={{ x: 0.5, y: 1.35 }} size={{ width, height: 36 }} zIndex={6}>
+    <MapMarker coordinate={coordinate} anchor={{ x: 0.5, y: 1.35 }} size={{ width, height: 36 * scale }} zIndex={6}>
       <Animated.View entering={ZoomIn.springify().damping(15).delay(120)} style={[styles.label, { backgroundColor: t.bgElevated }, elevation(2, t)]}>
         {detail ? (
           <View style={[styles.labelChip, { backgroundColor: t.primary }]}>
