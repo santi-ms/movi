@@ -1,6 +1,6 @@
 // Control de publicación: falla si el sitio compilado todavía tiene textos sin aprobar. Se corre con `npm run build:release`.
 // Reglas (docs/SITIO-PROPUESTA.md): no publicar marcadores [PENDIENTE: …], ni páginas "borrador", ni `noindex` en las legales.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const dist = resolve(process.cwd(), 'dist');
@@ -19,6 +19,8 @@ const walk = (dir) => {
   }
 };
 walk(dist);
+// El prototipo en Vercel lleva un encabezado noindex en vercel.json: hay que sacarlo al publicar
+if (existsSync('vercel.json') && /noindex/i.test(readFileSync('vercel.json', 'utf8'))) problems.push('vercel.json: el encabezado X-Robots-Tag noindex del prototipo sigue puesto');
 if (problems.length) {
   console.error('NO SE PUEDE PUBLICAR:\n - ' + problems.join('\n - '));
   process.exit(1);

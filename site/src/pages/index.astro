@@ -1,12 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import StoreButtons from '../components/StoreButtons.astro';
-import SceneHero from '../components/SceneHero.astro';
 
 // Palabras del titular, cada una en su propio contenedor para que suban una por una.
 const title = ['Tu', 'ciudad,', 'a', 'un', 'toque.'];
-const ROUTE =
-  'M50 320 C50 250 200 270 200 200 C200 130 70 150 70 90 C70 50 150 40 230 50';
 ---
 
 <Base
@@ -31,8 +28,9 @@ const ROUTE =
         <StoreButtons />
         <p class="scroll-hint" aria-hidden="true">Deslizá para ver cómo funciona ↓</p>
       </div>
-      <div class="hero-art">
-        <SceneHero />
+      <div class="hero-art" role="img" aria-label="Una ciudad en 3D: un auto amarillo da la vuelta por la avenida y frena a buscar a un pasajero.">
+        <img class="poster" src="/img/city-hero.webp" alt="" width="903" height="868" loading="lazy" decoding="async" />
+        <canvas class="stage" aria-hidden="true"></canvas>
       </div>
     </div>
   </section>
@@ -60,25 +58,9 @@ const ROUTE =
           </div>
         </div>
       </div>
-      <div class="route-card" aria-hidden="true">
-        <svg viewBox="0 0 300 360" role="presentation" focusable="false">
-          <g stroke="#EFE7CC" stroke-width="3">
-            {[60, 120, 180, 240, 300].map((v) => <line x1="0" x2="300" y1={v} y2={v} />)}
-            {[60, 120, 180, 240].map((v) => <line y1="0" y2="360" x1={v} x2={v} />)}
-          </g>
-          <path d={ROUTE} fill="none" stroke="#E4DAB8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path id="route" d={ROUTE} fill="none" stroke="#0E0F13" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path>
-          <circle cx="50" cy="320" r="14" fill="#fff" stroke="#0E0F13" stroke-width="7"></circle>
-          <g id="pin" transform="translate(230 50)">
-            <circle r="17" fill="#0E0F13"></circle>
-            <circle r="6" fill="#FFC915"></circle>
-          </g>
-          <g id="car" transform="translate(230 50) rotate(90)">
-            <rect x="-10" y="-19" width="20" height="38" rx="7" fill="#FFC915" stroke="#0E0F13" stroke-width="3"></rect>
-            <rect x="-6.5" y="-10" width="13" height="10" rx="2.5" fill="#0E0F13"></rect>
-            <rect x="-6.5" y="6" width="13" height="6" rx="2" fill="#0E0F13" opacity="0.7"></rect>
-          </g>
-        </svg>
+      <div class="route-card" role="img" aria-label="Un mapa en 3D: el auto sale de un punto, recorre la ciudad por las calles y llega al pin del destino.">
+        <img class="poster" src="/img/city-route.webp" alt="" width="805" height="945" loading="lazy" decoding="async" />
+        <canvas class="stage" aria-hidden="true"></canvas>
       </div>
     </div>
   </section>

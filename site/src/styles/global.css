@@ -238,16 +238,49 @@ body[data-theme='ink'] .store {
   color: var(--warm);
 }
 
+/* Escenas 3D: el lienzo (canvas) dibuja con three.js; la imagen fija solo se ve sin JavaScript o si el 3D falla. */
 .hero-art {
-  background: var(--white);
-  border-radius: var(--radius);
-  padding: clamp(10px, 2vw, 18px);
-  box-shadow: 0 30px 60px -30px rgba(14, 15, 19, 0.45);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.96;
 }
 
-.hero-art img {
+@media (min-width: 900px) {
+  /* La ciudad se asoma un poco hacia el margen para que entre entera sin achicar el titular */
+  .hero-art {
+    width: calc(100% + var(--gutter));
+    margin-right: calc(var(--gutter) * -1);
+  }
+}
+
+.stage,
+.poster {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+}
+
+.poster {
+  object-fit: contain;
+}
+
+.stage {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.stage.ready {
+  opacity: 1;
+}
+
+.has-js .poster {
+  display: none;
+}
+
+.has-js .scene-failed .poster {
+  display: block;
 }
 
 .scroll-hint {
@@ -331,18 +364,14 @@ body[data-theme='ink'] .store {
 }
 
 .route-card {
+  position: relative;
+  overflow: hidden;
   background: var(--white);
   border-radius: var(--radius);
-  padding: 8px;
   box-shadow: 0 30px 60px -30px rgba(14, 15, 19, 0.45);
   width: min(100%, 460px);
+  height: min(62svh, 540px);
   justify-self: center;
-}
-
-.route-card svg {
-  width: 100%;
-  height: auto;
-  max-height: 62svh;
 }
 
 /* Sin JavaScript o con "reducir movimiento": los tres pasos se ven uno debajo del otro y la ruta completa. */
@@ -585,10 +614,10 @@ body[data-theme='ink'] .store {
   font-weight: 700;
 }
 
-/* En celulares la historia fija tiene que entrar entera en la pantalla: título, paso y ruta. */
+/* En celulares la historia fija tiene que entrar entera en la pantalla: título, paso y mapa. */
 @media (max-width: 899px) {
-  .route-card svg {
-    max-height: 40svh;
+  .route-card {
+    height: 40svh;
   }
 }
 
