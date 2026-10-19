@@ -6,7 +6,7 @@ Entrega funcional de Codex, 18/10/2026. Entorno de verificación: API local y Ne
 
 ## Qué puede hacerse
 
-Bienvenida → celular → OTP → registro recuperable → revisión de estado → jornada → oferta → retiro → PIN → viaje → efectivo → actividad/historial/detalle. Cuenta incluye apariencia, navegación, sonido, cierre de sesión y eliminación con confirmación escrita. Ayuda conserva la referencia del viaje.
+Entrada de la app ("Quiero manejar" o "Entrar como conductor") → celular → OTP → registro recuperable → revisión de estado → jornada → oferta → retiro → PIN → viaje → efectivo → actividad/historial/detalle. Cuenta incluye apariencia, navegación, sonido, cierre de sesión y eliminación con confirmación escrita. Ayuda conserva la referencia del viaje.
 
 Las rutas operativas requieren sesión, ficha y aprobación; los enlaces directos también pasan por Expo Router Protected. El servidor conserva sus controles independientes. Al arrancar/volver al foreground se consulta el perfil; al salir/vencer la sesión se vacían consultas y contadores de chat y se solicita detener el tracking. Una respuesta 401 de un token viejo no cierra una sesión nueva.
 
@@ -18,7 +18,7 @@ Las solicitudes tienen límite de 15 segundos, incluida la lectura del cuerpo. U
 
 | Caso | Evidencia / resultado |
 | --- | --- |
-| Bienvenida, ingreso y sesión | Navegación web real con teléfono sintético y OTP de desarrollo; sesión recuperada tras recarga |
+| Entrada, ingreso y sesión | Navegación web real con teléfono sintético y OTP de desarrollo; sesión recuperada tras recarga |
 | Borrador de persona/vehículo | Completar, recargar antes de enviar y recuperar los seis campos; registro guardado y patente normalizada |
 | Pendiente/suspendido | Fixture aislada cambia exclusivamente la cuenta sintética; /home redirige a /pending; actualización muestra suspensión |
 | Viaje al reabrir | Se preparó viaje sintético mediante API y se recuperó en /home, en llegada |

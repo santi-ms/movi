@@ -118,7 +118,7 @@ async function rideToEnd(page, suffix, { extras = false } = {}) {
 async function phaseLight() {
   const { browser, context, page } = await open({});
   await page.goto(BASE);
-  await text(page, 'Tu ciudad', 40000);
+  await text(page, 'Bienvenido', 40000);
   await shot(page, 'welcome-light', 2500);
   await tap(page, page.getByText('Ver precios sin cuenta'));
   await text(page, 'Activá tu ubicación');
@@ -248,9 +248,9 @@ async function phaseDark() {
 async function phaseCompact() {
   const fresh = await open({ w: 320, h: 568 });
   await fresh.page.goto(BASE);
-  await text(fresh.page, 'Tu ciudad', 40000);
+  await text(fresh.page, 'Bienvenido', 40000);
   await shot(fresh.page, 'welcome-compact', 2500);
-  await tap(fresh.page, fresh.page.getByText('Continuar con mi celular'));
+  await tap(fresh.page, fresh.page.getByText('Quiero viajar'));
   await text(fresh.page, '¿Cuál es tu celular?');
   await fresh.page.getByTestId('phone-input').fill(PHONE);
   await shot(fresh.page, 'phone-compact');

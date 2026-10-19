@@ -2,11 +2,11 @@
   {
     "pantalla": "Bienvenida",
     "ruta": "/welcome",
-    "interactive": 2,
+    "interactive": 4,
     "nameless": [],
     "small": [],
     "headings": [
-      "Tu ciudad,\na un toque."
+      "Bienvenido\na MOVI"
     ],
     "images": []
   },
@@ -22,13 +22,13 @@
     "images": []
   },
   {
-    "pantalla": "Bienvenida del conductor",
-    "ruta": "/driver/welcome",
-    "interactive": 2,
+    "pantalla": "Ingreso del conductor",
+    "ruta": "/driver/auth/phone",
+    "interactive": 4,
     "nameless": [],
     "small": [],
     "headings": [
-      "Tu camino.\nMás posibilidades."
+      "Tu celular, tu cuenta"
     ],
     "images": []
   },
@@ -109,7 +109,7 @@
     "nameless": [],
     "small": [],
     "headings": [
-      "Buenas noches, Accesible"
+      "Buen día, Accesible"
     ],
     "images": []
   },
