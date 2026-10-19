@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Wordmark } from '@/components/art/Logo';
-import { WelcomeMap } from '@/components/art/WelcomeMap';
+import { Illustration } from '@/components/art/Illustration';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { openLegal, support } from '@/lib/support';
@@ -19,6 +19,9 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const markWelcomeSeen = usePrefs((s) => s.markWelcomeSeen);
   const [artH, setArtH] = useState(260);
+  const { width: screenW } = useWindowDimensions();
+  // La ilustración (3:2) se ajusta al espacio libre: con texto grande o pantallas chicas se achica en vez de cortarse.
+  const artW = Math.max(150, Math.min(screenW - gutter * 2 - 24, (artH - 24) * (960 / 597)));
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
@@ -28,7 +31,9 @@ export default function Welcome() {
       </Animated.View>
 
       <View style={styles.art} onLayout={(e) => setArtH(e.nativeEvent.layout.height)}>
-        <WelcomeMap maxHeight={artH} />
+        <View style={styles.artCard}>
+          <Illustration name="welcome" width={artW} />
+        </View>
       </View>
 
       <View style={styles.copy}>
@@ -84,6 +89,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: brand.yellow, paddingHorizontal: gutter },
   header: { alignItems: 'flex-start' },
   art: { flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 120 },
+  artCard: { backgroundColor: '#FFFFFF', borderRadius: 32, padding: 12, alignItems: 'center', justifyContent: 'center' },
   copy: { gap: 12, marginBottom: 24 },
   lead: { maxWidth: 340 },
   actions: { gap: 6 },
