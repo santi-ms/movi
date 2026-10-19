@@ -71,7 +71,7 @@ Almacenamiento en el teléfono: token de sesión en el llavero (`expo-secure-sto
 
 | Elemento | Quién | Estado |
 | --- | --- | --- |
-| Nombre público único y subtítulo | Santino (con Codex) | Pendiente; el nombre bajo el ícono sigue siendo MOVI |
+| Nombre público único y subtítulo | Santino (con Codex) | Nombre creado el 19/10/2026: `MOVI: Viajes en tu ciudad` (genérico a propósito hasta confirmar qué categorías y ciudades se habilitan); subtítulo pendiente (idea: "Precio cerrado antes de subir", 29 caracteres); el nombre bajo el ícono sigue siendo MOVI |
 | Descripción, palabras clave y texto promocional | Codex redacta, Santino aprueba | Pendiente |
 | URL de política de privacidad y URL de soporte | Santino (LEG-01, NEG-03) | **Bloquea el envío**; sin ellas la app no muestra enlaces legales. Se publicarán en el sitio (`site/`, WEB-01, B-017) cuando se compre el dominio y se aprueben los textos |
 | Categoría y cuestionario de edad | Santino | Pendiente (sugerencia a evaluar: Viajes) |
