@@ -1,19 +1,6 @@
 ---
-import Base from '../layouts/Base.astro';
-import { supportEmail } from '../config';
+import LegalPage from '../components/LegalPage.astro';
+import markdown from '../content/legal/terminos.md?raw';
 ---
 
-<Base title="Términos y condiciones — MOVI" description="Las reglas para usar MOVI como pasajero y como conductor." noindex>
-  <div class="wrap">
-    <article class="prose">
-      <h1>Términos y condiciones</h1>
-      <p>Las reglas para usar MOVI como pasajero y como conductor.</p>
-      <p class="notice" role="note">Esta página está en preparación. El texto definitivo lo define el titular del servicio antes de publicar la app (LEG-01); no son términos vigentes.</p>
-      <h2>Reglas de uso</h2>
-      <p>
-        Mientras tanto, la app solo se prueba con personas invitadas.
-        {supportEmail ? <>Escribinos a <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</> : null}
-      </p>
-    </article>
-  </div>
-</Base>
+<LegalPage title="Términos y condiciones" description="Las reglas para usar MOVI como pasajero y como conductor." markdown={markdown} />

@@ -1,19 +1,6 @@
 ---
-import Base from '../layouts/Base.astro';
-import { supportEmail } from '../config';
+import LegalPage from '../components/LegalPage.astro';
+import markdown from '../content/legal/privacidad.md?raw';
 ---
 
-<Base title="Política de privacidad — MOVI" description="Qué datos usa MOVI, para qué, con quién se comparten y cómo pedir que se borren." noindex>
-  <div class="wrap">
-    <article class="prose">
-      <h1>Política de privacidad</h1>
-      <p>Qué datos usa MOVI, para qué, con quién se comparten y cómo pedir que se borren.</p>
-      <p class="notice" role="note">Esta página está en preparación. El texto definitivo lo define el titular del servicio antes de publicar la app (LEG-01); no es una política vigente.</p>
-      <h2>Cómo se tratan tus datos</h2>
-      <p>
-        Mientras tanto, la app solo se prueba con personas invitadas.
-        {supportEmail ? <>Escribinos a <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</> : null}
-      </p>
-    </article>
-  </div>
-</Base>
+<LegalPage title="Política de privacidad" description="Qué datos usa MOVI, para qué, con quién se comparten y cómo pedir que se borren." markdown={markdown} />
