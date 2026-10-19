@@ -39,7 +39,7 @@ if (useSession.persist.hasHydrated()) useSession.setState({ hydrated: true });
 
 /** Adónde tiene que ir el conductor según el estado de su cuenta. */
 export function homeFor(s: Pick<SessionState, 'token' | 'account' | 'driver'>) {
-  if (!s.token || !s.account) return '/driver/auth/phone' as const;
+  if (!s.token || !s.account) return '/auth/methods?mode=driver' as const;
   if (!s.driver) return '/driver/signup' as const;
   if (s.account.status !== 'approved') return '/driver/pending' as const;
   return '/driver/home' as const;

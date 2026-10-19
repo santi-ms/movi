@@ -56,7 +56,7 @@ export default function Profile() {
           autoComplete="email"
           error={error}
         />
-        <TextField label="Celular" icon={Phone} value={user ? prettyPhone(user.phone) : ''} editable={false} hint="Para cambiar tu número, escribinos a soporte." />
+        <TextField label="Celular" icon={Phone} value={user?.phone ? prettyPhone(user.phone) : ''} placeholder="Sin celular" editable={false} hint={user?.phone ? 'Para cambiar tu número, escribinos a soporte.' : 'Ingresaste con Google o Apple y todavía no cargaste un celular.'} />
       </View>
     </Screen>
   );

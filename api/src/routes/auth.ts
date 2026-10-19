@@ -6,8 +6,9 @@ import { ApiError, parse } from "../lib/errors.js";
 import { normalizeArPhone } from "../lib/phone.js";
 import { requireAuth, type AppEnv } from "../middleware/auth.js";
 import { consumeOtp, startOtp } from "../services/otp.js";
+import { smsEnabled } from "../services/sms.js";
 import { isDriverReviewPhone } from '../services/review.js';
-import { assertLinkable, linkIdentity, phoneForIdentity, providerList, providersEnabled, readLinkToken, signLinkToken, verifyIdToken, type LinkPayload } from '../services/social.js';
+import { assertLinkable, linkIdentity, providerList, providersEnabled, readLinkToken, signLinkToken, socialAccount, verifyIdToken, type LinkPayload } from '../services/social.js';
 import { env } from '../env.js';
 
 const SESSION_DAYS = 120;
@@ -21,7 +22,7 @@ auth.post("/otp/start", async (c) => {
 
 type UserRow = {
   id: string;
-  phone: string;
+  phone: string | null;
   first_name: string | null;
   last_name: string | null;
   email: string | null;
@@ -30,33 +31,12 @@ type UserRow = {
   is_new: boolean;
 };
 
-/**
- * Crea o recupera la cuenta del celular y abre una sesión. `verified` indica que el celular se verificó recién
- * por SMS: solo así la sesión puede abrir el otro modo sin otro código. Con `link` se completan los datos vacíos.
- */
-async function signInPassenger(phone: string, device: string | undefined, verified: boolean, link: LinkPayload | null) {
-  const [found] = (await db()`
-    insert into users (phone, is_review) values (${phone}, ${isDriverReviewPhone(phone)})
-    on conflict (phone) do update set updated_at = now()
-      where not users.is_review or ${env.mode === 'demo'}
-    returning id, phone, first_name, last_name, email, rating, created_at, (xmax = 0) as is_new
-  `) as UserRow[];
-  if (!found) throw new ApiError(500, "user_upsert_failed", "No pudimos crear tu cuenta.");
-  let user = found;
-  if (link) {
-    const [filled] = (await db()`
-      update users set first_name = coalesce(first_name, ${link.firstName}), last_name = coalesce(last_name, ${link.lastName}),
-        email = coalesce(email, ${link.email})
-      where id = ${user.id} returning first_name, last_name, email
-    `) as Pick<UserRow, "first_name" | "last_name" | "email">[];
-    if (filled) user = { ...user, ...filled };
-  }
-
+/** Abre la sesión. `verified`: el celular se verificó recién por SMS (solo así puede abrir el otro modo sin otro código). */
+async function startPassengerSession(user: UserRow, device: string | undefined, verified: boolean) {
   const token = newSessionToken();
   await db()`insert into sessions (user_id, token_hash, device, expires_at, phone_verified_at)
     values (${user.id}, ${sha256(token)}, ${device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval,
       case when ${verified}::boolean then clock_timestamp() end)`;
-
   return {
     token,
     isNew: user.is_new || !user.first_name,
@@ -72,6 +52,28 @@ async function signInPassenger(phone: string, device: string | undefined, verifi
   };
 }
 
+/** Cuenta del celular verificado por SMS (la crea si no existe). Con `link` vincula Google/Apple y completa los datos vacíos. */
+async function signInPassenger(phone: string, device: string | undefined, link: LinkPayload | null) {
+  const [found] = (await db()`
+    insert into users (phone, is_review) values (${phone}, ${isDriverReviewPhone(phone)})
+    on conflict (phone) do update set updated_at = now()
+      where not users.is_review or ${env.mode === 'demo'}
+    returning id, phone, first_name, last_name, email, rating, created_at, (xmax = 0) as is_new
+  `) as UserRow[];
+  if (!found) throw new ApiError(500, "user_upsert_failed", "No pudimos crear tu cuenta.");
+  let user = found;
+  if (link) {
+    await linkIdentity(link, 'rider', user.id);
+    const [filled] = (await db()`
+      update users set first_name = coalesce(first_name, ${link.firstName}), last_name = coalesce(last_name, ${link.lastName}),
+        email = coalesce(email, ${link.email})
+      where id = ${user.id} returning first_name, last_name, email
+    `) as Pick<UserRow, "first_name" | "last_name" | "email">[];
+    if (filled) user = { ...user, ...filled };
+  }
+  return startPassengerSession(user, device, true);
+}
+
 auth.post("/otp/verify", async (c) => {
   const body = parse(
     z.object({
@@ -84,10 +86,9 @@ auth.post("/otp/verify", async (c) => {
   );
   // Si viene de Google o Apple, se comprueba antes de gastar el código que el vínculo se pueda hacer.
   const link = body.linkToken ? readLinkToken(body.linkToken) : null;
-  if (link) await assertLinkable(link, normalizeArPhone(body.phone));
+  if (link) await assertLinkable(link, 'rider', normalizeArPhone(body.phone));
   const phone = await consumeOtp(body.phone, body.code);
-  if (link) await linkIdentity(link, phone);
-  return c.json(await signInPassenger(phone, body.device, true, link));
+  return c.json(await signInPassenger(phone, body.device, link));
 });
 
 const socialInput = z.object({
@@ -100,19 +101,29 @@ const socialInput = z.object({
   device: z.string().max(120).optional(),
 });
 
-/** Qué formas de ingreso con cuenta externa están disponibles (la app esconde las que no). */
-auth.get("/providers", (c) => c.json(providersEnabled()));
+/**
+ * Qué formas de ingreso hay: Google y Apple (si están configurados), si el ingreso por celular funciona (hay SMS, o es
+ * desarrollo o demo con teléfonos autorizados) y si el celular verificado es obligatorio para una cuenta nueva.
+ */
+auth.get("/providers", (c) =>
+  c.json({ ...providersEnabled(), phone: smsEnabled() || env.otpDevMode || env.mode === "demo", phoneRequired: env.requireVerifiedPhone }),
+);
 
 auth.post("/social", async (c) => {
   const body = parse(socialInput, await c.req.json());
   const profile = await verifyIdToken(body.provider, body.idToken, body.nonce);
-  const phone = await phoneForIdentity(profile.provider, profile.subject);
-  // Identidad conocida: entra directo (sin SMS; la sesión no puede abrir el modo conductor sin verificar el celular).
-  if (phone) return c.json({ status: "signed_in" as const, ...(await signInPassenger(phone, body.device, false, null)) });
   const firstName = profile.firstName ?? body.firstName ?? null;
   const lastName = profile.lastName ?? body.lastName ?? null;
-  const linkToken = signLinkToken({ provider: profile.provider, subject: profile.subject, email: profile.email, firstName, lastName });
-  return c.json({ status: "phone_required" as const, linkToken, profile: { firstName, lastName, email: profile.email } });
+  const link: LinkPayload = { provider: profile.provider, subject: profile.subject, email: profile.email, firstName, lastName };
+  // Identidad ya vinculada: entra directo. Si es nueva y no se exige celular verificado, se crea la cuenta sin celular.
+  const account = await socialAccount('rider', link, !env.requireVerifiedPhone);
+  if (account) {
+    const [user] = (await db()`select id, phone, first_name, last_name, email, rating, created_at from users where id = ${account.id}`) as Omit<UserRow, 'is_new'>[];
+    if (!user) throw new ApiError(500, "user_missing", "No pudimos abrir tu cuenta.");
+    // La sesión no verifica ningún celular: no puede abrir el modo conductor por el atajo de otro SMS.
+    return c.json({ status: "signed_in" as const, ...(await startPassengerSession({ ...user, is_new: account.created }, body.device, false)) });
+  }
+  return c.json({ status: "phone_required" as const, linkToken: signLinkToken(link), profile: { firstName, lastName, email: profile.email } });
 });
 
 auth.post("/logout", requireAuth, async (c) => {

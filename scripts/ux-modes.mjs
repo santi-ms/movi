@@ -18,8 +18,8 @@
 //          EXPO_PUBLIC_FONT_SCALE=1.4 (o 2) y pasar APP_URL y TEXT_SCALE con el mismo valor (configuraciones
 //          `app-web-ux-text14` y `app-web-ux-text20` de .claude/launch.json). Cuenta sintética 11 0000 0080-0087.
 //   social
-//          ingreso con Google y Apple (R-036): formas de ingreso, vinculo con el codigo, error, sin formas externas,
-//          conductor y pantalla chica. Pide la app web con EXPO_PUBLIC_SOCIAL_TEST=1 (configuracion app-web-ux-social,
+//          ingreso con Google y Apple (R-036 y R-038): formas de ingreso, vinculo con el codigo, error, sin formas externas,
+//          cuentas sin celular (pasajero y conductor con celular de contacto), conductor y pantalla chica. Pide la app web con EXPO_PUBLIC_SOCIAL_TEST=1 (configuracion app-web-ux-social,
 //          puerto 8086, y APP_URL=http://localhost:8086); los tokens y las respuestas de /v1/auth/social se simulan.
 //   welcome
 //          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
@@ -1192,18 +1192,20 @@ async function phaseWelcome() {
 async function phaseSocial() {
   const LINK = 'l1.prueba-de-interfaz.firma';
   const profile = { firstName: 'Pia', lastName: 'Lopez', email: 'pia@example.com' };
-  const providers = (both = true) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ google: both, apple: both }) });
-  const setup = async (h, { available = true, social } = {}) => {
+  const providers = (both = true, extra = {}) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ google: both, apple: both, phone: true, phoneRequired: true, ...extra }) });
+  const setup = async (h, { available = true, social, providers: extra = {} } = {}) => {
     await h.context.addInitScript(() => {
       globalThis.__MOVI_SOCIAL_TEST__ = { google: { idToken: 'g'.repeat(40) }, apple: { idToken: 'a'.repeat(40), firstName: 'Ana', lastName: 'Gomez' } };
     });
-    await h.context.route('**/v1/auth/providers', (route) => route.fulfill(providers(available)));
+    await h.context.route('**/v1/auth/providers', (route) => route.fulfill(providers(available, extra)));
     const sent = { social: [], verify: [], driverSocial: [], driverVerify: [] };
     const body = (route) => { try { return JSON.parse(route.request().postData() ?? '{}'); } catch { return {}; } };
     await h.context.route('**/v1/auth/social', (route) => { sent.social.push(body(route)); return social ? route.fulfill({ status: social.status ?? 200, contentType: 'application/json', body: JSON.stringify(social.body) }) : route.abort(); });
     await h.context.route('**/v1/driver/auth/social', (route) => { sent.driverSocial.push(body(route)); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'phone_required', linkToken: LINK, profile }) }); });
-    await h.context.route('**/v1/auth/otp/verify', (route) => { sent.verify.push(body(route)); return route.continue(); });
-    await h.context.route('**/v1/driver/auth/otp/verify', (route) => { sent.driverVerify.push(body(route)); return route.continue(); });
+    // El vínculo de la prueba no está firmado por la API: se anota lo que manda la app y el código se verifica de verdad sin él.
+    const verifyWithoutLink = (list) => (route) => { const sentBody = body(route); list.push(sentBody); const { linkToken: _link, ...rest } = sentBody; return route.continue({ postData: JSON.stringify(rest) }); };
+    await h.context.route('**/v1/auth/otp/verify', verifyWithoutLink(sent.verify));
+    await h.context.route('**/v1/driver/auth/otp/verify', verifyWithoutLink(sent.driverVerify));
     return sent;
   };
   const phoneNumber = () => `11 0000 008${Math.floor(Math.random() * 8)}`;
@@ -1347,6 +1349,80 @@ async function phaseSocial() {
       problems.push(`social E: ${e.message.split('\n')[0]}`);
       await h.shot('social-error-E', 100).catch(() => {});
     }
+    await h.browser.close();
+  }
+
+  // G. Sin celular obligatorio: se entra con Google y listo (sin celular ni código); el celular ni se ofrece si no funciona
+  {
+    const h = await open();
+    let riderToken = null;
+    try {
+      const otp = await call('POST', '/v1/auth/otp/start', { phone: phoneNumber() });
+      riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+      const me = (await call('GET', '/v1/me', undefined, riderToken)).user;
+      const sent = await setup(h, {
+        providers: { phone: false, phoneRequired: false },
+        social: { body: { status: 'signed_in', token: riderToken, isNew: true, user: { ...me, phone: null, firstName: null } } },
+      });
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Bienvenido', 40000);
+      await h.tap(h.page.getByTestId('welcome-rider'));
+      await h.wait('¿Cómo querés', 15000);
+      h.check((await h.page.getByTestId('methods-phone').count()) === 0, 'si el ingreso por celular no funciona, no se ofrece');
+      h.check((await h.page.getByText('verificar tu celular una sola vez').count()) === 0, 'y no se pide verificar el celular');
+      await h.shot('social-8-sin-celular', 500);
+      await h.tap(h.page.getByTestId('social-google'));
+      await h.wait('¿Cómo te llamás?', 15000);
+      h.check(h.path() === '/auth/name' && sent.verify.length === 0, 'la cuenta nueva sigue al nombre, sin pasar por celular ni código');
+      h.check((await h.store('movi.session'))?.token === riderToken, 'la sesión queda guardada');
+    } catch (e) {
+      problems.push(`social G: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-G', 100).catch(() => {});
+    }
+    if (riderToken) log('limpieza social G: pasajero', (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${riderToken}` } }).catch(() => ({ status: 'error' }))).status);
+    await h.browser.close();
+  }
+
+  // H. Conductor que entró con Google sin celular: el registro pide un celular de contacto
+  {
+    const h = await open();
+    let driverToken = null;
+    try {
+      const otp = await call('POST', '/v1/driver/auth/otp/start', { phone: phoneNumber() });
+      const verified = await call('POST', '/v1/driver/auth/otp/verify', { phone: otp.phone, code: otp.devCode });
+      driverToken = verified.token;
+      const account = { ...verified.account, phone: null };
+      await setup(h, { providers: { phone: false, phoneRequired: false } });
+      await h.context.route('**/v1/driver/auth/social', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'signed_in', token: driverToken, isNew: true, account, driver: null }) }));
+      await h.context.route('**/v1/driver/me', async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        await route.fulfill({ response: res, json: { ...body, account: { ...body.account, phone: null } } });
+      });
+      await h.page.goto(`${BASE}/welcome`);
+      await h.wait('Bienvenido', 40000);
+      await h.tap(h.page.getByTestId('welcome-driver'));
+      await h.wait('Para manejar con MOVI.', 15000);
+      h.check((await h.page.getByTestId('methods-phone').count()) === 0, 'el conductor tampoco ve el celular si no funciona');
+      await h.tap(h.page.getByTestId('social-google'));
+      await h.wait('Celular de contacto', 20000);
+      h.check(h.path() === '/driver/signup', `el conductor nuevo sigue a su registro (${h.path()})`);
+      await h.shot('social-9-conductor-registro', 600);
+      await h.page.getByLabel('Nombre', { exact: true }).fill('Prueba');
+      await h.page.getByLabel('Apellido', { exact: true }).fill('Social');
+      await h.tap(h.page.getByRole('button', { name: /Auto/ }));
+      await h.page.getByLabel('Marca').fill('Toyota');
+      await h.page.getByLabel('Modelo').fill('Etios');
+      await h.page.getByLabel('Color').fill('Blanco');
+      await h.page.getByLabel('Patente').fill('AB123CD');
+      await h.tap(h.page.getByText('Enviar registro'));
+      await h.wait('Ingresá un celular de contacto válido', 10000);
+      h.check(true, 'sin celular de contacto el registro avisa y no se envía');
+    } catch (e) {
+      problems.push(`social H: ${e.message.split('\n')[0]}`);
+      await h.shot('social-error-H', 100).catch(() => {});
+    }
+    if (driverToken) log('limpieza social H: conductor', (await fetch(`${API}/v1/driver/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${driverToken}` } }).catch(() => ({ status: 'error' }))).status);
     await h.browser.close();
   }
 

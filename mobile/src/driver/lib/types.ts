@@ -11,7 +11,7 @@ export type PaymentMethod = 'cash' | 'mercadopago';
 export type AccountStatus = 'pending' | 'approved' | 'suspended';
 
 /** `demo`: solo en el entorno demo y para la cuenta de revisión (pedido y ubicación simulados). */
-export type Account = { id: string; phone: string; status: AccountStatus; createdAt: string; demo?: boolean };
+export type Account = { id: string; phone: string | null; status: AccountStatus; createdAt: string; demo?: boolean };
 
 export type Vehicle = { make: string; model: string; color: string; colorHex: string; plate: string };
 
@@ -19,6 +19,8 @@ export type Driver = {
   id: string;
   firstName: string;
   lastName: string;
+  /** Celular de contacto (el de la cuenta o el que dejó al registrarse sin celular verificado). */
+  contactPhone?: string | null;
   rating: number;
   tripsCount: number;
   rideType: RideTypeId;
@@ -33,6 +35,8 @@ export type ProfileInput = {
   vehicle: { make: string; model: string; color: string; colorHex: string; plate: string };
   lat?: number;
   lng?: number;
+  /** Solo si la cuenta no tiene un celular verificado: para que lo llamen al revisar la cuenta. */
+  phone?: string;
 };
 
 export type RideStatus = 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'canceled' | 'no_drivers';

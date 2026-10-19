@@ -65,7 +65,6 @@ export default function DriverLayout() {
       <Stack.Screen name="index" options={{ animation: 'none' }} />
       <Stack.Screen name="help" />
       <Stack.Protected guard={!token}>
-        <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
         <Stack.Screen name="auth" />
       </Stack.Protected>
       <Stack.Protected guard={Boolean(token)}>

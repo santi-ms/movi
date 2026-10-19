@@ -100,7 +100,7 @@ export default function Account() {
               {fullName(user.firstName, user.lastName) || 'Tu cuenta'}
             </Text>
             <Text variant="subhead" color="textSecondary">
-              {prettyPhone(user.phone)}
+              {user.phone ? prettyPhone(user.phone) : user.email ?? `Ingresaste con tu cuenta de Google o Apple`}
             </Text>
             <View style={[styles.rating, { backgroundColor: t.bgSubtle }]}>
               <Star size={13} color={brand.yellowDeep} fill={brand.yellow} />

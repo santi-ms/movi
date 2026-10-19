@@ -27,25 +27,32 @@ Claude integró el intercambio en R-013. Cada respuesta se guarda en su almacén
 
 El contrato está probado solo localmente contra movi_test y **no está desplegado**. Antes de publicar hay que aprobar push y aplicar 005 al destino revisado; las variables de producción no se cambiaron.
 
-## Ingreso con Google y Apple (R-036, requiere migración 008)
+## Ingreso con Google y Apple (R-036 y R-038, requieren migraciones 008 y 009)
 
-La cuenta sigue siendo del **celular verificado por SMS** (una cuenta de pasajero y una de conductor por número). Google y Apple solo confirman quién es la persona: la primera vez se verifica el celular y se vincula la identidad (`auth_identities`, una por proveedor y por celular); las siguientes veces se entra directo.
+Hay dos formas de tener cuenta: con **celular verificado por SMS** (una cuenta de pasajero y una de conductor por número) y con **Google o Apple sin celular** ([R-038](REGISTRO.md)). Qué pasa la primera vez con Google o Apple lo decide `REQUIRE_VERIFIED_PHONE` (variable de la API; por defecto `false`, y el entorno demo la fuerza a `true`):
+
+- **`false` (primera beta):** `POST /v1/auth/social` (o el del conductor) crea la cuenta **sin celular** (`phone` en NULL) y abre la sesión. No hace falta SMS.
+- **`true`:** la primera vez responde `phone_required` y hay que verificar el celular por SMS, que vincula la identidad (el flujo de R-036).
+
+Las identidades (`auth_identities`: proveedor + `sub`) cuelgan de la **cuenta de cada modo** (`user_id` / `driver_account_id`), una por proveedor y por cuenta; la tabla ya no guarda el celular.
 
 | Endpoint | Authorization | Cuerpo | Respuesta |
 | --- | --- | --- | --- |
-| GET /v1/auth/providers | — | — | `{google:boolean,apple:boolean}`: qué formas de ingreso están configuradas |
-| POST /v1/auth/social | — | `{provider:'google'\|'apple',idToken,nonce?,firstName?,lastName?,device?}` | `{status:'signed_in',token,isNew,user}` si la identidad ya está vinculada; si no, `{status:'phone_required',linkToken,profile:{firstName,lastName,email}}` |
+| GET /v1/auth/providers | — | — | `{google,apple,phone,phoneRequired}`: formas configuradas (`phone`: la API puede mandar el código, por SMS o en modo desarrollo/demo) y si la primera vez se exige celular |
+| POST /v1/auth/social | — | `{provider:'google'\|'apple',idToken,nonce?,firstName?,lastName?,device?}` | `{status:'signed_in',token,isNew,user}` si la identidad ya existe o se puede crear la cuenta (`REQUIRE_VERIFIED_PHONE=false`); si no, `{status:'phone_required',linkToken,profile:{firstName,lastName,email}}` |
 | POST /v1/driver/auth/social | — | igual | igual, con `account` y `driver` en lugar de `user` |
 | POST /v1/auth/otp/verify y /v1/driver/auth/otp/verify | — | los de siempre + `linkToken?` | igual que antes; con `linkToken` vincula la identidad al celular recién verificado |
 
 - **Verificación:** la API comprueba la firma RS256 del `idToken` con las claves públicas del proveedor (con caché y rotación), el emisor, que la audiencia sea uno de los IDs de cliente configurados (`GOOGLE_CLIENT_IDS`; para Apple, `APPLE_CLIENT_IDS`, por defecto el Bundle ID `ar.movi.app`), el vencimiento y, si se envía `nonce`, que coincida (en claro o con SHA-256). El correo solo se usa si el proveedor lo marca verificado. Apple entrega el nombre solo la primera vez y fuera del token: `firstName`/`lastName` del cuerpo solo prellenan datos que la persona puede cambiar.
 - **`linkToken`:** lo firma la API (HMAC con `SECRET_KEY`), dura 15 minutos y lleva proveedor, identidad, correo y nombre. Con él, `otp/verify` primero comprueba que el vínculo se pueda hacer (antes de gastar el código) y después lo guarda. Completa nombre y correo solo donde están vacíos.
-- **Sesiones:** entrar con una identidad ya vinculada NO verifica el celular (`phone_verified_at` queda vacío): esa sesión no puede abrir el otro modo sin otro SMS. Entrar por `otp/verify` (también con `linkToken`) sí lo verifica.
+- **Cuentas sin celular:** la creación es atómica por identidad (bloqueo por proveedor y `sub`), así que dos pedidos a la vez no duplican la cuenta. `GET /v1/me` devuelve `phone: null`. Una identidad ya vinculada a una cuenta sin celular **no se puede vincular a otro celular** por `otp/verify` (409 `identity_in_use`): todavía no hay un paso para sumar un celular verificado a una cuenta que nació sin él (se hace cuando se active el SMS).
+- **Conductor sin celular:** la cuenta nace pendiente de aprobación. `PUT /v1/driver/profile` acepta `phone` (celular de contacto, formato argentino) y lo exige (400 `phone_required`) si la cuenta no tiene celular ni hay uno guardado; se guarda en `drivers.phone` y la API lo devuelve como `contactPhone`. Sirve para llamarlo y confirmar su identidad antes de aprobar la cuenta.
+- **Sesiones:** entrar con Google o Apple NO verifica ningún celular (`phone_verified_at` queda vacío): esa sesión no puede abrir el otro modo por el atajo `session-bridge` (responde 409 y la app muestra las formas de ingreso). Entrar por `otp/verify` (también con `linkToken`) sí lo verifica.
 - **Errores:** 401 `social_token_invalid` / `social_token_expired`; 501 `social_not_configured`; 503 `social_unavailable` (no se pudo pedir las claves al proveedor); 400 `link_token_invalid`; 409 `identity_in_use` (esa cuenta ya está vinculada a otro celular) y `identity_conflict` (el celular ya tiene otra cuenta de ese proveedor).
-- **Borrado de cuenta:** la identidad se elimina junto con la última cuenta del celular (la del otro modo puede seguir existiendo).
-- **Pruebas:** `SOCIAL_TEST_KEY_B64` (clave pública de prueba en base64) solo se admite en desarrollo y pruebas; el entorno la rechaza en producción, demo y Vercel. Cobertura: `tests/social.test.ts` (verificación) y `npx tsx scripts/run-integration.ts social` (diez escenarios contra movi_test).
+- **Borrado de cuenta:** la identidad se elimina cuando no queda ninguna cuenta (pasajero ni conductor) vinculada a ella; la del otro modo puede seguir existiendo. En la base ya no hay `NOT NULL` en `users.phone` ni `driver_accounts.phone`.
+- **Pruebas:** `SOCIAL_TEST_KEY_B64` (clave pública de prueba en base64) solo se admite en desarrollo y pruebas; el entorno la rechaza en producción, demo y Vercel. Cobertura: `tests/social.test.ts` y `tests/environment.test.ts` (sin base) y `npx tsx scripts/run-integration.ts social` (once escenarios contra movi_test, con y sin `REQUIRE_VERIFIED_PHONE`).
 
-Probado contra movi_test. El 19/10/2026 se aplicó la migración 008 en producción y se desplegó la API con estas rutas ([R-036](REGISTRO.md)): `GET /v1/auth/providers` responde `{google:false,apple:true}` (Google sigue sin configurar) y los endpoints sociales rechazan tokens inválidos; no se probó un ingreso real.
+Probado contra movi_test. El 19/10/2026 se aplicó la migración 008 en producción y se desplegó la API con las rutas de R-036: `GET /v1/auth/providers` respondía `{google:true,apple:true}` (Google con su ID de cliente de iOS) y los endpoints sociales rechazan tokens inválidos; no se probó un ingreso real. **La migración 009 y las cuentas sin celular (R-038) todavía no están en producción**: se aplican con aprobación de Santino, la migración **antes** de subir el código.
 
 ## Convenciones
 

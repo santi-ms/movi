@@ -1,16 +1,26 @@
 # Ingreso a MOVI: código por SMS, Google y Apple
 
-Claude Code, 19/10/2026 ([R-036](REGISTRO.md)). Contrato de la API en [API.md](API.md); evidencia en [evidence/ingreso-social](evidence/ingreso-social).
+Claude Code, 19/10/2026 ([R-036](REGISTRO.md) y [R-038](REGISTRO.md)). Contrato de la API en [API.md](API.md); evidencia en [evidence/ingreso-social](evidence/ingreso-social).
 
 ## Cómo funciona
 
-La cuenta de MOVI sigue siendo **del celular**: una cuenta de pasajero y una de conductor por número (así el pasajero y el conductor pueden comunicarse y la API puede identificar a cada persona). Hay tres formas de entrar, desde la misma pantalla (`/auth/methods`, "¿Cómo querés ingresar?"):
+Hay tres formas de entrar, desde la misma pantalla (`/auth/methods`, "¿Cómo querés ingresar?"). La primera beta sale **sin SMS**: con Google o Apple alcanza para tener cuenta (decisión de Santino del 19/10/2026, [R-038](REGISTRO.md)); el celular verificado queda como una opción que se enciende más adelante con `REQUIRE_VERIFIED_PHONE`.
 
 | Forma | Qué pasa |
 | --- | --- |
-| **Continuar con mi celular** | Se ingresa el número, llega un código de 6 números por SMS y se entra. Registrarse e ingresar es lo mismo. |
-| **Continuar con Apple** / **Continuar con Google** (primera vez) | Apple o Google confirman quién es la persona; la app le pide verificar su celular **una sola vez** con el código por SMS; desde ese momento esa cuenta de Apple/Google queda vinculada al celular y los datos que trajo (nombre, correo si está verificado) completan lo que falte. |
-| **Continuar con Apple** / **Continuar con Google** (siguientes veces) | Entra directo, sin celular ni código. Esa sesión no puede abrir el otro modo (pasajero↔conductor) sin volver a verificar el celular con SMS; cada modo guarda su propia sesión. |
+| **Continuar con Apple** / **Continuar con Google** (primera vez) | Apple o Google confirman quién es la persona y la API crea su cuenta **sin celular** (la de pasajero o la de conductor, según cómo entró). El nombre y el correo (solo si el proveedor lo marca verificado) completan lo que falte; el pasajero sigue a "¿Cómo te llamás?" si no hay nombre. |
+| **Continuar con Apple** / **Continuar con Google** (siguientes veces) | Entra directo a la misma cuenta, sin celular ni código. |
+| **Continuar con mi celular** | Se ingresa el número, llega un código de 6 números por SMS y se entra. Registrarse e ingresar es lo mismo. Solo aparece si la API puede mandar el código (SMS configurado, modo desarrollo o demo). |
+
+Cosas que cambian cuando la cuenta no tiene celular:
+
+- **Conductor:** el registro pide un **celular de contacto** (se guarda aparte; sirve para llamarlo y confirmar su identidad antes de aprobar la cuenta). Si la cuenta ya tiene un celular verificado, no se pide.
+- **Cambiar de modo (pasajero↔conductor):** como no hay un celular verificado que respalde el atajo, la app lleva a las formas de ingreso del otro modo; se vuelve a tocar Google o Apple (una vez; cada modo guarda su propia sesión y su propia cuenta).
+- **Cuenta y datos personales:** el celular se muestra como "Sin celular".
+
+### Exigir celular más adelante: `REQUIRE_VERIFIED_PHONE`
+
+Variable de la API (por defecto `false`; el entorno **demo** la fuerza a `true` porque ahí todo exige celular). Con `true`, la primera vez con Google o Apple la API responde `phone_required` y la app pide verificar el celular una sola vez con el código por SMS, que además vincula la identidad (el flujo de R-036, que sigue implementado y probado). Las cuentas que ya existan sin celular siguen entrando por su identidad. `GET /v1/auth/providers` informa `phoneRequired`, y la app solo muestra "Si elegís Apple o Google, te pedimos verificar tu celular una sola vez." cuando es `true`.
 
 Los botones de Apple y Google solo aparecen si el teléfono los puede usar **y** la API los tiene configurados; si no hay ninguno, "Quiero viajar" / "Quiero manejar" van directo al celular.
 
@@ -29,7 +39,7 @@ Nada de esto es código: son cuentas y claves que solo puede crear quien es titu
    3. *Credenciales → Crear credenciales → ID de cliente de OAuth → Tipo: iOS*, con el ID de paquete `ar.movi.app`. Copiar el **ID de cliente** (termina en `.apps.googleusercontent.com`; no es secreto).
    4. Cargar ese ID en **dos** lugares: Vercel, proyecto `movi` (la API), variable `GOOGLE_CLIENT_IDS`; y Codemagic, variable `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (grupo `default` o `vars` del workflow). Después hacer una build nueva.
    **Hecho el 19/10/2026:** proyecto de Google Cloud `MOVI` (`movi-512121`), pantalla de consentimiento Externa en modo Prueba y cliente iOS `MOVI iOS` con el ID `255422300332-0nlggq2gneakpp0pho8nq76nb4hi9nn1.apps.googleusercontent.com`. Está cargado en la API de producción (`GOOGLE_CLIENT_IDS`, que ya responde `google: true` en `/v1/auth/providers`) y en `codemagic.yaml` (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`). Falta que los testers estén en "Usuarios de prueba" y pasar la pantalla a Producción antes de lanzar.
-3. **SMS (Twilio u otro proveedor)**: sin esto **nadie puede entrar a producción por celular** (la API responde "El envío de SMS no está configurado"), y como Google y Apple también verifican el celular la primera vez, tampoco por ahí. Hace falta una cuenta, un número con SMS (o un Messaging Service) que pueda enviar a Argentina y saldo. Las variables de la API en Vercel son `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` y `TWILIO_FROM` (o `TWILIO_MESSAGING_SERVICE_SID`); el adaptador ya existe y está probado con respuestas simuladas, pero **no se probó una entrega real**. Ver INT-01 en [TAREAS](TAREAS.md).
+3. **SMS (Twilio u otro proveedor) — pospuesto**: la primera beta no lo necesita (se entra con Google o Apple). Sin SMS configurado "Continuar con mi celular" no aparece en producción. Cuando se decida sumarlo, hace falta una cuenta, un número con SMS (o un Messaging Service) que pueda enviar a Argentina y saldo. Las variables de la API en Vercel son `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` y `TWILIO_FROM` (o `TWILIO_MESSAGING_SERVICE_SID`); el adaptador ya existe y está probado con respuestas simuladas, pero **no se probó una entrega real**. Ver INT-01 en [TAREAS](TAREAS.md).
 
 ## Variables
 
@@ -39,19 +49,22 @@ Nada de esto es código: son cuentas y claves que solo puede crear quien es titu
 | API | `APPLE_CLIENT_IDS` | Opcional; por defecto `ar.movi.app` (el Bundle ID es la audiencia del token de Apple) |
 | API | `TWILIO_*` | Envío de SMS |
 | App (Codemagic) | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | El mismo ID de Google para iOS; también registra el esquema de regreso de Google |
+| API | `REQUIRE_VERIFIED_PHONE` | `true` exige verificar el celular por SMS la primera vez con Google o Apple. Por defecto `false`; el demo la fuerza a `true` |
 | App (Codemagic) | `APPLE_SIGN_IN` | Solo `false` para compilar sin la capacidad de Apple |
 | Pruebas | `SOCIAL_TEST_KEY_B64` (API), `EXPO_PUBLIC_SOCIAL_TEST` (app web) | Solo desarrollo y pruebas: la API lo rechaza en producción, demo y Vercel |
 
 ## Datos y privacidad
 
-Se guardan, por cada cuenta externa vinculada, el identificador del proveedor (`sub`) y el correo si el proveedor lo marca como verificado (tabla `auth_identities`, migración 008). El nombre y el correo solo completan campos vacíos. Al **eliminar la cuenta** se borran también las identidades cuando es la última cuenta de ese celular (la del otro modo puede seguir). Hay que reflejarlo en el inventario de datos y en las respuestas de privacidad de Apple y Google (correo electrónico; ver el aviso en [BUZON](BUZON.md)).
+Se guardan, por cada cuenta externa vinculada, el identificador del proveedor (`sub`) y el correo si el proveedor lo marca como verificado (tabla `auth_identities`, migraciones 008 y 009: cuelga de la cuenta de cada modo). El nombre y el correo solo completan campos vacíos. El conductor sin celular carga un celular de contacto (`drivers.phone`). Al **eliminar la cuenta** se borran también las identidades cuando no queda ninguna cuenta vinculada a ellas (la del otro modo puede seguir). Hay que reflejarlo en el inventario de datos y en las respuestas de privacidad de Apple y Google (correo electrónico; ver el aviso en [BUZON](BUZON.md)).
 
 ## Pruebas
 
-- `cd api && npm test` (42 pruebas sin base; `tests/social.test.ts` cubre la verificación de tokens).
-- `cd api && npx tsx scripts/run-integration.ts social` (diez escenarios contra `movi_test`: vínculo, ingreso directo, conflictos, borrado).
-- `node scripts/ux-modes.mjs <carpeta> social` con la app web `app-web-ux-social` (puerto 8086, `APP_URL=http://localhost:8086`): interfaz, lo que la app manda a la API y los dos modos; los tokens y las respuestas se simulan.
+- `cd api && npm test` (43 pruebas sin base; `tests/social.test.ts` cubre la verificación de tokens y `tests/environment.test.ts` la variable `REQUIRE_VERIFIED_PHONE`).
+- `cd api && npx tsx scripts/run-integration.ts social` (once escenarios contra `movi_test`: cuenta sin celular, vínculo con celular, ingreso directo, conflictos, borrado).
+- `node scripts/ux-modes.mjs <carpeta> social` con la app web `app-web-ux-social` (puerto 8086, `APP_URL=http://localhost:8086`): interfaz, lo que la app manda a la API y los dos modos, incluidas las cuentas sin celular y el celular de contacto del conductor; los tokens y las respuestas se simulan.
 
 ## Límites
 
-Probado en la vista web y contra `movi_test`; **no probado con una cuenta real de Apple ni de Google, ni en un iPhone**: el flujo nativo (ventana de Apple, ventana web de Google con PKCE) necesita una build. Google en Android y Apple en Android no están hechos (Android es AND-01). La migración 008 se aplicó en producción y la API con las rutas nuevas está desplegada desde el 19/10/2026 (producción responde `{google:false,apple:true}` en `/v1/auth/providers`: Apple queda habilitada por defecto y Google se activa al cargar `GOOGLE_CLIENT_IDS`).
+Probado en la vista web y contra `movi_test`; **no probado con una cuenta real de Apple ni de Google, ni en un iPhone**: el flujo nativo (ventana de Apple, ventana web de Google con PKCE) necesita una build. Google en Android y Apple en Android no están hechos (Android es AND-01). La migración 008 y la API de R-036 están en producción desde el 19/10/2026 (responde `{google:true,apple:true}` en `/v1/auth/providers`; Google con el ID de cliente de iOS ya cargado). **La migración 009 y las cuentas sin celular (R-038) todavía no están en producción**: hay que aplicarla con aprobación de Santino **antes** de subir el código, porque la API nueva escribe `user_id` / `driver_account_id` y deja de guardar el celular en `auth_identities`.
+
+Sin celular verificado hay tres límites que se aceptan para la primera beta y que se resuelven cuando se active el SMS: (1) no hay pantalla para **sumar un celular verificado** a una cuenta que nació sin él; (2) sin celular **no hay recuperación** si se pierde el acceso a la cuenta de Google o Apple; (3) la **verificación de identidad del conductor** depende del celular de contacto que carga él mismo, que no está verificado. Además, Apple puede entregar un correo de retransmisión (`privaterelay.appleid.com`) o ninguno: la app no depende del correo.

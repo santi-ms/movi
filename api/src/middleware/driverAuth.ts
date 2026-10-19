@@ -6,7 +6,7 @@ import { ApiError, unauthorized } from "../lib/errors.js";
 
 export type DriverAccount = {
   id: string;
-  phone: string;
+  phone: string | null;
   status: "pending" | "approved" | "suspended";
   driverId: string | null;
   createdAt: string;
@@ -18,7 +18,7 @@ export type DriverEnv = { Variables: { account: DriverAccount | null; driverSess
 type Row = {
   session_id: string;
   id: string;
-  phone: string;
+  phone: string | null;
   status: DriverAccount["status"];
   driver_id: string | null;
   created_at: string | Date;
