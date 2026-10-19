@@ -17,8 +17,11 @@
 //          pantallas principales de los dos modos con texto grande simulado: levantar la app web con
 //          EXPO_PUBLIC_FONT_SCALE=1.4 (o 2) y pasar APP_URL y TEXT_SCALE con el mismo valor (configuraciones
 //          `app-web-ux-text14` y `app-web-ux-text20` de .claude/launch.json). Cuenta sintética 11 0000 0080-0087.
+//   welcome
+//          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
+//          pregunta con qué modo entrar, "Volver" y "Ver precios sin cuenta". No necesita cuenta ni la API.
 //   art
-//          arte de design/ integrado (R-020): bienvenida del pasajero (normal, chica 320x568 y oscura) y del
+//          arte de design/ integrado (R-020): bienvenida (normal, chica 320x568 y oscura) y el ingreso del
 //          conductor, historial vacío y con error de conexión, y "¿Desde dónde salís?" sin ubicación. Cuenta
 //          sintética 11 0000 0080-0087 al azar, eliminada al final por API.
 //   api-errors
@@ -96,10 +99,10 @@ async function open({ scheme = 'light', viewport = { width: 390, height: 844 }, 
   return { browser, ...h };
 }
 
-/** Pasajero invitado -> cuenta -> "Manejá con MOVI" -> bienvenida del conductor. */
+/** Pasajero invitado -> cuenta, con "Manejá con MOVI" a la vista. */
 async function toDriverWelcome(h) {
   await h.page.goto(BASE);
-  await h.wait('Tu ciudad', 40000);
+  await h.wait('Bienvenido', 40000);
   await h.tap(h.page.getByText('Ver precios sin cuenta'));
   await h.tap(h.page.getByTestId('permissions-allow'));
   await h.wait('¿A dónde vamos?', 40000);
@@ -109,7 +112,6 @@ async function toDriverWelcome(h) {
 
 /** Ingreso y registro del conductor con el OTP de desarrollo de la API local. */
 async function driverSignup(h, phone, first, last) {
-  await h.tap(h.page.getByText('Empezar'));
   await h.wait('Tu celular, tu cuenta');
   await h.page.getByLabel('Celular de Argentina').fill(phone);
   await h.tap(h.page.getByText('Recibir código'));
@@ -138,18 +140,18 @@ async function phaseModes() {
     await toDriverWelcome(h);
     await h.shot('1-cuenta-pasajero-con-modo-conductor');
     await h.tap(h.page.getByText('Manejá con MOVI'));
-    await h.wait('Empezar');
-    h.check(h.path() === '/driver/welcome', `bienvenida del conductor en /driver/welcome (${h.path()})`);
-    await h.shot('2-conductor-bienvenida', 1500);
-    await h.tap(h.page.getByText('Ahora no'));
+    await h.wait('Tu celular, tu cuenta');
+    h.check(h.path() === '/driver/auth/phone', `el ingreso del conductor se abre en /driver/auth/phone (${h.path()})`);
+    await h.shot('2-conductor-ingreso', 1500);
+    await h.tap(h.page.getByLabel('Volver'));
     await h.wait('¿A dónde vamos?');
-    h.check(!h.path().startsWith('/driver'), `"Ahora no" vuelve al modo pasajero (${h.path()})`);
+    h.check(!h.path().startsWith('/driver'), `"Volver" regresa al modo pasajero (${h.path()})`);
     h.check((await h.page.evaluate(() => JSON.parse(localStorage.getItem('movi.prefs')).state.mode)) === 'rider', 'modo guardado = rider');
 
     await h.tap(h.page.getByLabel('Tu cuenta'));
     await h.wait('Conductores');
     await h.tap(h.page.getByText('Manejá con MOVI'));
-    await h.wait('Empezar');
+    await h.wait('Tu celular, tu cuenta');
     await driverSignup(h, PHONE, 'Conductor', 'Prueba');
     h.check(h.path() === '/driver/home', `cuenta aprobada en desarrollo -> /driver/home (${h.path()})`);
     await h.shot('3-conductor-inicio', 2500);
@@ -205,7 +207,7 @@ async function phaseRide() {
   try {
     await toDriverWelcome(h);
     await h.tap(h.page.getByText('Manejá con MOVI'));
-    await h.wait('Empezar');
+    await h.wait('Tu celular, tu cuenta');
     await driverSignup(h, '1100000088', 'Prueba', 'Interfaz');
     log(fixture('ride').trim().split('\n').pop());
     await h.page.reload();
@@ -271,10 +273,8 @@ async function phaseDriverFlow(tag, opts) {
   try {
     await toDriverWelcome(h);
     await h.tap(page.getByText('Manejá con MOVI'));
-    await h.wait('Empezar');
-    await h.shot(s('01-bienvenida'), 1500);
-    await h.tap(page.getByText('Empezar'));
     await h.wait('Tu celular, tu cuenta');
+    await h.shot(s('01-ingreso'), 1500);
     await page.getByLabel('Celular de Argentina').fill('1100000088');
     await h.tap(page.getByText('Recibir código'));
     await h.wait('Revisá tus mensajes');
@@ -518,7 +518,7 @@ async function phaseDriverEdge() {
   try {
     await toDriverWelcome(h);
     await h.tap(page.getByText('Manejá con MOVI'));
-    await h.wait('Empezar');
+    await h.wait('Tu celular, tu cuenta');
     await driverSignup(h, driverPhone, 'Borde', 'Casos');
     driverToken = (await h.store('movi-conductor.session'))?.token;
     await h.tap(page.getByText('Conectarme'));
@@ -706,7 +706,7 @@ async function phaseText() {
   // Sin sesión: bienvenida y celular
   const guest = await open();
   try {
-    await visit(guest, '/welcome', '01-bienvenida', 'Tu ciudad', 2500);
+    await visit(guest, '/welcome', '01-bienvenida', 'Bienvenido', 2500);
     await visit(guest, '/auth/phone', '02-celular', '¿Cuál es tu celular?');
   } catch (e) { problems.push(`texto invitado: ${e.message.split('\n')[0]}`); }
   await guest.browser.close();
@@ -778,14 +778,14 @@ async function phaseArt() {
     const h = await open(opts);
     try {
       await h.page.goto(`${BASE}/welcome`);
-      await h.wait('Tu ciudad', 40000);
+      await h.wait('Bienvenido', 40000);
       await h.page.waitForTimeout(2500);
       await wide(h, `/welcome ${tag}`);
       await h.shot(`arte-1-bienvenida-${tag}`, 0);
       if (tag === 'claro') {
-        await h.page.goto(`${BASE}/driver/welcome`);
-        await h.wait('Empezar', 30000);
-        await h.shot('arte-2-bienvenida-conductor', 1500);
+        await h.page.goto(`${BASE}/driver/auth/phone`);
+        await h.wait('Tu celular, tu cuenta', 30000);
+        await h.shot('arte-2-ingreso-conductor', 1500);
       }
     } catch (e) { problems.push(`arte bienvenida ${tag}: ${e.message.split('\n')[0]}`); await h.shot(`arte-error-${tag}`, 100).catch(() => {}); }
     await h.browser.close();
@@ -849,7 +849,7 @@ async function phaseApiErrors() {
 
     await toDriverWelcome(h);
     await h.tap(page.getByText('Manejá con MOVI'));
-    await h.wait('Empezar');
+    await h.wait('Tu celular, tu cuenta');
     await driverSignup(h, driverPhone, 'Borde', 'Errores');
     driverToken = (await h.store('movi-conductor.session'))?.token;
     await h.tap(page.getByText('Conectarme'));
@@ -1012,9 +1012,9 @@ async function phaseA11y() {
 
   const guest = await open();
   try {
-    await visit(guest, '/welcome', 'Bienvenida', 'Tu ciudad', 2500);
+    await visit(guest, '/welcome', 'Bienvenida', 'Bienvenido', 2500);
     await visit(guest, '/auth/phone', 'Celular', '¿Cuál es tu celular?');
-    await visit(guest, '/driver/welcome', 'Bienvenida del conductor', 'Empezar');
+    await visit(guest, '/driver/auth/phone', 'Ingreso del conductor', 'Tu celular, tu cuenta');
   } catch (e) { problems.push(`a11y invitado: ${e.message.split('\n')[0]}`); }
   await guest.browser.close();
 
@@ -1109,7 +1109,78 @@ async function phaseDemoNotice() {
   log('limpieza demo-aviso: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
 }
 
+/** Bienvenida de la app: registro con los dos caminos, inicio de sesión y vista sin cuenta (sin API ni cuentas). */
+async function phaseWelcome() {
+  const h = await open();
+  const stored = (key) => h.page.evaluate((k) => JSON.parse(localStorage.getItem('movi.prefs')).state[k], key);
+  try {
+    await h.page.goto(`${BASE}/welcome`);
+    await h.wait('Bienvenido', 40000);
+    for (const label of ['Quiero viajar', 'Quiero manejar', 'Iniciar sesión', 'Ver precios sin cuenta']) {
+      h.check((await h.page.getByText(label, { exact: true }).count()) > 0, `la bienvenida ofrece "${label}"`);
+    }
+    await h.shot('welcome-1-inicio', 800);
+
+    // Pasajero: registro y volver
+    await h.tap(h.page.getByTestId('welcome-rider'));
+    await h.wait('¿Cuál es tu celular?');
+    h.check(h.path() === '/auth/phone', `"Quiero viajar" abre el celular del pasajero (${h.path()})`);
+    await h.tap(h.page.getByLabel('Volver'));
+    await h.wait('Bienvenido');
+    h.check(h.path() === '/welcome', `"Volver" regresa a la bienvenida (${h.path()})`);
+
+    // Iniciar sesión: pregunta con qué modo
+    await h.tap(h.page.getByTestId('welcome-login'));
+    await h.wait('¿Con qué cuenta querés entrar?');
+    await h.shot('welcome-2-iniciar-sesion', 500);
+    await h.tap(h.page.getByTestId('welcome-back'));
+    await h.wait('Bienvenido');
+    await h.tap(h.page.getByTestId('welcome-login'));
+    await h.wait('¿Con qué cuenta querés entrar?');
+    await h.tap(h.page.getByTestId('welcome-login-rider'));
+    await h.wait('¿Cuál es tu celular?');
+    h.check(h.path() === '/auth/phone', `"Entrar como pasajero" abre el celular del pasajero (${h.path()})`);
+    await h.tap(h.page.getByLabel('Volver'));
+    // Al volver se recuerda que se estaba eligiendo con qué cuenta entrar
+    await h.wait('¿Con qué cuenta querés entrar?');
+    await h.tap(h.page.getByTestId('welcome-back'));
+    await h.wait('Bienvenido');
+
+    // Conductor: registro y volver (no hay sesión de conductor: el modo vuelve a pasajero)
+    await h.tap(h.page.getByTestId('welcome-driver'));
+    await h.wait('Tu celular, tu cuenta');
+    h.check(h.path() === '/driver/auth/phone', `"Quiero manejar" abre el ingreso del conductor (${h.path()})`);
+    h.check((await stored('mode')) === 'driver', 'modo guardado = driver mientras ingresa');
+    await h.tap(h.page.getByLabel('Volver'));
+    await h.wait('Bienvenido');
+    h.check(h.path() === '/welcome', `desde el ingreso del conductor, "Volver" regresa a la bienvenida (${h.path()})`);
+    h.check((await stored('mode')) === 'rider', 'modo guardado = rider al volver');
+
+    // Iniciar sesión como conductor
+    await h.tap(h.page.getByTestId('welcome-login'));
+    await h.tap(h.page.getByTestId('welcome-login-driver'));
+    await h.wait('Tu celular, tu cuenta');
+    h.check(h.path() === '/driver/auth/phone', `"Entrar como conductor" abre el ingreso del conductor (${h.path()})`);
+    await h.tap(h.page.getByLabel('Volver'));
+    await h.wait('Bienvenido');
+
+    // Dejar el registro a medias no da la bienvenida por vista
+    h.check((await stored('seenWelcome')) === false, 'sin registrarse ni mirar precios, la bienvenida no se da por vista');
+
+    // Ver precios sin cuenta
+    await h.tap(h.page.getByTestId('welcome-guest'));
+    await h.wait('Activá tu ubicación');
+    h.check(h.path() === '/permissions', `"Ver precios sin cuenta" sigue a la ubicación (${h.path()})`);
+    h.check((await stored('seenWelcome')) === true, 'la bienvenida se da por vista al mirar precios');
+  } catch (e) {
+    problems.push(`welcome: ${e.message.split('\n')[0]}`);
+    await h.shot('welcome-error', 100).catch(() => {});
+  }
+  await h.browser.close();
+}
+
 const run = {
+  welcome: phaseWelcome,
   'demo-aviso': phaseDemoNotice,
   a11y: phaseA11y,
   'api-errors': phaseApiErrors,
