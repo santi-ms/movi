@@ -28,3 +28,6 @@ mobile/android/
 
 # Copia fija de la API para pruebas de interfaz (scripts/api-snapshot.mjs): incluye variables locales
 .claude/api-snapshot/
+
+# Borradores de arte; los recursos entregables se versionan en design/.
+output/
