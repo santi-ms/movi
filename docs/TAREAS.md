@@ -95,3 +95,7 @@ Codex, 18/10/2026. Pantallas faltantes implementadas y circuito web con cuentas 
 
 Codex, cierre de tareas R-015/R-016 (18/10/2026): smoke conductor e inventario 56 rutas verificados. API-03/04 y QA-01 mantienen pendientes matriz ampliada/cliente real; OPS-01 espera identidad operativa/habilitación; REL-01 espera ensayo remoto y alertas. Demo: plan/variables listos, despliegue y cambios de producción expresamente pendientes de aprobación. No hay tarea reservada fuera de api/ al cierre.
 Evidencia R-014–016 guardada localmente en 598a04e, sin push; snapshot de API disponible para QA de Claude.
+
+Codex, 18/10/2026: R-020 reservado para B-006/B-008, arte en design/ y catálogo; R-019 reservado para API-01/05/06 y QA cliente-servidor. Alcance: design/, api/, scripts propios y documentación; no mobile/ ni despliegues.
+
+Codex, R-020 (18/10/2026): B-006/B-008 entregados en design/ASSETS.md; integración por Claude y capturas nativas de tienda siguen pendientes. R-019 continúa reservado a API-01/05/06. Se mantiene el plan de demo sin despliegue.

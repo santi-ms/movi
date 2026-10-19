@@ -1,0 +1,54 @@
+[
+  {
+    "file": "store/01-pedi-tu-viaje.png",
+    "source": "docs/evidence/pasajero/options-light.jpg",
+    "sourceSize": [
+      390,
+      844
+    ],
+    "outputSize": [
+      1290,
+      2796
+    ],
+    "status": "draft-web-not-for-submission"
+  },
+  {
+    "file": "store/02-segui-el-recorrido.png",
+    "source": "docs/evidence/pasajero/trip-dark.jpg",
+    "sourceSize": [
+      390,
+      844
+    ],
+    "outputSize": [
+      1290,
+      2796
+    ],
+    "status": "draft-web-not-for-submission"
+  },
+  {
+    "file": "store/03-modo-conductor.png",
+    "source": "docs/evidence/conductor/ux-03/claro/claro-18-inicio-despues-del-viaje.jpg",
+    "sourceSize": [
+      390,
+      844
+    ],
+    "outputSize": [
+      1290,
+      2796
+    ],
+    "status": "draft-web-not-for-submission"
+  },
+  {
+    "file": "store/04-tu-actividad.png",
+    "source": "docs/evidence/conductor/ux-03/claro/claro-19-importes.jpg",
+    "sourceSize": [
+      390,
+      844
+    ],
+    "outputSize": [
+      1290,
+      2796
+    ],
+    "status": "draft-web-not-for-submission"
+  }
+]

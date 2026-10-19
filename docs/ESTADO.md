@@ -75,3 +75,5 @@ Se conservaron los cambios simultáneos de Claude en la app, scripts de interfaz
 
 Codex, cierre R-015/R-016 (18/10/2026): smoke conductor final OK, con borrado de las cuentas sintéticas. Las doce pruebas de consistencia y las 24 unitarias pasan; API-03/04 y OPS-01 tienen backend y evidencia parcial, no habilitación operativa. REL-01 conserva como pendientes restauración/rollback remotos y alertas. Próxima etapa técnica: completar API-01/05/06 y negativos entre clientes; Claude verifica la actualización de ganancias y el recorrido MP de interfaz desde el snapshot del commit informado en COORDINACION/B-007. No se habilita el demo sin aprobación de Santino.
 Commit de backend/documentación de R-014–016: 598a04e, solo local; producción conserva la versión documentada anteriormente.
+
+Codex, 18/10/2026, R-020: paquete visual local en design/ASSETS.md, 30 SVG/PNG, cuatro piezas de tienda marcadas como borrador web. Ícono opaco negro/amarillo y palabra negra/blanca. Recursos candidatos de integración; no incorporados en mobile/ ni enviados a tiendas.
