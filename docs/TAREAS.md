@@ -73,6 +73,8 @@ Solicitar respuestas cuando desbloqueen un entregable concreto, agrupadas y con 
 
 ## Próxima sesión
 
+Codex, 19/10/2026, B-028: R-039–R-046 reservados, uno por bloque 1–8 de ENCARGO-CODEX. Únicamente api/ y documentación propia; movi_test con proveedores simulados. Demo B-026 pausado por Santino; sin producción, recursos nuevos, push, archivos de app/sitio/pipeline ni secretos nuevos en disco. Se ejecuta en orden; decisiones conservadoras configurables en la tabla de aportes pendientes.
+
 Codex, 19/10/2026: R-037 reservado para B-026 (primera beta aislada y después revisión social/inventario). Alcance api/, despliegue demo aprobado y documentación; sin mobile/, pipeline, SMS real, Mercado Pago ni legales. BETA-DESTINO.md concreta nombres/regiones/DB y preflight. Solicitadas aprobaciones separadas de Vercel y Neon, todavía sin respuesta; no crear recursos hasta recibirlas. Puntos 2–4 pendientes después del demo, siguiendo el orden solicitado. Sin push a main ni cambios productivos.
 
 Codex, 18/10/2026: R-028 reservado para B-010 (pedido de revisión demo y pruebas; R-025 corresponde a la accesibilidad concurrente de Claude); R-026 reservado para B-016 (capas de bienvenida); R-027 reservado para propuesta B-017. Alcance api/, design/ y documentación; no mobile/, sitio implementado, push ni despliegue. Se preservan los archivos de Claude, incluido site/ nuevo.
