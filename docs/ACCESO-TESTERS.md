@@ -1,5 +1,7 @@
 # Ingreso de testers y revisión: decisión pendiente
 
+19/10/2026, Codex, B-026/R-037: Santino solicitó ejecutar el demo aislado para la primera beta. [Destino concreto y preflight](BETA-DESTINO.md). Pendientes aprobaciones de nombres/destinos antes de crear recursos; no confundir con el demo local de movi_test. Esta beta requiere **001–008**. Para ocultar ingreso social: GOOGLE_CLIENT_IDS sin definir, APPLE_CLIENT_IDS explícitamente vacío (omitirlo habilita la audiencia predeterminada), SOCIAL_TEST_KEY_B64 ausente. Las variables operativas existentes no se modifican.
+
 ## Revisión del conductor sin segundo teléfono (local, B-010 / R-028)
 
 18/10/2026, Codex. **Implementado y probado solo en movi_test; sin despliegue ni variables remotas.** Demo público/base separada/build siguen pendientes de aprobación. Las notas de Apple no deben presentarlo como disponible en una URL hasta comprobarla.
@@ -18,7 +20,7 @@ La app ya integra from-passenger y from-driver (Claude, R-013). No necesita otra
 
 1. Aprobar nombre/destino de un proyecto Vercel de demo, raíz api y región gru1, con dominio distinto del operativo. Git debe publicar únicamente el commit revisado; no enlazar un push automático a main como forma de probarlo.
 2. Preparar DB/rol/credenciales propios en São Paulo, vacíos o con esquema y semillas sintéticas; no copiar personas, sesiones ni pagos reales. No usar la movi_test compartida durante una beta externa. Registrar manifiesto del destino aprobado antes de adaptar el provisionador privado, que hoy solo admite movi_test.
-3. Aplicar 001–007; cargar exclusivamente ciudades/tarifas y vehículos de demostración. Preparar una identidad privada de revisión para ambos modos y comprobar sus marcas is_review. No retirar guardas para reutilizar el helper contra cualquier host.
+3. Aplicar 001–008; cargar exclusivamente ciudades/tarifas y vehículos de demostración. Preparar una identidad privada de revisión para ambos modos y comprobar sus marcas is_review. No retirar guardas para reutilizar el helper contra cualquier host.
 4. Transferir variables en privado, verificar salud y flujo ingreso → ambos modos → viaje → efectivo → propina → ganancias. Probar 403 con teléfono ajeno y rechazo de tokens de revisión fuera del demo. Repetir negativos de concurrencia en QA, sin mezclar ensayos destructivos con testers.
 5. Claude configura la URL HTTPS aprobada en el build único y las notas privadas de revisión. Dejar visible que es demostración; cuentas y vehículos sintéticos. Probar en iPhone antes de distribuir TestFlight. Sin Mercado Pago ni SMS reales.
 6. Registrar commit/deployment/URL/DB y resultado; dar acceso privado a los testers aprobados. Los pasos iOS y distribución se mantienen a cargo de Claude/Santino en IOS.md.
