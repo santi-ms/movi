@@ -97,7 +97,7 @@ export default function Welcome() {
 
           <Animated.View style={[styles.copy, copyStyle]}>
             <Animated.View entering={enter(0)}>
-              <Text variant="display" color={brand.ink}>
+              <Text variant="display" color={brand.ink} accessibilityRole="header">
                 Tu ciudad,{'\n'}a un toque.
               </Text>
             </Animated.View>

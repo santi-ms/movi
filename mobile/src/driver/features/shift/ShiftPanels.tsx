@@ -116,7 +116,7 @@ export function IdlePanel({
           <View style={[styles.core, { backgroundColor: brand.yellow }]} />
         </View>
         <View style={panelStyles.flex} accessibilityLiveRegion="polite">
-          <Text variant="title3">Buscando viajes cerca</Text>
+          <Text variant="title3" accessibilityRole="header">Buscando viajes cerca</Text>
           <Text variant="subhead" color="textSecondary">
             {online ? `En línea hace ${duration(online)}` : 'En línea'} · Dejá la app abierta
           </Text>

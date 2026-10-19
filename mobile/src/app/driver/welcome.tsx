@@ -12,7 +12,7 @@ import { brand } from '@/theme';
 export default function Welcome() {
   return <Screen back={false} contentGap={26} footer={<View style={{ gap: 8 }}><Button title="Empezar" icon={ArrowUpRight} variant="accent" onPress={() => { usePrefs.getState().markWelcomeSeen(); router.replace('/driver/auth/phone'); }} /><Button title="Ahora no" variant="ghost" onPress={leaveDriverMode} /></View>}>
     <View style={{ backgroundColor: brand.yellow, borderRadius: 32, padding: 28, minHeight: 270, justifyContent: 'space-between', gap: 28 }}>
-      <LogoMark size={88} /><Text variant="title1" color={brand.ink}>Tu camino.{ '\n' }Más posibilidades.</Text>
+      <LogoMark size={88} /><Text variant="title1" color={brand.ink} accessibilityRole="header">Tu camino.{ '\n' }Más posibilidades.</Text>
       <Text variant="headline" color={brand.ink}>MOVI Conductor</Text>
     </View>
     <Text variant="title2">Todo tu trabajo,{ '\n' }en un solo lugar.</Text>

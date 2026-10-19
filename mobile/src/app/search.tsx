@@ -208,7 +208,7 @@ export default function SearchScreen() {
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.header}>
-        <IconButton icon={X} label="Cerrar" onPress={() => router.back()} size={42} />
+        <IconButton icon={X} label="Cerrar" onPress={() => router.back()} size={44} />
         <Text variant="headline" style={styles.headerTitle}>
           {title}
         </Text>

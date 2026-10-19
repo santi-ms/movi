@@ -57,7 +57,7 @@ export function OfferPanel({ offer, receivedAt, accepting, rejecting, onAccept, 
     <Animated.View entering={FadeInDown.springify().damping(16)} style={panelStyles.body} accessibilityLiveRegion="assertive">
       <View style={panelStyles.row}>
         <View style={panelStyles.flex}>
-          <Text variant="overline" color="textTertiary">
+          <Text variant="overline" color="textTertiary" accessibilityRole="header">
             Nuevo pedido · {offer.rideTypeName}
           </Text>
           <Text variant="display" tabular accessibilityLabel={`Precio ${money(offer.price)}`}>

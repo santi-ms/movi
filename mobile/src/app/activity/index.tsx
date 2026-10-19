@@ -87,7 +87,7 @@ export default function Activity() {
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Volver" onPress={() => router.back()} size={42} />
+        <IconButton icon={ChevronLeft} label="Volver" onPress={() => router.back()} size={44} />
       </View>
       <SectionList
         sections={sections}

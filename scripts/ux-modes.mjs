@@ -26,6 +26,10 @@
 //          eliminar la cuenta del pasajero con un viaje en curso (409 ride_in_progress) y chat cerrado al terminar
 //          el viaje (409 chat_closed: la app deja de consultar). Cuentas sintéticas 11 0000 0050-0059 (conductor)
 //          y 0070-0079 (pasajero) al azar, eliminadas al final por API.
+//   a11y
+//          auditoría de accesibilidad de las pantallas principales de los dos modos (árbol de accesibilidad de la
+//          vista web): controles sin nombre, zonas táctiles menores a 44 px, pantallas sin título e imágenes sin
+//          descripción. Escribe a11y.json en la carpeta de salida. Cuenta sintética 11 0000 0080-0087 al azar.
 //   driver-edge
 //          casos límite del conductor: pedido rechazado, pedido vencido, el pasajero cancela en camino,
 //          el conductor cancela, "No vino" (espera 2 min) y viaje de Mercado Pago. Cuentas sintéticas
@@ -43,7 +47,7 @@
 //   node scripts/ux-modes.mjs docs/evidence/modos [modes] [ride]
 // Variables opcionales: APP_URL, API_URL.
 import { execSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -924,7 +928,141 @@ async function phaseApiErrors() {
   log('limpieza api-errors: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
 }
 
+/** Auditoría de accesibilidad sobre el árbol de la vista web (los roles y nombres de React Native Web). */
+async function phaseA11y() {
+  const phone = `11 0000 008${Math.floor(Math.random() * 8)}`;
+  const otp = await call('POST', '/v1/auth/otp/start', { phone });
+  const riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+  const user = (await call('PATCH', '/v1/me', { firstName: 'Accesible' }, riderToken)).user;
+  const driverToken = (await call('POST', '/v1/driver/auth/from-passenger', {}, riderToken)).token;
+  await call('PUT', '/v1/driver/profile', { firstName: 'Accesible', lastName: 'Prueba', rideType: 'auto', vehicle: { make: 'Fiat', model: 'Cronos', color: 'Gris', colorHex: '#9CA3AF', plate: 'AC456DE' } }, driverToken);
+  const me = await call('GET', '/v1/driver/me', undefined, driverToken);
+  const sessions = [
+    JSON.stringify({ state: { token: riderToken, user }, version: 0 }),
+    JSON.stringify({ state: { token: driverToken, account: me.account, driver: me.driver }, version: 0 }),
+  ];
+  const prefs = (mode) => JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'light', paymentMethod: 'cash', recents: [], mode }, version: 0 });
+  const seedScript = ([r, d, pf]) => {
+    if (localStorage.getItem('seeded')) return;
+    localStorage.setItem('seeded', '1');
+    localStorage.setItem('movi.session', r);
+    localStorage.setItem('movi-conductor.session', d);
+    localStorage.setItem('movi.prefs', pf);
+  };
+  const seedArgs = (mode) => [sessions[0], sessions[1], prefs(mode)];
+
+  const audit = (page) => page.evaluate(() => {
+    const visible = (el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('[aria-hidden="true"]');
+    };
+    const nameOf = (el) => {
+      const label = el.getAttribute('aria-label');
+      if (label && label.trim()) return label.trim();
+      const by = el.getAttribute('aria-labelledby');
+      if (by) {
+        const text = by.split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim();
+        if (text) return text;
+      }
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+        const lab = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
+        if (lab && lab.textContent && lab.textContent.trim()) return lab.textContent.trim();
+        if (el.getAttribute('placeholder')) return el.getAttribute('placeholder');
+      }
+      const text = (el.innerText || el.textContent || '').trim();
+      if (text) return text;
+      return (el.getAttribute('title') || '').trim();
+    };
+    const selector = '[role="button"],[role="link"],[role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="menuitem"],button,a[href],input,textarea,select,[tabindex="0"]';
+    const items = [...document.querySelectorAll(selector)].filter(visible);
+    const nameless = [];
+    const small = [];
+    for (const el of items) {
+      const r = el.getBoundingClientRect();
+      const name = nameOf(el);
+      const role = el.getAttribute('role');
+      const desc = el.tagName.toLowerCase() + (role ? '[' + role + ']' : '') + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' en ' + Math.round(r.left) + ',' + Math.round(r.top);
+      if (!name) nameless.push(desc);
+      const inlineLink = role === 'link' && getComputedStyle(el).display === 'inline';
+      if ((r.width < 44 || r.height < 44) && !inlineLink) small.push(desc + ' "' + name.slice(0, 32) + '"');
+    }
+    const headings = [...document.querySelectorAll('[role="heading"],h1,h2,h3,h4,h5,h6')].filter(visible).map((h) => (h.textContent || '').trim().slice(0, 40));
+    const images = [...document.querySelectorAll('img,[role="img"]')]
+      .filter(visible)
+      .filter((i) => i.getAttribute('alt') === null && !i.getAttribute('aria-label'))
+      .map((i) => i.tagName.toLowerCase() + ' ' + Math.round(i.getBoundingClientRect().width) + 'x' + Math.round(i.getBoundingClientRect().height));
+    return { interactive: items.length, nameless, small, headings, images };
+  });
+
+  const report = [];
+  const visit = async (h, path, name, ready, settle = 1800) => {
+    await h.page.goto(`${BASE}${path}`);
+    if (ready) await h.wait(ready, 40000).catch(() => problems.push(`a11y: no apareció "${ready}" en ${path}`));
+    await h.page.waitForTimeout(settle);
+    const result = await audit(h.page);
+    report.push({ pantalla: name, ruta: path, ...result });
+    log(`${name}: ${result.interactive} controles, ${result.nameless.length} sin nombre, ${result.small.length} menores a 44 px, ${result.headings.length} títulos, ${result.images.length} imágenes sin descripción`);
+    return result;
+  };
+
+  const guest = await open();
+  try {
+    await visit(guest, '/welcome', 'Bienvenida', 'Tu ciudad', 2500);
+    await visit(guest, '/auth/phone', 'Celular', '¿Cuál es tu celular?');
+    await visit(guest, '/driver/welcome', 'Bienvenida del conductor', 'Empezar');
+  } catch (e) { problems.push(`a11y invitado: ${e.message.split('\n')[0]}`); }
+  await guest.browser.close();
+
+  const rider = await open();
+  try {
+    await rider.context.addInitScript(seedScript, seedArgs('rider'));
+    await visit(rider, '/home', 'Inicio del pasajero', '¿A dónde vamos?', 3000);
+    await visit(rider, '/account', 'Cuenta del pasajero', 'Conductores');
+    await visit(rider, '/account/profile', 'Datos personales');
+    await visit(rider, '/payment', 'Forma de pago');
+    await visit(rider, '/activity', 'Actividad del pasajero');
+    await visit(rider, '/safety', 'Centro de seguridad');
+  } catch (e) { problems.push(`a11y pasajero: ${e.message.split('\n')[0]}`); }
+  await rider.browser.close();
+
+  const drv = await open();
+  let tick = 0;
+  const gps = setInterval(() => drv.context.setGeolocation({ latitude: PLAZA.lat + (tick++ % 2) * 0.00001, longitude: PLAZA.lng }).catch(() => {}), 4000);
+  let ride;
+  try {
+    await drv.context.addInitScript(seedScript, seedArgs('driver'));
+    await visit(drv, '/driver/home', 'Inicio del conductor (desconectado)', 'Conectarme', 3000);
+    await drv.tap(drv.page.getByText('Conectarme'));
+    await drv.wait('Desconectarme', 25000);
+    await drv.page.waitForTimeout(1500);
+    report.push({ pantalla: 'Inicio del conductor (en línea)', ruta: '/driver/home', ...(await audit(drv.page)) });
+    const quote = await call('POST', '/v1/quotes', { origin: PLAZA, destination: TERMINAL }, riderToken);
+    ride = (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod: 'cash' }, riderToken)).ride;
+    await drv.page.getByLabel(/Aceptar pedido/).filter({ visible: true }).first().waitFor({ timeout: 40000 });
+    await drv.page.waitForTimeout(1200);
+    const offer = await audit(drv.page);
+    report.push({ pantalla: 'Oferta de viaje', ruta: '/driver/home', ...offer });
+    log(`Oferta de viaje: ${offer.interactive} controles, ${offer.nameless.length} sin nombre, ${offer.small.length} menores a 44 px`);
+    await drv.tap(drv.page.getByText('Rechazar'));
+    await drv.page.getByLabel(/Aceptar pedido/).first().waitFor({ state: 'hidden', timeout: 15000 });
+    await visit(drv, '/driver/account', 'Cuenta del conductor', 'Pedir viajes como pasajero');
+    await visit(drv, '/driver/earnings', 'Actividad del conductor', 'Tu actividad');
+    await visit(drv, '/driver/help', 'Ayuda y privacidad');
+  } catch (e) { problems.push(`a11y conductor: ${e.message.split('\n')[0]}`); }
+  clearInterval(gps);
+  await drv.browser.close();
+  if (ride) await call('POST', `/v1/rides/${ride.id}/cancel`, { reason: 'Prueba' }, riderToken).catch(() => {});
+
+  writeFileSync(join(OUT, 'a11y.json'), JSON.stringify(report, null, 2));
+  const total = (k) => report.reduce((n, r) => n + r[k].length, 0);
+  log(`TOTAL: ${report.length} pantallas, ${total('nameless')} controles sin nombre, ${total('small')} zonas menores a 44 px, ${total('images')} imágenes sin descripción, ${report.filter((r) => !r.headings.length).length} pantallas sin título`);
+  const del = async (path, token) => (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status;
+  log('limpieza a11y: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
+}
+
 const run = {
+  a11y: phaseA11y,
   'api-errors': phaseApiErrors,
   art: phaseArt,
   text: phaseText,

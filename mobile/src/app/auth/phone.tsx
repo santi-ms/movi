@@ -52,7 +52,7 @@ export default function PhoneScreen() {
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: t.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
-        <IconButton icon={ChevronLeft} label="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} size={42} />
+        <IconButton icon={ChevronLeft} label="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} size={44} />
       </View>
 
       <View style={styles.body}>
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   prefix: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.md, height: 60 },
   flag: { fontSize: 20 },
   inputBox: { flex: 1, borderRadius: radius.md, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 16, height: 60 },
-  input: { paddingVertical: 0, letterSpacing: 0.5 },
+  input: { height: '100%', paddingVertical: 0, letterSpacing: 0.5 },
   footer: { paddingHorizontal: gutter, gap: 12 },
   secure: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' },
 });

@@ -132,6 +132,23 @@ Claude Code, 18/10/2026. Evidencia en [evidence/movimiento](evidence/movimiento)
 - **Accesibilidad:** con "Reducir movimiento" del sistema no flota y la ruta se muestra completa; el dibujo es decorativo (oculto al lector de pantalla) y los tres pasos son texto.
 - **Límites:** verificado en la vista web con scroll de rueda; la fluidez a 60 cuadros por segundo y el gesto táctil de iOS no se midieron en un iPhone. La ilustración de Codex es una imagen plana, así que solo admite flotar, achicarse y desvanecerse; para mover sus partes (la persona saluda, el auto llega, los edificios se desplazan con parallax) hace falta arte por capas ([BUZON](BUZON.md) B-016).
 
+## Accesibilidad para lector de pantalla y zonas táctiles (UX-04, parcial)
+
+Claude Code, 18/10/2026. Evidencia en [evidence/accesibilidad](evidence/accesibilidad) (`a11y.json`, antes y después); registro en [REGISTRO R-025](REGISTRO.md). La fase `a11y` de `scripts/ux-modes.mjs` recorre 15 pantallas de los dos modos (incluida la oferta del conductor) y revisa el árbol de accesibilidad de la vista web: controles sin nombre, zonas táctiles menores a 44 px, pantallas sin título e imágenes sin descripción.
+
+| Resultado | Antes | Después |
+| --- | --- | --- |
+| Controles sin nombre accesible | 0 | 0 |
+| Pantallas sin título (encabezado) | 5 | 0 |
+| Imágenes sin descripción ni marca de decorativas | 2 | 0 |
+| Zonas táctiles menores a 44 px | 12 | 4 (falsos positivos, ver abajo) |
+
+**Correcciones:** títulos reales para el lector en la bienvenida del pasajero y del conductor, la cuenta del pasajero, "Buscando viajes cerca" y "Nuevo pedido" del conductor; las ilustraciones se ocultan como decorativas (`aria-hidden`, `accessible={false}`); los botones de volver y cerrar pasan de 42 a 44 px (con `hitSlop` de 6 llegan a 56); el campo del celular ocupa toda su caja, así que tocar en cualquier parte lo enfoca (antes solo la franja del texto, de 25 px).
+
+**Las 4 zonas que la auditoría sigue marcando:** los tres botones del selector de apariencia (38 px de alto) llevan `hitSlop` vertical de 4, o sea 46 px efectivos en iPhone, pero la vista web no representa el `hitSlop`; y el interruptor "Sonido de pedidos" mide 40×20 en la web, mientras que en iPhone es el control del sistema de 51×31. No se tocaron.
+
+**Límites:** el árbol de la vista web no es VoiceOver: el orden de lectura, los anuncios en vivo, el foco al abrir hojas y el gesto de deslizar para finalizar solo se confirman con VoiceOver en un iPhone; el contraste ya está medido (UX-02), el texto grande en el apartado anterior; movimiento reducido solo se verificó en el código (`useReducedMotion`).
+
 ## Reproducir
 
 1. API local contra `movi_test`: `npm start` en `api/` (o la configuración `api` de `.claude/launch.json`). **Si otro agente está editando `api/`**, usar una copia fija del último commit: `node scripts/api-snapshot.mjs` y la configuración `api-ux-snap` (puerto 8788, sin conductores simulados), como se explica en [REPARTO](REPARTO.md); `tsx watch` reinicia la API en cada guardado ajeno y un cambio a medias rompe las corridas.
