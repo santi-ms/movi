@@ -82,6 +82,8 @@ Continuar la etapa de consistencia/seguridad: API-01 a API-06 y QA-01. La entreg
 
 Codex, cierre R-027: propuesta B-017 verificada como documentos, no como sitio/legales publicados; estructura y tres borradores con enlaces revisados en SITIO-PROPUESTA.md. LEG-01 sigue pendiente de titular/contacto/retención/revisión jurídica. B-016 arte en 8583fd3 y B-010 API en 5b20a62, con integración/nativo por Claude pendientes. Liberados api/ y design/ al cierre; no se reservó site/ ni se hizo push/despliegue.
 
+Codex, cierre de coordinación: propuesta guardada en 2e905a9; B-021 es el aviso de arte (B-019 queda para el sitio de Claude), B-022 responde su consulta de contenido sin implementar ni desplegar. 19 enlaces locales revisados; IDs del buzón comprobados al cerrar. Sin tareas propias ejecutándose ni servidores propios persistentes.
+
 ```text
 ID / título / responsable / fecha / entorno:
 Estado / archivos o contratos en edición:
