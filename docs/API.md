@@ -40,7 +40,7 @@ El contrato está probado solo localmente contra movi_test y **no está desplega
 | --- | --- | --- |
 | Iniciar OTP | `phone` | `phone, channel, resendAfterS, expiresInS`; `devCode` solo en desarrollo/demo permitido |
 | Verificar OTP | `phone, code`, `device` opcional | `token, isNew` y `user` o `account, driver` según app |
-| Perfil conductor | `firstName,lastName,rideType,vehicle`, ubicación opcional | `account,driver`; patente normalizada; no editar en línea |
+| Perfil conductor | `firstName,lastName,rideType,vehicle`, ubicación opcional | `account,driver`; patente normalizada; no editar en línea. `account.demo: true` solo con `MOVI_ENV=demo` y la cuenta de revisión (la app muestra el aviso "DEMO · pedido y ubicación simulados") |
 | Cotización | `origin,destination` con coordenadas/título | ID, vencimiento, ruta/opciones por categoría; ver `routes/quotes.ts` |
 | Pedir viaje | `quoteId,rideType,paymentMethod,note?` | `{ride}`; sesión de pasajero; un viaje activo por pasajero |
 | Estado conductor | GET state o POST location con `lat,lng,heading?,speed?,accuracy?` | `{state}`: online, ride, offer, toCollect, serverTime |
