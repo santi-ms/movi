@@ -167,6 +167,14 @@ Límites: el viaje con Mercado Pago se probó con proveedor simulado (INT-03 sig
 
 Límites: es un borrador sin ficha, sin URLs legales y sin cuenta de revisión desplegada; las categorías de "App Privacy" y los requisitos de Apple deben contrastarse con App Store Connect y con quien decida lo legal antes de enviar; no se probó en un iPhone ni se envió nada a revisión.
 
+## R-021 — Texto grande ×1,4: simulación en web y correcciones (UX-04, parcial)
+
+18/10/2026, Claude Code. UX-04. Nueva simulación del texto ampliado en la vista web (`EXPO_PUBLIC_FONT_SCALE`, solo web y solo con la variable), tope compartido `maxTextScale` (×1,4, el mismo que ya usaba `Text`), hook `useTextScale()` y fase `text` de `scripts/ux-modes.mjs` (13 pantallas de los dos modos, cuenta sintética 11 0000 0080-0087 eliminada al final). Se corrigieron tres problemas reales (UXT-H01 a H03 en [UX.md](UX.md)): selector de día de Actividad del conductor, barra superior del Inicio del conductor y etiquetas del mapa.
+
+Verificado: fase `text` a ×1,4 sin desbordes horizontales (antes, dos pantallas con elementos cortados); fase `driver` a tamaño normal sin cambios de comportamiento y con la nueva disposición del selector; `tsc` y `lint:offline` sin advertencias. Evidencia: `docs/evidence/texto-grande` (13 capturas).
+
+Límites: solo la escala tipográfica del tema se simula (el texto con tamaño propio no); el tope ×1,4 deja sin soporte las tallas de accesibilidad de iOS y no se probó ×2; lector de pantalla, movimiento reducido, foco y teclado siguen pendientes en dispositivo; nada se verificó en un iPhone.
+
 ## Plantilla de nueva entrega
 
 ```text

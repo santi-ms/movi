@@ -13,6 +13,10 @@
 //          pasajero: cancelar mientras busca y volver a pedir con el mismo destino debe crear un viaje NUEVO
 //          (la API usa la cotización como clave del pedido y devuelve el mismo viaje si se repite). Cuenta
 //          sintética 11 0000 0080-0087 al azar, eliminada al final por API.
+//   text
+//          pantallas principales de los dos modos con texto grande simulado: levantar la app web con
+//          EXPO_PUBLIC_FONT_SCALE=1.4 (o 2) y pasar APP_URL y TEXT_SCALE con el mismo valor (configuraciones
+//          `app-web-ux-text14` y `app-web-ux-text20` de .claude/launch.json). Cuenta sintética 11 0000 0080-0087.
 //   driver-edge
 //          casos límite del conductor: pedido rechazado, pedido vencido, el pasajero cancela en camino,
 //          el conductor cancela, "No vino" (espera 2 min) y viaje de Mercado Pago. Cuentas sintéticas
@@ -649,7 +653,90 @@ async function phaseRiderRetry() {
   log('limpieza rider-retry: pasajero', status);
 }
 
+/** Pantallas principales con texto grande simulado (EXPO_PUBLIC_FONT_SCALE en la app web, ver docs/UX.md). */
+async function phaseText() {
+  const scale = process.env.TEXT_SCALE ?? '1';
+  const tag = `texto${scale.replace('.', '')}`;
+  const phone = `11 0000 008${Math.floor(Math.random() * 8)}`;
+  const otp = await call('POST', '/v1/auth/otp/start', { phone });
+  const riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+  const user = (await call('PATCH', '/v1/me', { firstName: 'Texto' }, riderToken)).user;
+  const driverToken = (await call('POST', '/v1/driver/auth/from-passenger', {}, riderToken)).token;
+  await call('PUT', '/v1/driver/profile', { firstName: 'Texto', lastName: 'Grande', rideType: 'auto', vehicle: { make: 'Fiat', model: 'Cronos', color: 'Gris', colorHex: '#9CA3AF', plate: 'AC456DE' } }, driverToken);
+  const me = await call('GET', '/v1/driver/me', undefined, driverToken);
+  const sessions = [
+    JSON.stringify({ state: { token: riderToken, user }, version: 0 }),
+    JSON.stringify({ state: { token: driverToken, account: me.account, driver: me.driver }, version: 0 }),
+  ];
+  const prefs = (mode) => JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'light', paymentMethod: 'cash', recents: [], mode }, version: 0 });
+  const seedScript = ([r, d, pf]) => {
+    if (localStorage.getItem('seeded')) return;
+    localStorage.setItem('seeded', '1');
+    localStorage.setItem('movi.session', r);
+    localStorage.setItem('movi-conductor.session', d);
+    localStorage.setItem('movi.prefs', pf);
+  };
+  const seedArgs = (mode) => [sessions[0], sessions[1], prefs(mode)];
+  const visit = async (h, path, name, ready, settle = 1800) => {
+    await h.page.goto(`${BASE}${path}`);
+    if (ready) await h.wait(ready, 40000).catch(() => problems.push(`texto ${scale}: no apareció "${ready}" en ${path}`));
+    await h.page.waitForTimeout(settle);
+    const wide = await h.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 1) problems.push(`texto ${scale}: ${path} se desborda ${wide}px a lo ancho`);
+    await h.shot(`${tag}-${name}`, 0);
+  };
+
+  // Sin sesión: bienvenida y celular
+  const guest = await open();
+  try {
+    await visit(guest, '/welcome', '01-bienvenida', 'Tu ciudad', 2500);
+    await visit(guest, '/auth/phone', '02-celular', '¿Cuál es tu celular?');
+  } catch (e) { problems.push(`texto invitado: ${e.message.split('\n')[0]}`); }
+  await guest.browser.close();
+
+  // Pasajero con sesión
+  const rider = await open();
+  try {
+    await rider.context.addInitScript(seedScript, seedArgs('rider'));
+    await visit(rider, '/home', '03-inicio', '¿A dónde vamos?', 3000);
+    await visit(rider, '/account', '04-cuenta', 'Conductores');
+    await visit(rider, '/payment', '05-pago');
+    await visit(rider, '/activity', '06-actividad');
+    await visit(rider, '/safety', '07-seguridad');
+  } catch (e) { problems.push(`texto pasajero: ${e.message.split('\n')[0]}`); }
+  await rider.browser.close();
+
+  // Conductor con sesión, conectado y con una oferta
+  const drv = await open();
+  let tick = 0;
+  const gps = setInterval(() => drv.context.setGeolocation({ latitude: PLAZA.lat + (tick++ % 2) * 0.00001, longitude: PLAZA.lng }).catch(() => {}), 4000);
+  let ride;
+  try {
+    await drv.context.addInitScript(seedScript, seedArgs('driver'));
+    await visit(drv, '/driver/home', '08-conductor-desconectado', 'Conectarme', 3000);
+    await drv.tap(drv.page.getByText('Conectarme'));
+    await drv.wait('Desconectarme', 25000);
+    await drv.page.waitForTimeout(1500);
+    await drv.shot(`${tag}-09-conductor-en-linea`, 0);
+    const quote = await call('POST', '/v1/quotes', { origin: PLAZA, destination: TERMINAL }, riderToken);
+    ride = (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod: 'cash' }, riderToken)).ride;
+    await drv.page.getByLabel(/Aceptar pedido/).filter({ visible: true }).first().waitFor({ timeout: 40000 });
+    await drv.shot(`${tag}-10-conductor-oferta`, 1200);
+    await drv.tap(drv.page.getByText('Rechazar'));
+    await drv.page.getByLabel(/Aceptar pedido/).first().waitFor({ state: 'hidden', timeout: 15000 });
+    await visit(drv, '/driver/account', '11-conductor-cuenta', 'Pedir viajes como pasajero');
+    await visit(drv, '/driver/earnings', '12-conductor-actividad', 'Tu actividad');
+    await visit(drv, '/driver/help', '13-conductor-ayuda');
+  } catch (e) { problems.push(`texto conductor: ${e.message.split('\n')[0]}`); await drv.shot(`${tag}-error`, 100).catch(() => {}); }
+  clearInterval(gps);
+  await drv.browser.close();
+  if (ride) await call('POST', `/v1/rides/${ride.id}/cancel`, { reason: 'Prueba' }, riderToken).catch(() => {});
+  const del = async (path, token) => (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status;
+  log('limpieza texto: conductor', await del('/v1/driver/me', driverToken).catch((e) => e.message), '| pasajero', await del('/v1/me', riderToken).catch((e) => e.message));
+}
+
 const run = {
+  text: phaseText,
   'rider-retry': phaseRiderRetry,
   'driver-edge': phaseDriverEdge,
   bridge: phaseBridge,

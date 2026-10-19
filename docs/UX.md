@@ -109,6 +109,20 @@ Claude Code, 18/10/2026. Evidencia en [evidence/conductor/ux-03](evidence/conduc
 - **Casos límite del conductor** (fase `driver-edge`, [R-017](REGISTRO.md)): oferta rechazada, oferta vencida, cancelación del pasajero y del conductor, "No vino" y viaje de Mercado Pago pasan en la vista web. **No cubierto:** texto ampliado y lector de pantalla. Tampoco el deslizador "Deslizá para finalizar" (en web se usa un botón con confirmación explícita, así que el gesto, los hápticos, el sonido de pedidos y la ubicación en segundo plano necesitan un iPhone: UX-04 y QA-03).
 - **Solo web:** una línea vertical fina sobre el mapa claro/oscuro es una junta entre mosaicos del mapa de OpenStreetMap en el navegador; no existe en iOS (Apple Maps).
 
+## Texto grande (UX-04, parcial)
+
+Claude Code, 18/10/2026. Evidencia en [evidence/texto-grande](evidence/texto-grande) (13 pantallas a ×1,4); registro en [REGISTRO R-021](REGISTRO.md). En iPhone el texto lo agranda el sistema ("Texto más grande") y `Text` lo limita a `maxTextScale` = **×1,4** (`mobile/src/theme/tokens.ts`), equivalente a la talla xxxLarge. Para probarlo en la vista web, donde el sistema no escala nada, `EXPO_PUBLIC_FONT_SCALE` multiplica la escala tipográfica (solo en web y solo si la variable existe; las configuraciones `app-web-ux-text14` y `app-web-ux-text20` de `.claude/launch.json` la fijan en 1,4 y 2) y la fase `text` de `scripts/ux-modes.mjs` recorre las pantallas principales de los dos modos.
+
+| ID | Severidad | Hallazgo a ×1,4 | Corrección |
+| --- | --- | --- | --- |
+| UXT-H01 | Alta | Actividad del conductor: el selector de día (Anterior, fecha, Siguiente) se desbordaba y el botón "Siguiente" quedaba cortado | La fecha arriba y los dos botones debajo, mitad y mitad |
+| UXT-H02 | Alta | Inicio del conductor: la barra superior (interruptor "Desconectado" + importe de hoy) se apretaba y cortaba el importe | Con texto ampliado (`useTextScale() > 1.15`) el importe sale de la barra; sigue en el panel "Importe de hoy" |
+| UXT-H03 | Media | Etiqueta del mapa ("Retiro · Plaza San Martín") con ancho fijo: truncaba y se salía de la pantalla | El ancho y el margen del encuadre del mapa acompañan la escala de texto |
+
+El resto (bienvenida, celular, inicio, cuenta, pago, actividad, seguridad, conductor en línea, oferta, cuenta y ayuda) se acomoda sin recortes ni desbordes horizontales: las pantallas verificadas son las 13 de la carpeta de evidencia.
+
+**Límites.** Por decisión de diseño el texto no pasa de ×1,4: las tallas de accesibilidad de iOS (hasta ×3,1) quedan limitadas a ×1,4. No se probó un diseño para ×2 o más (`app-web-ux-text20` queda para esa decisión), así que **no conviene declarar soporte completo de "Texto más grande"** en las etiquetas de accesibilidad de la tienda sin esa prueba. La simulación solo escala la escala tipográfica del tema: el texto con tamaño propio (por ejemplo el campo del PIN) y el comportamiento real del sistema se confirman en un iPhone.
+
 ## Reproducir
 
 1. API local contra `movi_test`: `npm start` en `api/` (o la configuración `api` de `.claude/launch.json`). **Si otro agente está editando `api/`**, usar una copia fija del último commit: `node scripts/api-snapshot.mjs` y la configuración `api-ux-snap` (puerto 8788, sin conductores simulados), como se explica en [REPARTO](REPARTO.md); `tsx watch` reinicia la API en cada guardado ajeno y un cambio a medias rompe las corridas.

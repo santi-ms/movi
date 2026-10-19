@@ -76,6 +76,44 @@
         "BROWSER": "none",
         "EXPO_PUBLIC_API_URL": "http://localhost:8788"
       }
+    },
+    {
+      "name": "app-web-ux-text14",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "mobile",
+        "run",
+        "web",
+        "--",
+        "--port",
+        "8084"
+      ],
+      "port": 8084,
+      "env": {
+        "BROWSER": "none",
+        "EXPO_PUBLIC_API_URL": "http://localhost:8788",
+        "EXPO_PUBLIC_FONT_SCALE": "1.4"
+      }
+    },
+    {
+      "name": "app-web-ux-text20",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "mobile",
+        "run",
+        "web",
+        "--",
+        "--port",
+        "8085"
+      ],
+      "port": 8085,
+      "env": {
+        "BROWSER": "none",
+        "EXPO_PUBLIC_API_URL": "http://localhost:8788",
+        "EXPO_PUBLIC_FONT_SCALE": "2"
+      }
     }
   ]
 }

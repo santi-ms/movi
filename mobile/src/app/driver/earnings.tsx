@@ -23,7 +23,7 @@ export default function Earnings() {
   const changeDay = (offset: number) => setDay(argentinaDay(offset, new Date(`${day}T12:00:00-03:00`)));
   const confirmed = data?.rides.filter((ride) => ride.paymentStatus === 'paid').reduce((sum, ride) => sum + ride.fare, 0) ?? 0;
   return <Screen title="Tu actividad" subtitle="Importes de viajes, sin descontar comisiones. Fecha de Argentina." contentGap={20}>
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Button title="Anterior" variant="secondary" size="md" onPress={() => changeDay(-1)} /><Text style={{ flex: 1 }} align="center" weight="semibold">{longDate(`${day}T12:00:00-03:00`)}</Text><Button title="Siguiente" variant="secondary" size="md" disabled={day >= argentinaDay()} onPress={() => changeDay(1)} /></View>
+    <View style={{ gap: 10 }}><Text align="center" weight="semibold">{longDate(`${day}T12:00:00-03:00`)}</Text><View style={{ flexDirection: 'row', gap: 8 }}><Button title="Anterior" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => changeDay(-1)} /><Button title="Siguiente" variant="secondary" size="md" style={{ flex: 1 }} disabled={day >= argentinaDay()} onPress={() => changeDay(1)} /></View></View>
     <Feedback loading={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {data ? <>
       <View style={{ backgroundColor: t.bgSubtle, borderRadius: 28, padding: 24, gap: 8 }}><Text variant="overline" color="textSecondary">IMPORTE REGISTRADO · ARS</Text><Text variant="title1" tabular>{money(data.totals.total)}</Text><Text color="textSecondary">{plural(data.totals.trips, 'viaje', 'viajes')} · {distance(data.totals.distanceM)}</Text></View>
