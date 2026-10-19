@@ -74,7 +74,7 @@ export const api = {
   verifyOtp: (phone: string, code: string, device?: string, linkToken?: string) =>
     request<{ token: string; isNew: boolean; user: User }>('POST', '/v1/auth/otp/verify', { phone, code, device, linkToken }),
   /** Qué formas de ingreso con cuenta externa tiene configuradas la API (sin sesión). */
-  providers: () => request<{ google: boolean; apple: boolean }>('GET', '/v1/auth/providers', undefined, null),
+  providers: () => request<{ google: boolean; apple: boolean; phone: boolean; phoneRequired: boolean }>('GET', '/v1/auth/providers', undefined, null),
   socialSignIn: (body: SocialBody) =>
     request<SocialResult<{ token: string; isNew: boolean; user: User }>>('POST', '/v1/auth/social', body, null),
   /** Sin SMS: con la sesión de conductor (verificada hace menos de 10 min) abre la de pasajero. */

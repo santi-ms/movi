@@ -6,7 +6,8 @@ export type Stop = LatLng & { title: string; address?: string | null };
 
 export type User = {
   id: string;
-  phone: string;
+  /** Vacío si entró con Google o Apple y todavía no cargó un celular. */
+  phone: string | null;
   firstName: string | null;
   lastName: string | null;
   email: string | null;

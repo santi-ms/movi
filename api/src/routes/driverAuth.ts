@@ -7,7 +7,7 @@ import { currentAccount, requireDriverAuth, type DriverAccount, type DriverEnv }
 import { loadDriver, toAccountDto, toDriverDto } from "../services/drivers.js";
 import { normalizeArPhone } from "../lib/phone.js";
 import { consumeOtp, startOtp } from "../services/otp.js";
-import { assertLinkable, linkIdentity, phoneForIdentity, providerList, readLinkToken, signLinkToken, verifyIdToken } from "../services/social.js";
+import { assertLinkable, linkIdentity, providerList, readLinkToken, signLinkToken, socialAccount, verifyIdToken, type LinkPayload } from "../services/social.js";
 import { isDriverReviewPhone } from '../services/review.js';
 import { env } from '../env.js';
 import { DISPATCH_LOCK } from '../services/dispatch.js';
@@ -22,16 +22,10 @@ driverAuth.post("/otp/start", async (c) => {
   return c.json(await startOtp(body.phone, "MOVI Conductor"));
 });
 
-/** Crea o recupera la cuenta del celular y abre la sesión. `verified`: el celular se verificó recién por SMS. */
-async function signInDriver(phone: string, device: string | undefined, verified: boolean) {
-  const [row] = (await db()`
-    insert into driver_accounts (phone, is_review) values (${phone}, ${isDriverReviewPhone(phone)})
-    on conflict (phone) do update set updated_at = now()
-      where not driver_accounts.is_review or ${env.mode === 'demo'}
-    returning id, phone, status, driver_id, created_at, is_review, (xmax = 0) as is_new
-  `) as { id: string; phone: string; status: DriverAccount["status"]; driver_id: string | null; created_at: string; is_review: boolean; is_new: boolean }[];
-  if (!row) throw new ApiError(500, "account_upsert_failed", "No pudimos crear tu cuenta.");
+type AccountRow = { id: string; phone: string | null; status: DriverAccount["status"]; driver_id: string | null; created_at: string; is_review: boolean };
 
+/** Abre la sesión. `verified`: el celular se verificó recién por SMS (solo así puede abrir el otro modo sin otro código). */
+async function startDriverSession(row: AccountRow & { is_new: boolean }, device: string | undefined, verified: boolean) {
   const token = newSessionToken();
   await db()`insert into driver_sessions (account_id, token_hash, device, expires_at, phone_verified_at)
     values (${row.id}, ${sha256(token)}, ${device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval,
@@ -49,6 +43,19 @@ async function signInDriver(phone: string, device: string | undefined, verified:
   return { token, isNew: row.is_new, account: toAccountDto(account), driver: driver ? toDriverDto(driver) : null };
 }
 
+/** Cuenta del celular verificado por SMS (la crea si no existe). Con `link` vincula Google o Apple. */
+async function signInDriver(phone: string, device: string | undefined, link: LinkPayload | null = null) {
+  const [row] = (await db()`
+    insert into driver_accounts (phone, is_review) values (${phone}, ${isDriverReviewPhone(phone)})
+    on conflict (phone) do update set updated_at = now()
+      where not driver_accounts.is_review or ${env.mode === 'demo'}
+    returning id, phone, status, driver_id, created_at, is_review, (xmax = 0) as is_new
+  `) as (AccountRow & { is_new: boolean })[];
+  if (!row) throw new ApiError(500, "account_upsert_failed", "No pudimos crear tu cuenta.");
+  if (link) await linkIdentity(link, "driver", row.id);
+  return startDriverSession(row, device, true);
+}
+
 driverAuth.post("/otp/verify", async (c) => {
   const body = parse(
     z.object({
@@ -61,10 +68,9 @@ driverAuth.post("/otp/verify", async (c) => {
   );
   // Si viene de Google o Apple, se comprueba antes de gastar el código que el vínculo se pueda hacer.
   const link = body.linkToken ? readLinkToken(body.linkToken) : null;
-  if (link) await assertLinkable(link, normalizeArPhone(body.phone));
+  if (link) await assertLinkable(link, "driver", normalizeArPhone(body.phone));
   const phone = await consumeOtp(body.phone, body.code);
-  if (link) await linkIdentity(link, phone);
-  return c.json(await signInDriver(phone, body.device, true));
+  return c.json(await signInDriver(phone, body.device, link));
 });
 
 /** Ingreso con Google o Apple: misma identidad que en el modo pasajero (ver services/social.ts). */
@@ -81,13 +87,19 @@ driverAuth.post("/social", async (c) => {
     await c.req.json(),
   );
   const profile = await verifyIdToken(body.provider, body.idToken, body.nonce);
-  const phone = await phoneForIdentity(profile.provider, profile.subject);
-  // Identidad conocida: entra directo; sin celular recién verificado la sesión no abre el otro modo.
-  if (phone) return c.json({ status: "signed_in" as const, ...(await signInDriver(phone, body.device, false)) });
   const firstName = profile.firstName ?? body.firstName ?? null;
   const lastName = profile.lastName ?? body.lastName ?? null;
-  const linkToken = signLinkToken({ provider: profile.provider, subject: profile.subject, email: profile.email, firstName, lastName });
-  return c.json({ status: "phone_required" as const, linkToken, profile: { firstName, lastName, email: profile.email } });
+  const link: LinkPayload = { provider: profile.provider, subject: profile.subject, email: profile.email, firstName, lastName };
+  // Identidad ya vinculada: entra directo. Si es nueva y no se exige celular verificado, se crea la cuenta sin celular
+  // (pendiente de aprobación; el celular de contacto se pide en el registro).
+  const account = await socialAccount("driver", link, !env.requireVerifiedPhone);
+  if (account) {
+    const [row] = (await db()`select id, phone, status, driver_id, created_at, is_review from driver_accounts where id = ${account.id}`) as AccountRow[];
+    if (!row) throw new ApiError(500, "account_missing", "No pudimos abrir tu cuenta.");
+    // La sesión no verifica ningún celular: no puede abrir el modo pasajero por el atajo de otro SMS.
+    return c.json({ status: "signed_in" as const, ...(await startDriverSession({ ...row, is_new: account.created }, body.device, false)) });
+  }
+  return c.json({ status: "phone_required" as const, linkToken: signLinkToken(link), profile: { firstName, lastName, email: profile.email } });
 });
 
 driverAuth.post("/logout", requireDriverAuth, async (c) => {

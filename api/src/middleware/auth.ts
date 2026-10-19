@@ -6,7 +6,7 @@ import { unauthorized } from "../lib/errors.js";
 
 export type AuthUser = {
   id: string;
-  phone: string;
+  phone: string | null;
   firstName: string | null;
   lastName: string | null;
   email: string | null;
@@ -19,7 +19,7 @@ export type AppEnv = { Variables: { user: AuthUser | null; sessionId: string | n
 type Row = {
   session_id: string;
   id: string;
-  phone: string;
+  phone: string | null;
   first_name: string | null;
   last_name: string | null;
   email: string | null;

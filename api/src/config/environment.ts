@@ -63,6 +63,9 @@ export function readEnvironment(source: EnvironmentSource) {
     mpAccessToken: source.MP_ACCESS_TOKEN ?? "",
     mpWebhookSecret: source.MP_WEBHOOK_SECRET ?? '',
     publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
+    // Con false (por defecto) se puede registrar e ingresar solo con Google o Apple, sin celular. Con true la cuenta nueva
+    // tiene que verificar un celular por SMS. En demo siempre se exige (solo teléfonos autorizados).
+    requireVerifiedPhone: flag(source.REQUIRE_VERIFIED_PHONE, false, "REQUIRE_VERIFIED_PHONE") || mode === "demo",
     // Ingreso con Google y Apple: IDs de cliente aceptados como audiencia del token. Apple usa el Bundle ID de la app.
     social: {
       googleClientIds: list(source.GOOGLE_CLIENT_IDS),

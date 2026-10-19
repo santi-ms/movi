@@ -169,31 +169,89 @@ export function readLinkToken(token: string, nowS = Math.floor(Date.now() / 1000
   return link;
 }
 
-// ---------- Identidades vinculadas ----------
-export async function phoneForIdentity(provider: Provider, subject: string): Promise<string | null> {
-  const [row] = (await db()`select phone from auth_identities where provider = ${provider} and subject = ${subject}`) as { phone: string }[];
-  return row?.phone ?? null;
-}
+// ---------- Identidades vinculadas (cuelgan de la cuenta de cada modo, no del celular) ----------
+export type Mode = 'rider' | 'driver';
 
 const providerName = (provider: Provider) => (provider === 'google' ? 'Google' : 'Apple');
 
-/** Antes de gastar el código por SMS: avisa si el vínculo no se puede hacer. */
-export async function assertLinkable(link: LinkPayload, phone: string) {
-  const label = providerName(link.provider);
-  const [taken] = (await db()`select phone from auth_identities where provider = ${link.provider} and subject = ${link.subject}`) as { phone: string }[];
-  if (taken && taken.phone !== phone) throw conflict('Esa cuenta de ' + label + ' ya está vinculada a otro celular.', 'identity_in_use');
-  const [other] = (await db()`select subject from auth_identities where provider = ${link.provider} and phone = ${phone}`) as { subject: string }[];
-  if (other && other.subject !== link.subject) throw conflict('Este celular ya tiene otra cuenta de ' + label + ' vinculada.', 'identity_conflict');
+/**
+ * Cuenta del modo para esta identidad. Si ya estaba vinculada, la devuelve. Si no y `create` es verdadero, crea una cuenta
+ * SIN celular y la vincula (así se registra solo con Google o Apple). Con `create` en falso (cuando se exige celular
+ * verificado) devuelve null: la persona tiene que verificar el celular primero. Es atómico por identidad.
+ */
+export async function socialAccount(mode: Mode, link: LinkPayload, create: boolean): Promise<{ id: string; created: boolean } | null> {
+  const { provider, subject, email, firstName, lastName } = link;
+  const key = 'social:' + provider + ':' + subject;
+  const sql = db();
+  const [, rows] =
+    mode === 'rider'
+      ? await sql.transaction((q) => [
+          q`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
+          q`with found as (
+              select i.user_id as id from auth_identities i where i.provider = ${provider} and i.subject = ${subject} and i.user_id is not null
+            ), made as (
+              insert into users (first_name, last_name, email)
+              select ${firstName}, ${lastName}, ${email} where ${create}::boolean and not exists (select 1 from found) returning id
+            ), tie as (
+              insert into auth_identities (provider, subject, email, user_id) select ${provider}, ${subject}, ${email}, id from made
+              on conflict (provider, subject) do update set user_id = excluded.user_id, email = coalesce(auth_identities.email, excluded.email)
+                where auth_identities.user_id is null
+              returning 1
+            ) select id, false as created from found union all select id, true as created from made`,
+        ])
+      : await sql.transaction((q) => [
+          q`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
+          q`with found as (
+              select i.driver_account_id as id from auth_identities i where i.provider = ${provider} and i.subject = ${subject} and i.driver_account_id is not null
+            ), made as (
+              insert into driver_accounts (is_review) select false where ${create}::boolean and not exists (select 1 from found) returning id
+            ), tie as (
+              insert into auth_identities (provider, subject, email, driver_account_id) select ${provider}, ${subject}, ${email}, id from made
+              on conflict (provider, subject) do update set driver_account_id = excluded.driver_account_id, email = coalesce(auth_identities.email, excluded.email)
+                where auth_identities.driver_account_id is null
+              returning 1
+            ) select id, false as created from found union all select id, true as created from made`,
+        ]);
+  const row = (rows as { id: string; created: boolean }[] | undefined)?.[0];
+  return row ? { id: row.id, created: row.created } : null;
 }
 
-export async function linkIdentity(link: LinkPayload, phone: string) {
-  await assertLinkable(link, phone);
+/** Antes de gastar el código por SMS: avisa si el vínculo con ese celular no se puede hacer. */
+export async function assertLinkable(link: LinkPayload, mode: Mode, phone: string) {
+  const label = providerName(link.provider);
+  const sql = db();
+  const owner = (
+    mode === 'rider'
+      ? await sql`select a.phone from auth_identities i join users a on a.id = i.user_id where i.provider = ${link.provider} and i.subject = ${link.subject}`
+      : await sql`select a.phone from auth_identities i join driver_accounts a on a.id = i.driver_account_id where i.provider = ${link.provider} and i.subject = ${link.subject}`
+  ) as { phone: string | null }[];
+  if (owner[0] && owner[0].phone !== phone) throw conflict('Esa cuenta de ' + label + ' ya está vinculada a otro celular.', 'identity_in_use');
+  const other = (
+    mode === 'rider'
+      ? await sql`select i.subject from auth_identities i join users a on a.id = i.user_id where a.phone = ${phone} and i.provider = ${link.provider}`
+      : await sql`select i.subject from auth_identities i join driver_accounts a on a.id = i.driver_account_id where a.phone = ${phone} and i.provider = ${link.provider}`
+  ) as { subject: string }[];
+  if (other[0] && other[0].subject !== link.subject) throw conflict('Este celular ya tiene otra cuenta de ' + label + ' vinculada.', 'identity_conflict');
+}
+
+/** Vincula la identidad a la cuenta (recién creada o encontrada por su celular verificado). */
+export async function linkIdentity(link: LinkPayload, mode: Mode, accountId: string) {
+  const sql = db();
   try {
-    await db()`insert into auth_identities (provider, subject, phone, email) values (${link.provider}, ${link.subject}, ${phone}, ${link.email})
-      on conflict (provider, subject) do nothing`;
+    const rows =
+      mode === 'rider'
+        ? await sql`insert into auth_identities (provider, subject, email, user_id) values (${link.provider}, ${link.subject}, ${link.email}, ${accountId})
+            on conflict (provider, subject) do update set user_id = excluded.user_id, email = coalesce(auth_identities.email, excluded.email)
+              where auth_identities.user_id is null or auth_identities.user_id = excluded.user_id
+            returning 1`
+        : await sql`insert into auth_identities (provider, subject, email, driver_account_id) values (${link.provider}, ${link.subject}, ${link.email}, ${accountId})
+            on conflict (provider, subject) do update set driver_account_id = excluded.driver_account_id, email = coalesce(auth_identities.email, excluded.email)
+              where auth_identities.driver_account_id is null or auth_identities.driver_account_id = excluded.driver_account_id
+            returning 1`;
+    if (!rows.length) throw conflict('Esa cuenta de ' + providerName(link.provider) + ' ya está vinculada a otra cuenta.', 'identity_in_use');
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === '23505') {
-      throw conflict('Este celular ya tiene otra cuenta de ' + providerName(link.provider) + ' vinculada.', 'identity_conflict');
+      throw conflict('Esta cuenta ya tiene otra cuenta de ' + providerName(link.provider) + ' vinculada.', 'identity_conflict');
     }
     throw error;
   }

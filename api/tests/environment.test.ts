@@ -69,3 +69,10 @@ test("la clave de pruebas del ingreso social no existe en produccion, demo ni Ve
   assert.throws(() => readEnvironment({ MOVI_ENV: "demo", DEMO_PHONES: "+5491100000090", SOCIAL_TEST_KEY_B64: key }));
   assert.throws(() => readEnvironment({ VERCEL_ENV: "preview", MOVI_ENV: "production", SOCIAL_TEST_KEY_B64: key }));
 });
+
+test("el celular verificado se exige solo si se pide, y siempre en demo", () => {
+  assert.equal(readEnvironment({ NODE_ENV: "production" }).requireVerifiedPhone, false);
+  assert.equal(readEnvironment({ NODE_ENV: "production", REQUIRE_VERIFIED_PHONE: "true" }).requireVerifiedPhone, true);
+  assert.equal(readEnvironment({ MOVI_ENV: "demo", DEMO_PHONES: "+5491100000090" }).requireVerifiedPhone, true);
+  assert.throws(() => readEnvironment({ NODE_ENV: "production", REQUIRE_VERIFIED_PHONE: "si" }));
+});

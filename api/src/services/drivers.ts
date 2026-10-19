@@ -14,6 +14,7 @@ export type DriverRow = {
   city_id: string | null;
   first_name: string;
   last_name: string;
+  phone: string | null;
   rating: string;
   trips_count: number;
   ride_type: string;
@@ -54,6 +55,8 @@ export function toDriverDto(d: DriverRow) {
     rideType: d.ride_type,
     cityId: d.city_id,
     vehicle: { make: d.vehicle_make, model: d.vehicle_model, color: d.vehicle_color, colorHex: d.vehicle_color_hex, plate: d.plate },
+    // Celular de contacto que dio el conductor (o el de su cuenta): sirve para que la operación lo llame al revisar su cuenta
+    contactPhone: d.phone,
   };
 }
 

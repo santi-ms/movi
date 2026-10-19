@@ -14,6 +14,7 @@ import { localAvailability, signInWithApple, signInWithGoogle, socialTestMode } 
 import { api as driverApi } from '@/driver/lib/api';
 import { enterDriverMode } from '@/driver/lib/mode';
 import { useSession as useDriverSession } from '@/driver/store/session';
+import { usePrefs } from '@/store/prefs';
 import { useSocialLink } from '@/store/social-link';
 import { useSession } from '@/store/session';
 
@@ -32,11 +33,12 @@ function GoogleG({ size = 22 }: { size?: number }) {
 }
 
 /** Qué formas de ingreso externas hay: las que este teléfono puede usar Y que la API tiene configuradas. Una sola consulta por sesión. */
-let availability: Promise<Record<SocialProvider, boolean>> | null = null;
+export type Availability = Record<SocialProvider, boolean> & { phone: boolean; phoneRequired: boolean };
+let availability: Promise<Availability> | null = null;
 function loadAvailability() {
   availability ??= (async () => {
-    const [local, remote] = await Promise.all([localAvailability(), api.providers().catch(() => ({ google: false, apple: false }))]);
-    return { apple: local.apple && remote.apple, google: local.google && remote.google };
+    const [local, remote] = await Promise.all([localAvailability(), api.providers().catch(() => ({ google: false, apple: false, phone: true, phoneRequired: false }))]);
+    return { apple: local.apple && remote.apple, google: local.google && remote.google, phone: remote.phone, phoneRequired: remote.phoneRequired };
   })();
   // Si no hay ninguna (por ejemplo, sin conexión), la próxima pantalla vuelve a preguntar.
   void availability.then((a) => {
@@ -46,7 +48,7 @@ function loadAvailability() {
 }
 
 export function useSocialAvailability() {
-  const [available, setAvailable] = useState<Record<SocialProvider, boolean> | null>(null);
+  const [available, setAvailable] = useState<Availability | null>(null);
   useEffect(() => {
     let alive = true;
     void loadAvailability().then((a) => alive && setAvailable(a));
@@ -99,10 +101,12 @@ export function SocialButtons({ mode, from }: Props) {
         if (res.status === 'signed_in') {
           haptic.success();
           useDriverSession.getState().setSession(res.token, res.account, res.driver);
+          await enterDriverMode();
         } else {
           useSocialLink.getState().set({ linkToken: res.linkToken, provider, profile: res.profile });
+          usePrefs.getState().setMode('driver');
+          router.push('/driver/auth/phone');
         }
-        await enterDriverMode();
       }
     } catch (e) {
       haptic.error();

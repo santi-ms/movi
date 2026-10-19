@@ -34,7 +34,7 @@ export default function Account() {
     onSuccess: leaveDriverMode,
   });
   const logout = useMutation({ mutationFn: api.logout, onSuccess: () => useSession.getState().signOut() });
-  return <Screen title="Tu cuenta" subtitle={driver ? `${driver.firstName} ${driver.lastName} · ${prettyPhone(account.phone)}` : prettyPhone(account.phone)} contentGap={24}>
+  return <Screen title="Tu cuenta" subtitle={[driver ? `${driver.firstName} ${driver.lastName}` : '', account.phone ? prettyPhone(account.phone) : driver?.contactPhone ? prettyPhone(driver.contactPhone) : ''].filter(Boolean).join(' · ')} contentGap={24}>
     <Card style={{ paddingHorizontal: 16 }}>
       <ListRow icon={Car} title="Datos y vehículo" subtitle={driver?.vehicle.plate ?? 'Completá tu registro'} onPress={() => router.push('/driver/signup')} />
       {account.status === 'approved' && driver ? <><Divider /><ListRow icon={Wallet} title="Importes del día" onPress={() => router.push('/driver/earnings')} /><Divider /><ListRow icon={History} title="Historial de viajes" onPress={() => router.push('/driver/history')} /></> : null}

@@ -10,8 +10,8 @@ import { SocialButtons, useSocialAvailability } from '@/components/auth/SocialBu
 import { MethodButton } from '@/components/auth/MethodButton';
 import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
-import { enterDriverMode } from '@/driver/lib/mode';
 import { openLegal, support } from '@/lib/support';
+import { usePrefs } from '@/store/prefs';
 import { useSocialLink } from '@/store/social-link';
 import { brand, gutter } from '@/theme';
 
@@ -25,6 +25,8 @@ export default function Methods() {
   const driver = mode === 'driver';
   const available = useSocialAvailability();
   const any = Boolean(available && (available.apple || available.google));
+  // El celular se ofrece si funciona (hay SMS, o es desarrollo/demo) o si no hay otra forma de entrar
+  const showPhone = Boolean(available && (available.phone || !any));
 
   // Cada vez que se vuelve a esta pantalla para elegir, se olvida un ingreso externo a medias
   useFocusEffect(
@@ -35,7 +37,10 @@ export default function Methods() {
 
   const withPhone = (replace = false) => {
     if (driver) {
-      void enterDriverMode();
+      // El ingreso por celular del conductor vive en su propio grupo de pantallas
+      usePrefs.getState().setMode('driver');
+      if (replace) router.replace('/driver/auth/phone');
+      else router.push('/driver/auth/phone');
       return;
     }
     const target = { pathname: '/auth/phone' as const, params: { from: from ?? '' } };
@@ -70,8 +75,10 @@ export default function Methods() {
 
           <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.options}>
             <SocialButtons mode={driver ? 'driver' : 'rider'} from={from} />
-            <MethodButton label="Continuar con mi celular" tone="outline" icon={<Smartphone size={20} color={brand.ink} strokeWidth={2.3} />} testID="methods-phone" onPress={() => withPhone()} />
-            {any ? (
+            {showPhone ? (
+              <MethodButton label="Continuar con mi celular" tone="outline" icon={<Smartphone size={20} color={brand.ink} strokeWidth={2.3} />} testID="methods-phone" onPress={() => withPhone()} />
+            ) : null}
+            {any && available?.phoneRequired ? (
               <Text variant="footnote" weight="medium" color="#584810" align="center">
                 Si elegís Apple o Google, te pedimos verificar tu celular una sola vez.
               </Text>

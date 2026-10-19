@@ -6,6 +6,7 @@ import { safeEqual } from "../lib/crypto.js";
 import { ApiError, badRequest, conflict, notFound, parse } from "../lib/errors.js";
 import { bearing, haversine } from "../lib/geo.js";
 import { historyCursor, parseHistoryCursor } from "../lib/history-cursor.js";
+import { normalizeArPhone } from "../lib/phone.js";
 import { currentAccount, operationalDriverId, requireDriverAuth, type DriverEnv } from "../middleware/driverAuth.js";
 import { resolveCity } from "../services/cities.js";
 import { rejectOffer, DISPATCH_LOCK } from "../services/dispatch.js";
@@ -85,9 +86,16 @@ driver.put("/profile", async (c) => {
       }),
       lat: point.lat.optional(),
       lng: point.lng.optional(),
+      // Celular de contacto: solo hace falta si la cuenta no tiene un celular verificado (ingreso con Google o Apple)
+      phone: z.string().trim().max(24).optional(),
     }),
     await c.req.json(),
   );
+  const [existing] = (await db()`select d.phone from drivers d where d.id = ${account.driverId}::uuid`) as { phone: string | null }[];
+  const contact = account.phone ? null : body.phone ? normalizeArPhone(body.phone) : null;
+  if (!account.phone && !contact && !existing?.phone) {
+    throw badRequest('Ingresá tu celular de contacto: lo usamos para confirmar tu identidad antes de aprobar tu cuenta.', 'phone_required');
+  }
   const plate = normalizePlate(body.vehicle.plate);
   const city = body.lat !== undefined && body.lng !== undefined ? await resolveCity({ lat: body.lat, lng: body.lng }) : null;
   const colorHex = body.vehicle.colorHex ?? "#9CA3AF";
@@ -104,11 +112,12 @@ driver.put("/profile", async (c) => {
     ), updated as (
       update drivers d set first_name=${body.firstName},last_name=${body.lastName},ride_type=${body.rideType},
         vehicle_make=${body.vehicle.make},vehicle_model=${body.vehicle.model},vehicle_color=${body.vehicle.color},
-        vehicle_color_hex=${colorHex},plate=${plate},city_id=coalesce(${city?.covered ? city.id : null},d.city_id)
+        vehicle_color_hex=${colorHex},plate=${plate},city_id=coalesce(${city?.covered ? city.id : null},d.city_id),
+        phone=coalesce(${contact}::text,d.phone)
       from allowed a where d.id=a.driver_id returning d.id
     ), created as (
       insert into drivers(city_id,first_name,last_name,phone,rating,trips_count,ride_type,vehicle_make,vehicle_model,vehicle_color,vehicle_color_hex,plate,is_simulated)
-      select ${city?.covered ? city.id : null},${body.firstName},${body.lastName},a.phone,5,0,${body.rideType},
+      select ${city?.covered ? city.id : null},${body.firstName},${body.lastName},coalesce(a.phone,${contact}::text),5,0,${body.rideType},
         ${body.vehicle.make},${body.vehicle.model},${body.vehicle.color},${colorHex},${plate},false
       from allowed a where a.driver_id is null returning id
     ), profile as(select id from updated union all select id from created)
