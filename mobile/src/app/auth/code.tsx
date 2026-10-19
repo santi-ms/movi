@@ -105,7 +105,7 @@ export default function CodeScreen() {
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: t.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
-        <IconButton icon={ChevronLeft} label="Volver" onPress={() => router.back()} size={42} />
+        <IconButton icon={ChevronLeft} label="Volver" onPress={() => router.back()} size={44} />
       </View>
 
       <View style={styles.body}>

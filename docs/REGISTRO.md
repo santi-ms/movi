@@ -199,6 +199,14 @@ Límites: el apagado real del seguimiento en segundo plano necesita un iPhone y 
 
 Verificado: video y capturas en `docs/evidence/movimiento` con scroll de rueda en la vista web (la ruta se dibuja, el auto gira en las curvas, el destino aparece al final y los pasos van entrando); la primera pantalla sigue igual en 390×844 y en 320×568 (fase `art`); `tsc` y `lint:offline` sin advertencias. Límites: no se midió la fluidez en un iPhone ni con "Reducir movimiento" activado en un dispositivo; el scroll táctil de iOS puede sentirse distinto al de la rueda.
 
+## R-025 — Auditoría de accesibilidad para lector de pantalla y zonas táctiles (UX-04, parcial)
+
+18/10/2026, Claude Code. UX-04. Fase `a11y` de `scripts/ux-modes.mjs` (15 pantallas de los dos modos sobre el árbol de accesibilidad de la vista web; cuenta sintética 11 0000 0080-0087 eliminada al final). Hallazgos y correcciones en [UX.md](UX.md): cinco pantallas sin título, dos imágenes sin marcar como decorativas, botones de volver/cerrar de 42 px y el campo del celular que solo enfocaba en una franja de 25 px.
+
+Verificado: la auditoría pasa de 12 zonas chicas, 2 imágenes y 5 pantallas sin título a 4 zonas (falsos positivos de la web por `hitSlop` y el interruptor del sistema), 0 imágenes y 0 pantallas sin título; ningún control queda sin nombre; `tsc` y `lint:offline` sin advertencias. Evidencia: `docs/evidence/accesibilidad/a11y-antes.json` y `a11y-despues.json`.
+
+Límites: no es VoiceOver; orden de lectura, anuncios en vivo, foco y el deslizador de finalizar necesitan un iPhone; no se declaró ningún soporte en las etiquetas de accesibilidad de la tienda.
+
 ## Plantilla de nueva entrega
 
 ```text

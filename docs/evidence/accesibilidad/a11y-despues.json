@@ -1,0 +1,173 @@
+[
+  {
+    "pantalla": "Bienvenida",
+    "ruta": "/welcome",
+    "interactive": 2,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Tu ciudad,\na un toque."
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Celular",
+    "ruta": "/auth/phone",
+    "interactive": 3,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "¿Cuál es tu celular?"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Bienvenida del conductor",
+    "ruta": "/driver/welcome",
+    "interactive": 2,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Tu camino.\nMás posibilidades."
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Inicio del pasajero",
+    "ruta": "/home",
+    "interactive": 11,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "¿A dónde vamos?"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Cuenta del pasajero",
+    "ruta": "/account",
+    "interactive": 11,
+    "nameless": [],
+    "small": [
+      "button[button] 109x38 en 35,730 \"Automático\"",
+      "button[button] 65x38 en 150,730 \"Claro\"",
+      "button[button] 77x38 en 221,730 \"Oscuro\""
+    ],
+    "headings": [
+      "Accesible"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Datos personales",
+    "ruta": "/account/profile",
+    "interactive": 6,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Datos personales"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Forma de pago",
+    "ruta": "/payment",
+    "interactive": 2,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "¿Cómo pagás?"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Actividad del pasajero",
+    "ruta": "/activity",
+    "interactive": 2,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Tus viajes"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Centro de seguridad",
+    "ruta": "/safety",
+    "interactive": 1,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Centro de seguridad"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Inicio del conductor (desconectado)",
+    "ruta": "/driver/home",
+    "interactive": 6,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Buenas noches, Accesible"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Inicio del conductor (en línea)",
+    "ruta": "/driver/home",
+    "interactive": 6,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Buscando viajes cerca"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Oferta de viaje",
+    "ruta": "/driver/home",
+    "interactive": 6,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Nuevo pedido · Auto"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Cuenta del conductor",
+    "ruta": "/driver/account",
+    "interactive": 14,
+    "nameless": [],
+    "small": [
+      "input[switch] 40x20 en 330,703 \"Sonido de pedidos\""
+    ],
+    "headings": [
+      "Tu cuenta"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Actividad del conductor",
+    "ruta": "/driver/earnings",
+    "interactive": 4,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Tu actividad"
+    ],
+    "images": []
+  },
+  {
+    "pantalla": "Ayuda y privacidad",
+    "ruta": "/driver/help",
+    "interactive": 2,
+    "nameless": [],
+    "small": [],
+    "headings": [
+      "Ayuda y privacidad"
+    ],
+    "images": []
+  }
+]

@@ -96,7 +96,7 @@ export default function Account() {
         <Animated.View entering={FadeInDown.springify()} style={styles.profile}>
           <Avatar firstName={user.firstName} lastName={user.lastName} size={76} ring={brand.yellow} />
           <View style={styles.flex}>
-            <Text variant="title2" numberOfLines={1}>
+            <Text variant="title2" numberOfLines={1} accessibilityRole="header">
               {fullName(user.firstName, user.lastName) || 'Tu cuenta'}
             </Text>
             <Text variant="subhead" color="textSecondary">

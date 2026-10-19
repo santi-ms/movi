@@ -62,9 +62,9 @@ export function Screen({ title, subtitle, children, back = 'back', onBack, right
       <View style={[styles.header, { paddingTop: insets.top + 6, backgroundColor: t.bg }]}>
         <View style={styles.headerRow}>
           {back ? (
-            <IconButton icon={back === 'close' ? X : ChevronLeft} label={back === 'close' ? 'Cerrar' : 'Volver'} onPress={goBack} size={42} />
+            <IconButton icon={back === 'close' ? X : ChevronLeft} label={back === 'close' ? 'Cerrar' : 'Volver'} onPress={goBack} size={44} />
           ) : (
-            <View style={{ width: 42 }} />
+            <View style={{ width: 44 }} />
           )}
           <Animated.View style={[styles.compactTitle, compactTitle]} pointerEvents="none">
             {title ? (
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: gutter - 6, zIndex: 2 },
   headerRow: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   compactTitle: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
-  right: { minWidth: 42, alignItems: 'flex-end' },
+  right: { minWidth: 44, alignItems: 'flex-end' },
   hairline: { height: StyleSheet.hairlineWidth, marginHorizontal: -(gutter - 6) },
   titleBlock: { gap: 6, paddingTop: 8, paddingBottom: 20 },
   footer: { paddingHorizontal: gutter, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },

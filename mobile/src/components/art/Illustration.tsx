@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import type { ImageStyle, StyleProp } from 'react-native';
+import { View, type ImageStyle, type StyleProp } from 'react-native';
 
 // Arte de design/illustrations (R-020), recortado y en WebP liviano por mobile/assets/illustrations.
 const art = {
@@ -14,5 +14,9 @@ export type IllustrationName = keyof typeof art;
 /** Decorativa: el mensaje y la acción están en el texto de al lado, así que el lector de pantalla la omite. */
 export function Illustration({ name, width, style }: { name: IllustrationName; width: number; style?: StyleProp<ImageStyle> }) {
   const { source, ratio } = art[name];
-  return <Image source={source} style={[{ width, height: width / ratio }, style]} contentFit="contain" accessible={false} />;
+  return (
+    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={source} style={[{ width, height: width / ratio }, style]} contentFit="contain" accessible={false} alt="" />
+    </View>
+  );
 }
