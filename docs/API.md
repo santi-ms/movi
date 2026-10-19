@@ -1,5 +1,15 @@
 # Contratos y límites de la API
 
+## Pedido privado de revisión (B-010, R-028, solo local)
+
+Requiere migración **007**, aplicada únicamente en movi_test. Sin rutas nuevas: online/location/state/ofertas/viaje conservan sus esquemas JSON. [ACCESO-TESTERS](ACCESO-TESTERS.md) detalla activación y credenciales. DEMO_REVIEW_RIDES por defecto false; flag o REVIEW_RIDE_PIN se rechazan fuera de MOVI_ENV=demo. Host aislado validado, cuenta aprobada is_review, teléfono exacto REVIEW_DRIVER_PHONE en DEMO_PHONES y PIN de cuatro dígitos obligatorios al habilitar.
+
+POST `/v1/driver/online` ofrece un pedido ficticio reservado a esa cuenta, sin crear identidad de pasajero; muestra “Pasajero demo” y nota de simulación, origen/destino Oberá, cash. Reconexión reutiliza pedido/viaje/cobro pendiente; tras cobrar/rechazar/cancelar, otra conexión crea uno nuevo. State renueva la oferta vencida del mismo pedido; otros conductores no reciben esos pedidos. No devuelve el PIN ni habilita pago externo.
+
+Solo esa cuenta/flag sustituye coordenadas de online/location por puntos virtuales de partida/destino (destino durante in_progress). Llegué conserva comprobaciones y los demás usuarios conservan GPS real. Distancia, duración y línea del recorrido son sintéticas: el cliente debe indicar demo/GPS ficticio y no usarlo como navegación real. is_review se rechaza fuera de demo. No cambia from-passenger/from-driver.
+
+Ganancias/actividad muestran importes simulados con fórmulas habituales; confirmar efectivo no dispara otro pedido automáticamente. Eliminar cuenta de revisión elimina sus pedidos marcados por cascada; histórico normal conserva contrato previo. Código no desplegado: no interpretar esto como acceso efectivo de Apple/TestFlight.
+
 Revisión: 18/10/2026. El [inventario generado](API-ROUTES.md) cubre rutas existentes, incluidas las de Conductor. Actualizarlo con `node scripts/document-api.mjs` al cambiar rutas.
 
 ## Ingreso entre los dos modos de la app única (local, requiere migración 005)

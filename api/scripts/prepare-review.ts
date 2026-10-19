@@ -17,10 +17,20 @@ if (process.argv[2] !== '--provision') {
     const settings = { DATABASE_URL: source.DATABASE_URL!, MOVI_ENV: 'demo', SECRET_KEY: randomBytes(32).toString('base64url'),
       DEMO_DATABASE_HOST: target.hostname, PREVIEW_DATABASE_HOST: target.hostname, TEST_DATABASE_HOST: target.hostname, TEST_BRANCH_ID: target.branchId, DEMO_PHONES: phone,
       REVIEW_DRIVER_PHONE: phone, REVIEW_DRIVER_CODE: String(randomInt(0, 1000000)).padStart(6, '0'),
+      DEMO_REVIEW_RIDES: 'false', REVIEW_RIDE_PIN: '',
       REVIEW_PHONE: '', REVIEW_CODE: '', OTP_DEV_MODE: 'false', SIMULATED_DRIVERS: 'true', DRIVER_AUTO_APPROVE: 'false',
       SIM_TIME_SCALE: '4', COVERAGE_MODE: 'open', MP_ACCESS_TOKEN: '', TWILIO_ACCOUNT_SID: '', TWILIO_AUTH_TOKEN: '', TWILIO_FROM: '', TWILIO_MESSAGING_SERVICE_SID: '', PORT: '8789', PUBLIC_BASE_URL: 'http://localhost:8789' };
     for (const value of Object.values(settings)) assert.ok(!value.includes('\n') && !value.includes('\r'));
     writeFileSync(privateFile, '# PRIVADO: demo aislado, nunca subir a Git ni copiar a producción.\n' + Object.entries(settings).map(([key, value]) => `${key}=${value}`).join('\n') + '\n', { flag: 'wx' });
+  }
+  if (process.argv.includes('--enable-rides')) {
+    const settings=parseEnv(readFileSync(privateFile,'utf8'));
+    assert.equal(settings.MOVI_ENV,'demo');
+    assertIntegrationTarget({...process.env,...settings,MOVI_ENV:'test',TEST_DATABASE_HOST:target.hostname,TEST_BRANCH_ID:target.branchId},[],target);
+    settings.DEMO_REVIEW_RIDES='true';
+    if(!/^\d{4}$/.test(settings.REVIEW_RIDE_PIN??''))settings.REVIEW_RIDE_PIN=String(randomInt(0,10000)).padStart(4,'0');
+    for(const value of Object.values(settings))assert.ok(typeof value==='string'&&!value.includes('\n')&&!value.includes('\r'));
+    writeFileSync(privateFile,'# PRIVADO: demo local aislado; nunca subir ni copiar a producción.\n'+Object.entries(settings).map(([key,value])=>`${key}=${value}`).join('\n')+'\n');
   }
   // El proceso hijo carga solo el archivo nuevo; nunca imprime sus valores.
   const result = spawnSync(process.execPath, ['--import', 'tsx', '--env-file', privateFile, resolve(root, 'scripts/prepare-review.ts'), '--provision'], { cwd: root, env: { ...process.env, VERCEL: '', VERCEL_ENV: '' }, stdio: 'inherit' });

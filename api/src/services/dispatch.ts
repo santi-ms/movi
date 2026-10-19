@@ -1,6 +1,7 @@
 import { db } from "../db.js";
 import { env } from '../env.js';
 import type { LatLng } from "../lib/geo.js";
+import { reviewOffer } from './review-rides.js';
 export const DISPATCH_LOCK = 'movi:dispatch:v1';
 
 /**
@@ -19,7 +20,7 @@ export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: s
   const rows = (await db()`
     select 1 from available_drivers a
     where a.ride_type = ${rideType}
-      and (not a.is_review or ${env.mode === 'demo'})
+      and (not a.is_review or ${env.mode === 'demo' && !env.demoReviewRides})
       and geo_distance_m(a.last_lat, a.last_lng, ${at.lat}, ${at.lng}) <= ${DISPATCH_RADIUS_M}
       and not exists (select 1 from ride_offers o where o.ride_id = ${rideId}::uuid and o.driver_id = a.id)
     limit 1
@@ -31,7 +32,7 @@ export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: s
 export async function nearbyRealDrivers(center: LatLng) {
   const rows = (await db()`
     select id, ride_type, last_lat, last_lng, last_heading from available_drivers
-    where (not is_review or ${env.mode === 'demo'}) and geo_distance_m(last_lat, last_lng, ${center.lat}, ${center.lng}) <= 4000
+    where (not is_review or ${env.mode === 'demo' && !env.demoReviewRides}) and geo_distance_m(last_lat, last_lng, ${center.lat}, ${center.lng}) <= 4000
     limit 20
   `) as { id: string; ride_type: string; last_lat: number; last_lng: number; last_heading: number | null }[];
   return rows.map((r) => ({ id: r.id, rideType: r.ride_type, lat: r.last_lat, lng: r.last_lng, heading: r.last_heading ?? 0 }));
@@ -41,6 +42,8 @@ export type OfferRef ={ rideId: string; expiresAt: string | Date; pickupDistance
 
 /** Oferta vigente del conductor o, si está libre, una nueva (si le corresponde). */
 export async function currentOrNewOffer(driverId: string): Promise<OfferRef | null> {
+  const review = await reviewOffer(driverId);
+  if (review) return review.offer;
   const sql = db();
   const result = await sql.transaction((q) => [
     q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK}, 0))`,
@@ -49,21 +52,23 @@ export async function currentOrNewOffer(driverId: string): Promise<OfferRef | nu
       from rides r join ride_offers o on o.ride_id = r.id and o.driver_id = r.offer_driver_id
       join drivers d on d.id = r.offer_driver_id join driver_accounts a on a.driver_id = d.id
       where r.offer_driver_id = ${driverId} and r.status = 'searching' and r.offer_expires_at > clock_timestamp()
+        and r.review_driver_account_id is null
         and d.is_online and a.status = 'approved' and (not a.is_review or ${env.mode === 'demo'})
         and d.location_at > clock_timestamp() - interval '45 seconds'
         and d.app_seen_at > clock_timestamp() - interval '30 seconds'
     ), me as (
-      select * from available_drivers where id = ${driverId} and (not is_review or ${env.mode === 'demo'})
+      select * from available_drivers where id = ${driverId} and (not is_review or ${env.mode === 'demo' && !env.demoReviewRides})
     ), candidate as (
       select r.id, round(geo_distance_m(r.origin_lat, r.origin_lng, me.last_lat, me.last_lng))::int as dist
       from rides r cross join me
       where not exists(select 1 from live) and r.status = 'searching' and r.dispatch_mode = 'real'
+        and r.review_driver_account_id is null
         and r.ride_type = me.ride_type and r.requested_at > clock_timestamp() - interval '120 seconds'
         and (r.offer_expires_at is null or r.offer_expires_at <= clock_timestamp())
         and geo_distance_m(r.origin_lat, r.origin_lng, me.last_lat, me.last_lng) <= ${DISPATCH_RADIUS_M}
         and not exists(select 1 from ride_offers o where o.ride_id = r.id and o.driver_id = me.id)
         and not exists(select 1 from available_drivers a where a.id <> me.id and a.ride_type = r.ride_type
-          and (not a.is_review or ${env.mode === 'demo'})
+          and (not a.is_review or ${env.mode === 'demo' && !env.demoReviewRides})
           and (geo_distance_m(r.origin_lat,r.origin_lng,a.last_lat,a.last_lng), a.id)
             < (geo_distance_m(r.origin_lat,r.origin_lng,me.last_lat,me.last_lng), me.id)
           and not exists(select 1 from ride_offers o where o.ride_id = r.id and o.driver_id = a.id))
@@ -90,7 +95,10 @@ export async function rejectOffer(rideId: string, driverId: string) {
     sql`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK}, 0))`,
     sql`update ride_offers set status = 'rejected', responded_at = now()
         where ride_id = ${rideId} and driver_id = ${driverId} and status = 'offered'`,
-    sql`update rides set offer_driver_id = null, offer_expires_at = null, updated_at = now()
+    sql`update rides set offer_driver_id = null, offer_expires_at = null, updated_at = now(),
+        status=case when review_driver_account_id is not null then 'canceled'::ride_status else status end,
+        canceled_at=case when review_driver_account_id is not null then now() else canceled_at end,
+        canceled_by=case when review_driver_account_id is not null then 'system' else canceled_by end
         where id = ${rideId} and offer_driver_id = ${driverId} and status = 'searching'`,
   ]);
 }

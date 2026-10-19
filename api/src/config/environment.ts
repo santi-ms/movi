@@ -43,6 +43,8 @@ export function readEnvironment(source: EnvironmentSource) {
     demoDatabaseHost: source.DEMO_DATABASE_HOST ?? "",
     reviewDriverPhone: source.REVIEW_DRIVER_PHONE ?? "",
     reviewDriverCode: source.REVIEW_DRIVER_CODE ?? "",
+    demoReviewRides: flag(source.DEMO_REVIEW_RIDES, false, 'DEMO_REVIEW_RIDES'),
+    reviewRidePin: source.REVIEW_RIDE_PIN ?? '',
     twilio: {
       accountSid: source.TWILIO_ACCOUNT_SID ?? "",
       authToken: source.TWILIO_AUTH_TOKEN ?? "",
@@ -64,6 +66,7 @@ export function readEnvironment(source: EnvironmentSource) {
   if (mode === "demo" && config.demoPhones.length === 0) throw new Error("Demo requiere DEMO_PHONES explícitos");
   if ((config.reviewDriverPhone || config.reviewDriverCode) && mode !== 'demo') throw new Error('La revisión de conductor solo está disponible en MOVI_ENV=demo');
   if (mode === 'demo' && config.mpAccessToken) throw new Error('Demo no admite MP_ACCESS_TOKEN');
+  if ((config.demoReviewRides || config.reviewRidePin) && mode !== 'demo') throw new Error('Los pedidos de revisión solo están disponibles en demo');
   return config;
 }
 
@@ -78,6 +81,7 @@ export function validateEnvironment(config: ReturnType<typeof readEnvironment>) 
   if (config.mode === 'demo' && (!config.demoDatabaseHost || database.hostname.replace(/-pooler(?=\.)/, '') !== config.demoDatabaseHost)) throw new Error('Demo requiere una base aislada que coincida con DEMO_DATABASE_HOST');
   if (Boolean(config.reviewDriverPhone) !== Boolean(config.reviewDriverCode) || (config.reviewDriverCode && !/^\d{6}$/.test(config.reviewDriverCode))) throw new Error('REVIEW_DRIVER_PHONE y REVIEW_DRIVER_CODE de seis dígitos deben configurarse juntos');
   if (config.reviewDriverPhone && (!/^\+549\d{10}$/.test(config.reviewDriverPhone) || !config.demoPhones.includes(config.reviewDriverPhone))) throw new Error('REVIEW_DRIVER_PHONE debe estar en DEMO_PHONES y usar formato +549');
+  if (config.demoReviewRides && (!config.reviewDriverPhone || !/^\d{4}$/.test(config.reviewRidePin))) throw new Error('Pedidos de revisión requieren cuenta privada y REVIEW_RIDE_PIN de cuatro dígitos');
   if (!config.secretKey || ((config.isProduction || config.hosted) && config.secretKey.length < 32)) {
     throw new Error("SECRET_KEY requiere al menos 32 caracteres en producción o Vercel");
   }

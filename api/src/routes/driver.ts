@@ -23,6 +23,7 @@ import {
 import { loadRide, type RideRow } from "../services/rides.js";
 import { computeRoute, estimateRoute } from "../services/routing.js";
 import { deleteDriver } from '../services/account-deletion.js';
+import { ensureReviewRide, reviewLocation } from '../services/review-rides.js';
 
 /** Radio para marcar "Llegué": evita avisarle al pasajero desde otra cuadra. */
 const ARRIVE_RADIUS_M = 500;
@@ -176,8 +177,10 @@ async function saveLocation(driverId: string, loc: z.infer<typeof locationSchema
 
 driver.post("/online", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
-  const loc = parse(locationSchema, await c.req.json());
+  let loc = parse(locationSchema, await c.req.json());
+  loc = {...loc,...await reviewLocation(currentAccount(c),loc)};
   await saveLocation(driverId, loc,c.get('driverSessionId')!,true);
+  await ensureReviewRide(currentAccount(c),c.get('driverSessionId')!);
   return c.json({ state: await state(driverId) });
 });
 
@@ -188,7 +191,10 @@ driver.post("/offline", async (c) => {
     q`update drivers set is_online = false, online_since = null where id = ${driverId}`,
     q`update ride_offers set status = 'rejected', responded_at = now() where driver_id = ${driverId} and status = 'offered'
       and ride_id in (select id from rides where offer_driver_id = ${driverId} and status = 'searching')`,
-    q`update rides set offer_driver_id = null, offer_expires_at = null, updated_at = now()
+    q`update rides set offer_driver_id = null, offer_expires_at = null, updated_at = now(),
+        status=case when review_driver_account_id is not null then 'canceled'::ride_status else status end,
+        canceled_at=case when review_driver_account_id is not null then now() else canceled_at end,
+        canceled_by=case when review_driver_account_id is not null then 'system' else canceled_by end
       where offer_driver_id = ${driverId} and status = 'searching'`,
   ]);
   return c.json({ state: await state(driverId) });
@@ -197,7 +203,8 @@ driver.post("/offline", async (c) => {
 /** Ubicación periódica (cada pocos segundos) + estado en la misma respuesta. */
 driver.post("/location", async (c) => {
   const driverId = operationalDriverId(currentAccount(c));
-  const loc = parse(locationSchema, await c.req.json());
+  let loc = parse(locationSchema, await c.req.json());
+  loc = {...loc,...await reviewLocation(currentAccount(c),loc)};
   await saveLocation(driverId, loc,c.get('driverSessionId')!);
   if (loc.background) return c.json({ ok: true });
   return c.json({ state: await state(driverId) });
@@ -238,6 +245,8 @@ driver.post("/offers/:rideId/accept", async (c) => {
         approach_polyline = ${approach.polyline}, approach_distance_m = ${approach.distanceM},
         approach_duration_s = ${Math.max(30, approach.durationS)}, updated_at = now()
       where id = ${rideId} and status = 'searching' and offer_driver_id = ${driverId}
+        and (review_driver_account_id is null or (${env.mode === 'demo' && env.demoReviewRides} and review_driver_account_id=${currentAccount(c).id}
+          and exists(select 1 from driver_accounts where id=${currentAccount(c).id} and is_review and phone=${env.reviewDriverPhone})))
         and offer_expires_at > clock_timestamp()
         and exists(select 1 from driver_sessions where id = ${c.get('driverSessionId')}
           and revoked_at is null and expires_at > clock_timestamp())

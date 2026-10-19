@@ -173,9 +173,20 @@ try {
   const audit = await call('/v1/ops/audit',opTokens[2],undefined,'GET');
   assert.ok(audit.body.events.some((e:any)=>e.target_id===account!.id&&e.action==='driver.suspended'));
   assert.equal((await call('/v1/driver/state',driverTokens[dj],undefined,'GET')).status,403);
+  // Every request rechecks account/session policy, including role changes.
+  await sql`update operation_accounts set disabled_at=now() where id=${ops[1]!}`;
+  assert.equal((await call(statusPath,opTokens[1],suspension,'PATCH')).status,401);
+  await sql`update operation_accounts set disabled_at=null,role='viewer' where id=${ops[1]!}`;
+  assert.equal((await call(statusPath,opTokens[1],suspension,'PATCH')).status,403);
+  await sql`update operation_accounts set role='reviewer' where id=${ops[1]!}`;
+  await sql`update operation_sessions set expires_at=now()-interval '1 second' where account_id=${ops[1]!}`;
+  assert.equal((await call(statusPath,opTokens[1],suspension,'PATCH')).status,401);
+  await sql`update operation_sessions set expires_at=now()+interval '1 hour' where account_id=${ops[1]!}`;
+  const [auditCount]=await sql`select count(*)::int as n from operation_audit where actor_id=${ops[1]!}`;
+  assert.equal(auditCount!.n,1,'denied operations must not append an audit event');
   await call('/v1/ops/logout',opTokens[1]);
   assert.equal((await call(statusPath,opTokens[1],suspension,'PATCH')).status,401);
-  check('operación: sin sesión/rol ajeno 401, viewer 403, revisión auditada, suspensión efectiva y logout');
+  check('operación: roles, suspensión auditada, deshabilitación/expiración/cambio de rol efectivos, denegaciones sin auditoría y logout');
 
   // El cuarto pedido es independiente de la fixture de efectivo.
   const fourth = await request(3,{paymentMethod:'mercadopago'});assert.equal(fourth.status,201);

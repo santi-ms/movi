@@ -85,3 +85,9 @@ API-06: 001–006 reconstruidas en schema vacío temporal de movi_test; aplicaci
 Arte entregado en design/ASSETS.md (1c8fe17) y ya integrado en web por Claude según R-022; su integración/permisos/splash en dispositivo no se certifican aquí. Capturas de tienda siguen siendo borradores web. Plan de demo listo, incluyendo el viaje sintético propuesto y su problema de GPS fuera de Oberá, sin crear/desplegar ni activar variables. Próxima etapa: QA web de B-013/B-014 por Claude desde commit estable, decisiones de retención/borrado conjunto y ensayo de recuperación aislado al autorizar destino.
 
 Commit de API/QA R-019: 2a753b6, local. Arte R-020: 1c8fe17; integración web hecha por Claude en de54f0a, con límites de R-022. Buzón actualizado para QA del snapshot nuevo, sin push ni despliegue.
+
+## Codex — pedido de revisión preparado localmente (18/10/2026, R-028)
+
+B-010 implementado y probado solo en movi_test: al conectar la cuenta privada is_review recibe pedido ficticio en Oberá y utiliza GPS virtual/PIN fijo privado. Sin duplicados al reconectar; aceptación, llegada, PIN, fin, efectivo y ganancias pasan. Sin pedidos a otros conductores ni uso fuera de demo; flag apagado por defecto. Credenciales y activación del ensayo local únicamente en .env.review.local ignorado, nunca producción. Falta que Claude indique claramente simulación y pruebe en iPhone; demo HTTPS/build/destino nuevo siguen pendientes de aprobación.
+
+27 unitarias, cuatro grupos del runner review (Hono), doce de consistencia y siete HTTP de privacidad pasan. Operación amplía pruebas de deshabilitación/expiración/cambio de rol; habilitación humana sigue pendiente. 007 solo movi_test, esquema vacío/rollback/checksum/concurrencia y auditoría 8 columnas/5 índices/4 cascadas pasan. No sustituye restore Neon ni QA nativo. Se preservan cambios concurrentes de Claude, incluido site/, fuera de nuestros commits.

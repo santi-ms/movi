@@ -10,6 +10,7 @@ export const ACTIVE_STATUSES: RideStatus[] = ["searching", "accepted", "arrived"
 export type RideRow = {
   id: string;
   rider_id: string | null;
+  review_driver_account_id: string | null;
   driver_id: string | null;
   city_id: string;
   ride_type: string;
@@ -95,7 +96,8 @@ export async function loadRide(id: string): Promise<RideRow | null> {
       d.vehicle_color as d_vehicle_color, d.vehicle_color_hex as d_vehicle_color_hex, d.plate as d_plate,
       d.is_simulated as d_is_simulated, d.last_lat as d_last_lat, d.last_lng as d_last_lng,
       d.last_heading as d_last_heading, d.location_at as d_location_at,
-      u.first_name as u_first_name, u.last_name as u_last_name, u.rating as u_rating, u.phone as u_phone,
+      case when r.review_driver_account_id is not null then 'Pasajero demo' else u.first_name end as u_first_name,
+      u.last_name as u_last_name, u.rating as u_rating, u.phone as u_phone,
       rt.name as ride_type_name
     from rides r
     left join drivers d on d.id = r.driver_id
