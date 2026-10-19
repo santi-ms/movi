@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Car, CircleHelp, FileText, Lock, LogOut, MapPin, Shield, Star, Trash2, User, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -14,6 +14,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/components/ui/Toast';
 import { enterDriverMode } from '@/driver/lib/mode';
+import { confirmAction } from '@/lib/confirm';
 import { paymentInfo } from '@/features/ride/parts';
 import { api } from '@/lib/api';
 import { fullName, prettyPhone } from '@/lib/format';
@@ -57,38 +58,34 @@ export default function Account() {
   };
 
   const logout = () =>
-    Alert.alert('¿Cerrar sesión?', 'Vas a tener que ingresar tu celular de nuevo.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Cerrar sesión',
-        style: 'destructive',
-        onPress: async () => {
-          await api.logout().catch(() => null);
-          leave();
-        },
+    confirmAction({
+      title: '¿Cerrar sesión?',
+      message: 'Vas a tener que ingresar tu celular de nuevo.',
+      confirmLabel: 'Cerrar sesión',
+      onConfirm: async () => {
+        await api.logout().catch(() => null);
+        leave();
       },
-    ]);
+    });
 
   const deleteAccount = () =>
-    Alert.alert('Eliminar tu cuenta', 'Se borran tus datos, lugares guardados y sesiones. El historial de viajes queda anonimizado. No se puede deshacer.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await api.deleteMe();
-            toast.info('Tu cuenta fue eliminada');
-            leave();
-          } catch {
-            toast.error('No pudimos eliminar la cuenta', 'Probá de nuevo en un rato.');
-          } finally {
-            setBusy(false);
-          }
-        },
+    confirmAction({
+      title: 'Eliminar tu cuenta',
+      message: 'Se borran tus datos, lugares guardados y sesiones. El historial de viajes queda anonimizado. No se puede deshacer.',
+      confirmLabel: 'Eliminar',
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          await api.deleteMe();
+          toast.info('Tu cuenta fue eliminada');
+          leave();
+        } catch {
+          toast.error('No pudimos eliminar la cuenta', 'Probá de nuevo en un rato.');
+        } finally {
+          setBusy(false);
+        }
       },
-    ]);
+    });
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
 

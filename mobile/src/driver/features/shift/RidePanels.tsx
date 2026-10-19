@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Banknote, KeyRound, MessageCircle, Phone, Siren, UserX, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -13,6 +13,7 @@ import { useNow } from '@/hooks/useNow';
 import { clock, distance, etaMinutes, money } from '@/lib/format';
 import { call } from '@/driver/lib/navigation';
 import type { DriverRide } from '@/driver/lib/types';
+import { confirmAction } from '@/lib/confirm';
 import { font, radius, useTheme } from '@/theme';
 
 import { ActionButton, Actions, NavButtons, NoteBubble, PaymentBadge, panelStyles, RatingBadge } from './parts';
@@ -41,10 +42,7 @@ function RiderRow({ ride }: { ride: DriverRide }) {
 const openChat = (ride: DriverRide) => router.push({ pathname: '/driver/chat', params: { rideId: ride.id } });
 
 const confirmCancel = (title: string, message: string, onConfirm: () => void) =>
-  Alert.alert(title, message, [
-    { text: 'Volver', style: 'cancel' },
-    { text: 'Cancelar viaje', style: 'destructive', onPress: onConfirm },
-  ]);
+  confirmAction({ title, message, confirmLabel: 'Cancelar viaje', cancelLabel: 'Volver', onConfirm });
 
 // ---------- Yendo a buscar al pasajero ----------
 
