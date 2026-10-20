@@ -26,7 +26,7 @@ import { SearchingPanel } from '@/features/ride/SearchingPanel';
 import { TripPanel } from '@/features/ride/TripPanel';
 import { api, ApiError } from '@/lib/api';
 import { etaMinutes } from '@/lib/format';
-import { decodePolyline, remainingPath } from '@/lib/geo';
+import { decodePolyline, remainingPath, snapToPath } from '@/lib/geo';
 import { haptic } from '@/lib/haptics';
 import type { LatLng, Ride, RideStatus } from '@/lib/types';
 import { useChatSeen } from '@/store/chat';
@@ -148,7 +148,13 @@ export default function Home() {
   const mapPadding = { top: topInset, right: 0, bottom: sheetH - 16, left: 0 };
   const visibleCenterY = topInset + (height - topInset - sheetH) / 2;
   const fitPadding = { top: 40, right: 72, bottom: 36, left: 72 };
-  const driverAt = activeRide?.driverLocation ?? null;
+  // El auto se dibuja siempre sobre la calle: el GPS puede caer dentro de una manzana o un edificio.
+  const rawDriverAt = activeRide?.driverLocation ?? null;
+  const activeStatus = activeRide?.status;
+  const driverAt = useMemo(
+    () => snapToPath(rawDriverAt, activeStatus === 'in_progress' ? ridePath : approachPath),
+    [rawDriverAt, activeStatus, ridePath, approachPath],
+  );
 
   const frameCamera = useEffectEvent(() => {
     const m = map.current;

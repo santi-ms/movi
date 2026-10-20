@@ -28,7 +28,7 @@ import { CollectPanel, PickupPanel, TripPanel, WaitingPanel } from '@/driver/fea
 import { IdlePanel, OfflinePanel } from '@/driver/features/shift/ShiftPanels';
 import { api, ApiError } from '@/driver/lib/api';
 import { etaMinutes, money } from '@/lib/format';
-import { decodePolyline, remainingPath } from '@/lib/geo';
+import { decodePolyline, remainingPath, snapToPath } from '@/lib/geo';
 import { haptic } from '@/lib/haptics';
 import { backgroundSupported, requestBackgroundPermission, setBackgroundTracking, type TrackingResult } from '@/driver/lib/tracking';
 import { useChatSeen } from '@/driver/store/chat';
@@ -203,13 +203,20 @@ export default function Home() {
   };
 
   // ---------- Rutas ----------
-  const me = loc.pose ?? (state?.location ? { ...state.location } : null);
+  const stateLocation = state?.location;
+  const me = useMemo(() => loc.pose ?? (stateLocation ? { ...stateLocation } : null), [loc.pose, stateLocation]);
   const offerPolyline = offer?.polyline;
   const approachPolyline = ride?.approachPolyline;
   const ridePolyline = ride?.polyline;
   const offerPath = useMemo(() => (offerPolyline ? decodePolyline(offerPolyline) : []), [offerPolyline]);
   const approachPath = useMemo(() => (approachPolyline ? decodePolyline(approachPolyline) : []), [approachPolyline]);
   const ridePath = useMemo(() => (ridePolyline ? decodePolyline(ridePolyline) : []), [ridePolyline]);
+  // El auto se dibuja siempre sobre la calle: el GPS puede caer dentro de una manzana o un edificio.
+  const rideStatus = ride?.status;
+  const carAt = useMemo(
+    () => snapToPath(me, rideStatus === 'in_progress' ? ridePath : rideStatus === 'accepted' ? approachPath : []),
+    [me, rideStatus, ridePath, approachPath],
+  );
 
   // ---------- Cámara ----------
   const topInset = insets.top + 64;
@@ -235,7 +242,7 @@ export default function Home() {
   const floating = useAnimatedStyle(() => ({ transform: [{ translateY: -visibleHeight.value }] }));
 
   // ---------- Mapa según la etapa ----------
-  const car = <DriverCar pose={me} color={driver?.vehicle.colorHex} moto={driver?.rideType === 'moto'} />;
+  const car = <DriverCar pose={carAt} color={driver?.vehicle.colorHex} moto={driver?.rideType === 'moto'} />;
   const mapContent = (() => {
     if (offer) {
       return (
@@ -250,7 +257,7 @@ export default function Home() {
     if (ride?.status === 'accepted') {
       return (
         <>
-          {me && approachPath.length > 1 && <MapRoute points={remainingPath(approachPath, me)} color={t.route} width={5} />}
+          {carAt && approachPath.length > 1 && <MapRoute points={remainingPath(approachPath, carAt)} color={t.route} width={5} />}
           <StopPin coordinate={ride.origin} kind="origin" />
           <PinLabel coordinate={ride.origin} title={ride.rider.firstName} detail={ride.etaS !== null ? `${etaMinutes(ride.etaS)} min` : undefined} />
         </>
@@ -267,7 +274,7 @@ export default function Home() {
     if (ride?.status === 'in_progress') {
       return (
         <>
-          {me && ridePath.length > 1 && <MapRoute points={remainingPath(ridePath, me)} color={t.route} width={5} />}
+          {carAt && ridePath.length > 1 && <MapRoute points={remainingPath(ridePath, carAt)} color={t.route} width={5} />}
           <StopPin coordinate={ride.destination} kind="destination" />
           <PinLabel coordinate={ride.destination} title={ride.destination.title} />
         </>
