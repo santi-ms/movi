@@ -16,6 +16,7 @@ const groups = [
   ['operations-tariffs','/v1/ops','Tarifas y cobertura solo admin; auditoría','operationsTariffs'],
   ['push','/v1/push/devices','Pasajero, dispositivo propio','passengerPush'],
   ['push','/v1/driver/push/devices','Conductor, dispositivo propio','driverPush'],
+  ['operations-payments','/v1/ops','Conciliación admin; lectura reviewer/admin','operationsPayments'],
   ['operations-auth','/v1/ops/auth','Apagado; alta social solo pruebas locales autorizadas','operationsAuth'],
   ['private-documents','/v1/driver','Conductor autenticado y propiedad','driverDocuments'],
   ['private-documents','/v1/ops','Documentos privados solo reviewer/admin, vista auditada','operationDocuments'],

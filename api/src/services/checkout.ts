@@ -1,3 +1,4 @@
+import {paymentProvider} from './payment-provider.js';
 import { db } from '../db.js';
 import { env } from '../env.js';
 import { ApiError, conflict } from '../lib/errors.js';
@@ -10,27 +11,21 @@ export async function checkoutFor(ride: RideRow) {
     q`select pg_advisory_xact_lock(hashtextextended(${'ride:' + ride.id},0))`,
     q`insert into payment_checkouts(ride_id,amount)
       select id, coalesce(final_price,price_estimate)+tip from rides where id = ${ride.id}
-        and payment_status <> 'paid' and status = 'completed' and payment_method = 'mercadopago'
+        and payment_status not in ('paid','refunded','charged_back') and status = 'completed' and payment_method = 'mercadopago'
       on conflict(ride_id) do nothing returning amount`,
     q`select p.*, r.payment_status from payment_checkouts p join rides r on r.id = p.ride_id where p.ride_id = ${ride.id}`,
   ]);
   const row = result[2]?.[0];
-  if (!row || row.payment_status === 'paid') throw conflict('Este viaje ya está pagado.', 'already_paid');
+  if (!row || ['paid','refunded','charged_back'].includes(String(row.payment_status))) throw conflict('Este viaje ya está pagado.', 'already_paid');
   if (row.state === 'ready' && row.url) return { url: row.url as string };
   if (!result[1]?.length) throw conflict('El pago está en preparación o requiere conciliación. No vuelvas a cobrarlo.', 'payment_in_progress');
   try {
-    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST', signal: AbortSignal.timeout(8000),
-      headers: { Authorization: `Bearer ${env.mpAccessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const preference=await paymentProvider().checkout({
         items: [{ id: ride.id, title: `Viaje MOVI a ${ride.dest_title}`, quantity: 1, unit_price: Number(row.amount), currency_id: 'ARS' }],
         external_reference: ride.id,
         notification_url: env.publicBaseUrl ? `${env.publicBaseUrl}/v1/webhooks/mercadopago` : undefined,
         back_urls: { success: 'movi://pago/ok', failure: 'movi://pago/error', pending: 'movi://pago/pendiente' }, auto_return: 'approved',
-      }),
-    });
-    if (!response.ok) throw new Error('provider');
-    const preference = await response.json() as { id?: string; init_point?: string };
+    },ride.id);
     if (!preference.id || !preference.init_point || new URL(preference.init_point).protocol !== 'https:') throw new Error('invalid_response');
     await db()`update payment_checkouts set state = 'ready', preference_id = ${preference.id}, url = ${preference.init_point} where ride_id = ${ride.id}`;
     return { url: preference.init_point };

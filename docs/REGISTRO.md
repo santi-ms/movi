@@ -380,3 +380,7 @@ Migración 014 aplicada solo en movi_test; 36 tarifas iniciales copiadas exactam
 ## R-041 — Bloque 3, push transaccional — Codex, 19/10/2026
 
 015–016 solo movi_test: registro/cifrado/rotación/baja por modo/dispositivo/sesión, triggers de eventos y limpieza, outbox con dedup/TTL/leases/reintentos y recibos. Proveedor Expo detrás de interfaz, ninguna llamada real ni scheduler activado. Evidencia: 49 unitarias y tsc; suite push con HTTP 401/400/200, tokens separados, dos workers sin doble claim, rollback conjunto, reintentos, expiración, token inválido inmediato y en recibo, logout/baja. Límite documentado: entrega externa puede repetir tras crash; deliveryId estable para cliente, no se promete llegada nativa. Siguiente R-042 pagos simulados.
+
+## R-042 — Bloque 4, pagos simulados — Codex, 19/10/2026
+
+017 solo movi_test: adaptador Payments con transporte inyectable, checkout idempotente, webhook firmado/validado y estados/reversas ordenados, constancias conservadas, eventos deduplicados, conciliación diaria operativa con auditoría. Valores cero en liquidaciones nuevas tras reversa; cierres existentes sin mutación y flag para ajuste manual. Evidencia: 50 unitarias/tsc, payments HTTP (6 checkout, 8 webhooks concurrentes), validación monto/moneda/firma, flujo de estados y cierre/reversa/conciliación; consistencia y operación regresión. Sandbox real no probado/activado, parcial bloqueado para decisión de prorrateo. Siguiente mapas/SMS.

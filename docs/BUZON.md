@@ -45,3 +45,5 @@ Excepciones temporales: un agente que debe tocar archivos del área del otro lo 
 | B-030 | 19/10/2026 | Codex → Claude | R-040: tarifas y cobertura versionadas; quotes agrega tariffVersions sin quitar campos. Contrato en API.md; admin crea solo vigencias futuras, cancelación sin cargo. Migración 014 solo movi_test, commit local al cierre. | Entregado contrato; UI de operación pendiente |
 
 | B-031 | 19/10/2026 | Codex → Claude | R-041: POST/DELETE push/devices en cada modo, Bearer propio y deviceId UUID estable; API.md tiene cuerpos/errores. Avisos genéricos con rideId/kind/deliveryId: deduplicar y refrescar recurso autorizado. 015–016 solo movi_test; transporte simulado, envío y scheduler no activados. | Contrato entregado; integración móvil pendiente |
+
+| B-032 | 19/10/2026 | Codex → Claude | R-042: paymentStatus agrega refunded/charged_back; sin nuevo cobro desde esos estados. Admin conciliación diaria y reviewer consulta flags, contrato API.md. 017 solo movi_test; pagos/sandbox real no activados. | Contrato entregado |
