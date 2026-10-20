@@ -47,3 +47,9 @@
 ## Decisiones que quedan para Santino
 
 Proveedor de mapas y rutas con clave y contrato (hoy se usan servidores públicos de demostración), si el SMS se activa y con qué proveedor, la comisión y la frecuencia de liquidación (NEG-02), el servicio de almacenamiento privado de documentos de conductores, y el ajuste de la posición a la calle en el servidor. Detalle en [ENTORNOS](ENTORNOS.md), [OPERACION](OPERACION.md) y la tabla de decisiones de [TAREAS](TAREAS.md).
+
+## Despliegue del 20/10/2026 (ejecutado con aprobación de Santino)
+
+Respaldo `respaldo-antes-migraciones-010-019` en Neon; variables `ALLOW_PUBLIC_MAP_FALLBACK=true` y `CORS_ORIGINS=https://ops.moviapp.ar` en el proyecto `movi` (producción); migraciones 010 a 019 aplicadas en producción con `db/migrate.ts` (el código anterior siguió respondiendo con el esquema nuevo: cotización 200); merge de `origin/main` y `push` (`c8cc7bb`). **Verificado:** `/health` 200, proveedores de ingreso igual que antes, cotización con ruta de OSRM y `tariffVersions`, CORS solo para `https://ops.moviapp.ar` (otro origen: 403), operación sin sesión 401, ingreso de operadores apagado 503.
+
+**Incidencia (corregida en el código, a la espera de subirla):** la búsqueda de direcciones y la dirección de "Tu ubicación" quedaron vacías. Causa: el transporte nuevo de mapas (`map-transport.ts`) corta a los 2 segundos y el geocodificador público (Photon) tarda de 4 a 6 segundos desde hace un tiempo; antes se le daba 5. Efecto: cada pedido tardaba ~4 s en fallar y luego el corte de circuito devolvía vacío 30 s. Arreglo: 6,5 s y sin reintento para Photon, 3,5 s para OSRM. **Lección:** los servidores públicos de mapas son de demostración y no sostienen producción; hace falta un proveedor contratado (decisión pendiente de Santino).
