@@ -19,7 +19,7 @@
 ## Pasos (con aprobación de Santino en cada uno que toca producción)
 
 1. **Respaldo**: rama de Neon `respaldo-antes-migraciones-010-019` desde `main`, sin cómputo.
-2. **Ensayo en una copia de producción** (opcional pero recomendado): rama `ensayo-migraciones-010-019` desde `main` con cómputo, aplicar 010 a 019 y revisar; después **borrar la rama**.
+2. **Ensayo en una copia de producción — hecho el 20/10/2026:** rama `ensayo-migraciones-010-019` desde `main` (con los 13 viajes, la cuenta de pasajero, las 2 cuentas de conductor y las 2 identidades de Google reales), migraciones 010 a 019 aplicadas con el mismo `db/migrate.ts` (ledger y sumas de control verificados, todas OK); resultado: 19 migraciones, 41 tablas, los 13 viajes con su evento inicial, las cuentas e identidades intactas, 11 disparadores presentes y las restricciones ampliadas. Un cambio de pago de prueba en la copia generó su evento de línea de tiempo y aceptó el valor `refunded`. La rama se **borró** y producción no se tocó (no tiene `ride_events`).
 3. **Variables en el proyecto `movi` de Vercel (Production)**, antes de subir el código:
    - `ALLOW_PUBLIC_MAP_FALLBACK=true` (conserva lo que hace hoy producción hasta contratar un proveedor de mapas).
    - `CORS_ORIGINS=https://ops.moviapp.ar`.
