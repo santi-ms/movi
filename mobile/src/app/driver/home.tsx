@@ -27,6 +27,7 @@ import { panelStyles } from '@/driver/features/shift/parts';
 import { CollectPanel, PickupPanel, TripPanel, WaitingPanel } from '@/driver/features/shift/RidePanels';
 import { IdlePanel, OfflinePanel } from '@/driver/features/shift/ShiftPanels';
 import { api, ApiError } from '@/driver/lib/api';
+import { askForPush } from '@/lib/push';
 import { etaMinutes, money } from '@/lib/format';
 import { decodePolyline, remainingPath, snapToPath } from '@/lib/geo';
 import { haptic } from '@/lib/haptics';
@@ -192,6 +193,7 @@ export default function Home() {
       await explainBackground();
     }
     actions.online.mutate(at);
+    askForPush('driver', api.registerPushDevice);
   };
 
   const toggle = () => (online ? actions.offline.mutate() : connect());

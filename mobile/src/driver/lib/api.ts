@@ -80,6 +80,7 @@ export const api = {
   complete: (id: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/complete`),
   collectCash: (id: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/cash`),
   cancel: (id: string, reason?: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/cancel`, { reason }),
+  registerPushDevice: (body: { deviceId: string; token: string }) => request<{ id: string }>('POST', '/v1/driver/push/devices', body),
   reportRide: (id: string, input: { type: 'safety' | 'payment' | 'service' | 'technical' | 'other'; note?: string }) => request<{ id: string }>('POST', `/v1/driver/rides/${id}/report`, input),
   messages: (id: string) => request<{ messages: ChatMessage[] }>('GET', `/v1/driver/rides/${id}/messages`),
   sendMessage: (id: string, body: string) => request<{ message: ChatMessage }>('POST', `/v1/driver/rides/${id}/messages`, { body }),

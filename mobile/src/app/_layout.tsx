@@ -21,11 +21,14 @@ import { ToastHost } from '@/components/ui/Toast';
 import '@/driver/lib/tracking';
 import { usePrefs as useDriverPrefs } from '@/driver/store/prefs';
 import { useSession as useDriverSession } from '@/driver/store/session';
-import { ApiError } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { setupNotificationHandler, useNotificationRouting, usePushRegistration } from '@/lib/push';
+import { api as driverApi } from '@/driver/lib/api';
 import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
 import { ThemeProvider, useTheme } from '@/theme';
 
+setupNotificationHandler();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 350, fade: true });
 
@@ -46,6 +49,12 @@ const queryClient = new QueryClient({
 
 function AppStack() {
   const t = useTheme();
+  const riderToken = useSession((s) => s.token);
+  const driverToken = useDriverSession((s) => s.token);
+  // Cada modo registra el teléfono con su propia sesión; al tocar un aviso se abre la pantalla que corresponde.
+  usePushRegistration(riderToken, api.registerPushDevice);
+  usePushRegistration(driverToken, driverApi.registerPushDevice);
+  useNotificationRouting(Boolean(riderToken || driverToken));
   return (
     <>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
