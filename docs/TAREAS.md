@@ -143,3 +143,7 @@ C-MAP-01 conservadora: Google sin caché nueva, servidores públicos apagados en
 ### Codex R-044 — QA-01/02, API-01–06 y REL-01
 
 Hardening, matriz, migraciones pobladas/vacías, retención conservadora y carga pequeña verificados. C-RET-01 elegida: purga apagada, vista previa disponible, plazos técnicos 1/7/1/30 días configurables, conservación si activo/hold/incidente abierto; alternativas tras validación legal. C-CORS-01 elegida: orígenes explícitos y ninguno en producción por defecto; agregar solo dominio de panel autorizado cuando exista. C-CAP-01 mantener locks seguros; optimización por zona/cola requiere carga representativa y comparación de invariantes, no prometer escala Uber por este ensayo. Alertas son propuesta con umbrales, falta canal/responsable y restore aprobado. R-043 en e482174.
+
+### Codex R-045 — LEG-01 / IOS-04 redacción
+
+Borradores y ficha entregados, sin aprobación/publicación. C-LEG-01 conservadora: mantener todos los PENDIENTE, no inventar responsable/correo/plazos legales ni prometer ausencia de datos; alternativa revisión legal que confirme alcance/categorías/proveedores y habilite publicación. C-STORE-01: categoría propuesta Viajes, edad sin asignar hasta cuestionario; no confundir clasificación automática de Apple con edad comercial permitida. R-044 en 898ab38.

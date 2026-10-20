@@ -139,3 +139,7 @@ Codex, 19/10/2026, R-039/B-028 bloque 1: API de operación ampliada con revisió
 ### Codex R-044 — Bloque 6 verificado en movi_test
 
 019 y hardening/retención/telemetría listos; 54 unitarias, tsc y 17 suites integradas verdes. 99 rutas inventariadas/matriz HTTP, concurrencia social y migración de identidades 008→009 verificadas. Carga 24 pedidos/72 aceptaciones sin dobles; último p95 aceptación 788 ms, muestras frías hasta 7,9 s: no extrapolar a producción. Purga apagada por defecto, alertas/restore reales pendientes; ningún cambio de producción de Codex. Continúa bloque 7 documental.
+
+### Codex R-045 — Bloque 7 documental terminado como borrador
+
+PRIVACIDAD-DATOS, App Privacy/APPLE-REVIEW y docs/legales actualizados; TIENDA-FICHA redactada. Se distingue beta social actual y funciones futuras de QA. Se conservan PENDIENTE, acceso reproducible del revisor, contacto, política/edad y aprobación legal; nada publicado ni enviado a tiendas. Continúa cierre bloque 8.
