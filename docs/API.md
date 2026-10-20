@@ -4,6 +4,10 @@
 
 [Contrato completo de operación](API-OPERACION.md): colas y decisiones/repostulación, documentos privados simulados, viajes/eventos/soporte/incidentes, métricas, reglas y liquidaciones con centavos/checksum/ajustes/CSV, y acceso operativo solo de prueba. Incluye rutas/cuerpos/respuestas/errores/permisos reales. Migraciones locales 010–013, sin despliegue. Las secciones históricas de operación posteriores describen la entrega anterior; este contrato las amplía.
 
+## Ajuste del contrato del panel — R-048
+
+`GET /v1/ops/drivers` agrega `driver_id` nullable, separado del `id` de cuenta. Nuevo `GET /v1/ops/drivers/:id` devuelve `{account:{...}}` con los mismos permisos y máscara de contacto; `:id` sigue siendo la cuenta. Viajes y liquidaciones usan `driver_id` (no el id de cuenta). `POST /v1/ops/drivers/:id/decision` admite `reasonCode:"approved"` solo al aprobar; conserva `other` y los motivos anteriores. Cuerpos, ejemplo y errores en [API-OPERACION](API-OPERACION.md). Cambio aditivo local, sin migración adicional ni despliegue.
+
 ## Pedido privado de revisión (B-010, R-028, solo local)
 
 Requiere migración **007**, aplicada únicamente en movi_test. Sin rutas nuevas: online/location/state/ofertas/viaje conservan sus esquemas JSON. [ACCESO-TESTERS](ACCESO-TESTERS.md) detalla activación y credenciales. DEMO_REVIEW_RIDES por defecto false; flag o REVIEW_RIDE_PIN se rechazan fuera de MOVI_ENV=demo. Host aislado validado, cuenta aprobada is_review, teléfono exacto REVIEW_DRIVER_PHONE en DEMO_PHONES y PIN de cuatro dígitos obligatorios al habilitar.
@@ -158,7 +162,7 @@ POST `/v1/webhooks/twilio/status` es form-urlencoded de proveedor, firma X-Twili
 
 ## Seguridad, retención y observabilidad (R-044)
 
-[API-MATRIZ](API-MATRIZ.md) enumera las 99 rutas con rol, propiedad, estado y suite; [API-ROUTES](API-ROUTES.md) es el inventario. `matrix` prueba 81 protegidas sin sesión y con modo ajeno, 18 públicas/firma con cuerpo vacío/hostil, 14 acciones sobre viaje ajeno y cuatro estados inválidos; suites dedicadas amplían estados/roles/firma. No significa todas las combinaciones ni prueba de interfaz nativa.
+[API-MATRIZ](API-MATRIZ.md) enumera las 100 rutas con rol, propiedad, estado y suite; [API-ROUTES](API-ROUTES.md) es el inventario. `matrix` prueba 82 protegidas sin sesión y con modo ajeno, 18 públicas/firma con cuerpo vacío/hostil, 14 acciones sobre viaje ajeno y cuatro estados inválidos; suites dedicadas amplían estados/roles/firma. No significa todas las combinaciones ni prueba de interfaz nativa.
 
 Todas las respuestas API no-store, nosniff, DENY, no-referrer y CSP sin contenido activo; HSTS solo hosted. Header total máximo 16 KiB, Authorization 4 KiB → 413 headers_too_large. Body máximo 32 KiB, subida de documento 8 MiB (archivo real 5 MiB) → 413 body_too_large. CORS_ORIGINS lista exacta separada por comas; producción vacía por defecto deniega navegadores con Origin, clientes nativos sin Origin mantienen acceso. Localhost solo fuera de producción. Origen no admitido → 403 origin_not_allowed.
 

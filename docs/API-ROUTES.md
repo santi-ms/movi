@@ -62,6 +62,7 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/ops/logout` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
 | PATCH | `/v1/ops/drivers/:id/status` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
 | GET | `/v1/ops/drivers` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/drivers/:id` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
 | POST | `/v1/ops/drivers/:id/decision` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
 | GET | `/v1/ops/audit` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
 | GET | `/v1/ops/rides` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |

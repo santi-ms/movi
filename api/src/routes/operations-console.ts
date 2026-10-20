@@ -14,7 +14,7 @@ function page(rows:Record<string,unknown>[],limit:number){const items=rows.slice
 operationsConsole.get('/drivers',async c=>{
  const p=parse(listSchema.extend({status:z.enum(['pending','approved','rejected','suspended']).optional(),q:z.string().trim().max(80).optional()}),c.req.query());
  const after=parseHistoryCursor(p.cursor),pattern=p.q?'%'+p.q.replace(/[\\%_]/g,'\\$&')+'%':null;
- const rows=await db()`select a.id,a.status,a.created_at,a.created_at::text as cursor_at,a.review_reason_code,a.review_reason_text,a.reviewed_at,
+ const rows=await db()`select a.id,a.driver_id,a.status,a.created_at,a.created_at::text as cursor_at,a.review_reason_code,a.review_reason_text,a.reviewed_at,
    d.first_name,d.last_name,d.ride_type,d.vehicle_make,d.vehicle_model,d.vehicle_color,d.plate,d.phone as contact_phone,
    (a.phone is not null) as contact_phone_verified,
    array(select distinct provider from auth_identities where driver_account_id=a.id) as providers,
@@ -28,6 +28,14 @@ operationsConsole.get('/drivers',async c=>{
    order by a.created_at,a.id limit ${p.limit+1}`;
  const paged=page(rows,p.limit);paged.items=paged.items.map(r=>({...r,contact_phone:c.get('actor').role==='viewer'?maskPhone(r.contact_phone):r.contact_phone}));
  return c.json({accounts:paged.items,nextCursor:paged.nextCursor});
+});
+operationsConsole.get('/drivers/:id',async c=>{
+ const id=uuid(c.req.param('id'));const [r]=await db()`select a.id,a.driver_id,a.status,a.created_at,a.review_reason_code,a.review_reason_text,a.reviewed_at,
+ d.first_name,d.last_name,d.ride_type,d.vehicle_make,d.vehicle_model,d.vehicle_color,d.plate,d.phone as contact_phone,
+ (a.phone is not null) as contact_phone_verified,array(select distinct provider from auth_identities where driver_account_id=a.id) as providers,
+ (a.phone is not null) as sms_login,(select max(last_seen_at) from driver_sessions where account_id=a.id) as last_active_at
+ from driver_accounts a left join drivers d on d.id=a.driver_id where a.id=${id} and not a.is_review`;
+ if(!r)throw notFound('Cuenta no encontrada');return c.json({account:{...r,contact_phone:c.get('actor').role==='viewer'?maskPhone(r.contact_phone):r.contact_phone}});
 });
 operationsConsole.post('/drivers/:id/decision',async c=>{await decideDriver(c.get('actor'),uuid(c.req.param('id')),parse(decisionSchema,await c.req.json()));return c.json({ok:true});});
 operationsConsole.get('/audit',async c=>{

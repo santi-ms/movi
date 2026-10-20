@@ -62,6 +62,7 @@ R-044. Cada ruta del inventario tiene rol, alcance y condición. `matrix` compru
 | `POST /v1/ops/logout` | viewer/reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
 | `PATCH /v1/ops/drivers/:id/status` | reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
 | `GET /v1/ops/drivers` | viewer/reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
+| `GET /v1/ops/drivers/:id` | viewer/reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
 | `POST /v1/ops/drivers/:id/decision` | reviewer/admin | Alcance operativo del rol; no sesiones app | Perfil completo; sin viaje activo al suspender/rechazar | matrix + operations/payments/tariffs/hardening |
 | `GET /v1/ops/audit` | admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
 | `GET /v1/ops/rides` | viewer/reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
