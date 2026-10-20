@@ -1,6 +1,6 @@
 # Panel de operación de MOVI (`ops/`)
 
-Panel web interno para el equipo: aprobar conductores, buscar viajes y atender soporte, registrar incidentes, ver métricas y calcular liquidaciones. Es de Claude Code (interfaz); la API es de Codex ([API-OPERACION](../docs/API-OPERACION.md) y [OPERACION](../docs/OPERACION.md)). **Todavía no está publicado**: solo corre en local contra la API de pruebas.
+Panel web interno para el equipo: aprobar conductores, buscar viajes y atender soporte, registrar incidentes, ver métricas y calcular liquidaciones. Es de Claude Code (interfaz); la API es de Codex ([API-OPERACION](../docs/API-OPERACION.md) y [OPERACION](../docs/OPERACION.md)). **Publicado el 20/10/2026 en https://ops.moviapp.ar** (proyecto `movi-ops` de Vercel), pero **todavía no sirve contra producción**: la API de operación de Codex y el ingreso de operadores no están desplegados. En local corre contra la API de pruebas.
 
 ## Qué tiene
 
