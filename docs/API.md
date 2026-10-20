@@ -123,3 +123,9 @@ Llegué requiere ubicación presente y registrada por el servidor hace menos de 
 Aviso de integración para Claude: B-013, anterior al commit. No se cambiaron rutas, contratos de OTP ni ventanas del intercambio de sesión.
 
 Tracking (B-014): POST location guarda GPS solo mientras online o con viaje accepted/arrived/in_progress, y revalida la sesión/aprobación al escribir. Offline sin viaje: 409 `tracking_inactive`, sin persistir coordenadas. POST online guarda el primer GPS y la conexión juntos bajo el bloqueo del despacho, revalidando sesión para no reconectar una sesión que acaba de salir. Esto no detiene por sí solo el sensor nativo: Claude debe verificar la tarea background en iPhone.
+
+## Tarifas y cobertura versionadas (R-040)
+
+Admin: GET `/v1/ops/tariffs?cityId=obera&limit=50&cursor=…` → `{versions,nextCursor}` por vigencia/UUID; POST mismo recurso con `{cityId,rideType,effectiveAt,baseFare,perKm,perMin,minFare,bookingFee,cancellation:{feeCents:0,graceSeconds:0},reason}` → 201 `{id}`. Vigencia futura, ARS no negativos de dos decimales, motivo 10–300; duplicado 409, rol ajeno 403. GET `/v1/ops/coverage?cityId=obera` devuelve últimas 100 versiones; POST `{cityId,effectiveAt,lat,lng,radiusKm,enabled,reason}` → 201 `{id}`, auditado. Ejemplo de tarifa inicial auto Oberá: 1800/950/120/3500/250, sin modificarlos.
+
+POST quotes conserva respuesta y agrega `tariffVersions:{auto:UUID,…}`. Se elige última vigencia `<=` instante de cotización y se guardan coeficientes, redondeo ARS50 y política en quotes; trigger copia a rides al pedir y prohíbe reemplazar esa copia. Viajes anteriores permanecen sin snapshot, no se inventa uno. Cobertura usa versión por ciudad; fuera de radio strict → 422 out_of_coverage, open → ar-general con covered:false como antes. Tarifa ausente → 422 tariff_unavailable. No cargos por cancelar: feeCents solo admite cero hasta decisión comercial e implementación del cobro.

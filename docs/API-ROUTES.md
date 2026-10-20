@@ -82,6 +82,10 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/ops/settlements/:id/adjustments` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
 | GET | `/v1/ops/settlements/:id` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
 | GET | `/v1/ops/settlements/:id/export` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| GET | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
+| POST | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
+| GET | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
+| POST | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
 | POST | `/v1/ops/auth/social` | Apagado; alta social solo pruebas locales autorizadas | `api/src/routes/operations-auth.ts` |
 | POST | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
 | GET | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
