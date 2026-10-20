@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Car, CircleHelp, FileText, Lock, LogOut, MapPin, Shield, Star, Trash2, User, Wallet } from 'lucide-react-native';
+import { Ban, Car, CircleHelp, FileText, Lock, LogOut, MapPin, Shield, Star, Trash2, User, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -147,6 +147,12 @@ export default function Account() {
 
       <Group title="Seguridad" delay={100}>
         <ListRow icon={Shield} title="Centro de seguridad" subtitle="PIN, compartir viaje y emergencias" onPress={() => router.push('/safety')} />
+        {user ? (
+          <>
+            <Divider inset={54} />
+            <ListRow icon={Ban} title="Personas bloqueadas" subtitle="Conductores que no querés volver a ver" onPress={() => router.push('/account/blocked')} />
+          </>
+        ) : null}
       </Group>
 
       <Group title="Apariencia" delay={140}>

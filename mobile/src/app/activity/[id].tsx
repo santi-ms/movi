@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CircleHelp, Flag, Receipt, Star } from 'lucide-react-native';
+import { Ban, CircleHelp, Flag, Receipt, Star } from 'lucide-react-native';
 import { Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -111,6 +111,9 @@ export default function RideDetail() {
       <View>
         {completed ? <ListRow icon={Receipt} title="Compartir recibo" onPress={receipt} /> : null}
         <ListRow icon={Flag} title="Reportar un problema" subtitle="Se lo mostramos al equipo de MOVI" onPress={() => router.push({ pathname: '/report', params: { rideId: ride.id } })} />
+        {d ? (
+          <ListRow icon={Ban} title={`Bloquear a ${d.firstName}`} subtitle="No va a volver a coincidir con vos" onPress={() => router.push({ pathname: '/block', params: { rideId: ride.id } })} />
+        ) : null}
         {support.available ? (
           <ListRow
             icon={CircleHelp}

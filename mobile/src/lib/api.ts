@@ -2,6 +2,7 @@ import { config } from '@/config';
 import { useSession } from '@/store/session';
 
 import type {
+  BlockedDriver,
   ChatMessage,
   City,
   NearbyCar,
@@ -109,6 +110,9 @@ export const api = {
   cancelRide: (id: string, reason?: string) => request<{ ride: Ride }>('POST', `/v1/rides/${id}/cancel`, { reason }),
   registerPushDevice: (body: { deviceId: string; token: string }) => request<{ id: string }>('POST', '/v1/push/devices', body),
   reportRide: (id: string, input: { type: 'safety' | 'payment' | 'service' | 'technical' | 'other'; note?: string }) => request<{ id: string }>('POST', `/v1/rides/${id}/report`, input),
+  blockDriver: (rideId: string) => request<{ blocked: true; id: string }>('POST', `/v1/rides/${rideId}/block`),
+  blocks: () => request<{ blocks: BlockedDriver[] }>('GET', '/v1/blocks'),
+  unblock: (id: string) => request<{ ok: true }>('DELETE', `/v1/blocks/${id}`),
   rateRide: (id: string, input: { rating: number; tags: string[]; comment?: string; tip: number }) =>
     request<{ ride: Ride }>('POST', `/v1/rides/${id}/rate`, input),
   rides: (before?: string) =>

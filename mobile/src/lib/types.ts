@@ -133,3 +133,6 @@ export type RideSummary = {
 export type ChatMessage = { id: string; sender: 'rider' | 'driver' | 'system'; body: string; createdAt: string };
 
 export type NearbyCar = LatLng & { id: string; rideType: RideTypeId; heading: number };
+
+/** Conductor que el pasajero bloqueó: solo lo necesario para reconocerlo. */
+export type BlockedDriver = { id: string; createdAt: string; driver: { firstName: string; vehicle: { make: string; model: string; plate: string } } };

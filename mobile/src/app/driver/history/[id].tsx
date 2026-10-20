@@ -29,6 +29,7 @@ export default function RideDetail() {
       {ride.rating ? <Text>Calificación recibida: {ride.rating} de 5</Text> : null}
       <Text variant="caption" color="textSecondary" selectable>Referencia: {ride.id}</Text>
       <Button title="Reportar un problema" variant="secondary" onPress={() => router.push({ pathname: '/driver/report', params: { rideId: ride.id } })} />
+      <Button title={`Bloquear a ${ride.rider.firstName}`} variant="secondary" onPress={() => router.push({ pathname: '/driver/block', params: { rideId: ride.id } })} />
       <Button title="Ayuda con este viaje" variant="secondary" onPress={() => router.push({ pathname: '/driver/help', params: { rideId: ride.id } })} />
     </> : null}
   </Screen>;
