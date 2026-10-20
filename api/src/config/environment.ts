@@ -1,3 +1,5 @@
+import { parseVersion } from '../lib/app-version.js';
+
 export type EnvironmentSource = Record<string, string | undefined>;
 export type MoviEnvironment = "development" | "test" | "demo" | "production";
 
@@ -114,6 +116,10 @@ export function readEnvironment(source: EnvironmentSource) {
     opsSessionMinutes: positive(source.OPS_SESSION_MINUTES, 60, 'OPS_SESSION_MINUTES'),
     // Entrega de avisos push después de responder (apagada por defecto; ver src/middleware/push-drain.ts y docs/PUSH.md)
     pushDeliveryEnabled: flag(source.PUSH_DELIVERY_ENABLED, false, 'PUSH_DELIVERY_ENABLED'),
+    // Actualización obligatoria: versión mínima de la app (x.y.z), última disponible y enlace para actualizar. Vacío = no se exige nada (docs/ACTUALIZACION.md)
+    appMinVersion: (source.APP_MIN_VERSION ?? '').trim(),
+    appLatestVersion: (source.APP_LATEST_VERSION ?? '').trim(),
+    appStoreUrl: (source.APP_STORE_URL ?? '').trim(),
     opsAllowInProgressCancel: flag(source.OPS_ALLOW_IN_PROGRESS_CANCEL,false,'OPS_ALLOW_IN_PROGRESS_CANCEL'),
     settlementPeriodDays: positive(source.SETTLEMENT_PERIOD_DAYS,7,'SETTLEMENT_PERIOD_DAYS'),
     // Con false (por defecto) se puede registrar e ingresar solo con Google o Apple, sin celular. Con true la cuenta nueva
@@ -141,6 +147,10 @@ export function readEnvironment(source: EnvironmentSource) {
     parseOpsIdentities(config.opsLoginIdentities);
   }
   if(!Number.isInteger(config.settlementPeriodDays)||config.settlementPeriodDays>31)throw new Error('SETTLEMENT_PERIOD_DAYS debe ser entero entre 1 y 31');
+  for (const [name, value] of [['APP_MIN_VERSION', config.appMinVersion], ['APP_LATEST_VERSION', config.appLatestVersion]] as const) {
+    if (value && !parseVersion(value)) throw new Error(`${name} debe tener el formato x.y.z`);
+  }
+  if (config.appStoreUrl && !/^https:\/\/[^\s]+$/.test(config.appStoreUrl)) throw new Error('APP_STORE_URL debe ser un enlace https');
   if (config.social.testPublicKey && (safeMode || mode === "demo" || hosted)) throw new Error("SOCIAL_TEST_KEY_B64 no se admite en producción, demo ni Vercel");
   if ((config.reviewDriverPhone || config.reviewDriverCode) && mode !== 'demo') throw new Error('La revisión de conductor solo está disponible en MOVI_ENV=demo');
   if (mode === 'demo' && config.mpAccessToken) throw new Error('Demo no admite MP_ACCESS_TOKEN');
