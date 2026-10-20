@@ -21,6 +21,9 @@
 //          ingreso con Google y Apple (R-036 y R-038): formas de ingreso, vinculo con el codigo, error, sin formas externas,
 //          cuentas sin celular (pasajero y conductor con celular de contacto), conductor y pantalla chica. Pide la app web con EXPO_PUBLIC_SOCIAL_TEST=1 (configuracion app-web-ux-social,
 //          puerto 8086, y APP_URL=http://localhost:8086); los tokens y las respuestas de /v1/auth/social se simulan.
+//   report
+//          reportar un problema desde el detalle de un viaje (pasajero): elegir qué pasó, contarlo, enviarlo y verlo en la cola de
+//          incidentes de operación. Pide una sesión de operador de ensayo (OPS_TOKEN_FILE). Cuenta sintética 11 0000 0080-0087.
 //   welcome
 //          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
 //          pregunta con qué modo entrar, "Volver" y "Ver precios sin cuenta". No necesita cuenta ni la API.
@@ -58,7 +61,7 @@
 //   node scripts/ux-modes.mjs docs/evidence/modos [modes] [ride]
 // Variables opcionales: APP_URL, API_URL.
 import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -1184,6 +1187,72 @@ async function phaseWelcome() {
 }
 
 /**
+ * Reportar un problema desde la app del pasajero: desde el detalle de un viaje, elegir qué pasó, contarlo y enviarlo; el
+ * incidente llega a la cola de operación. Pide una sesión de operador de solo lectura de ensayo en OPS_TOKEN_FILE
+ * (por defecto .claude/api-snapshot/api/.env.ops-viewer.local, creada con prepare-operator). Cuenta sintética 11 0000 0080-0087.
+ */
+async function phaseReport() {
+  const tokenFile = process.env.OPS_TOKEN_FILE ?? join(dirname(fileURLToPath(import.meta.url)), '..', '.claude', 'api-snapshot', 'api', '.env.ops-viewer.local');
+  const opsToken = readFileSync(tokenFile, 'utf8').match(/OPERATION_TOKEN=(.+)/)?.[1]?.trim();
+  if (!opsToken) throw new Error(`No hay sesión de operador de ensayo en ${tokenFile}.`);
+  const h = await open();
+  const { page } = h;
+  let riderToken = null;
+  try {
+    const phone = `11 0000 008${Math.floor(Math.random() * 8)}`;
+    const otp = await call('POST', '/v1/auth/otp/start', { phone });
+    riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+    const user = (await call('PATCH', '/v1/me', { firstName: 'Reporte' }, riderToken)).user;
+    const quote = await call('POST', '/v1/quotes', { origin: { lat: -27.4862, lng: -55.1196, title: 'Plaza San Martín', address: null }, destination: { lat: -27.48, lng: -55.115, title: 'Terminal', address: null } }, riderToken);
+    const rideId = (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod: 'cash' }, riderToken)).ride.id;
+    await call('POST', `/v1/rides/${rideId}/cancel`, { reason: 'Prueba de la interfaz' }, riderToken);
+    await h.context.addInitScript(([session, prefs]) => {
+      if (localStorage.getItem('seeded')) return;
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem('movi.session', session);
+      localStorage.setItem('movi.prefs', prefs);
+    }, [
+      JSON.stringify({ state: { token: riderToken, user }, version: 0 }),
+      JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [] }, version: 0 }),
+    ]);
+    await page.goto(`${BASE}/activity/${rideId}`);
+    await h.wait('Reportar un problema', 40000);
+    await h.shot('report-1-detalle-del-viaje', 500);
+    await h.tap(page.getByText('Reportar un problema').first());
+    await h.wait('Contanos qué pasó con este viaje.', 15000);
+    const send = page.getByRole('button', { name: 'Enviar reporte' });
+    h.check((await send.getAttribute('aria-disabled')) === 'true' || (await send.isDisabled()), 'sin elegir qué pasó no se puede enviar');
+    await h.shot('report-2-formulario', 500);
+    await h.tap(page.getByRole('radio', { name: /Seguridad/ }));
+    h.check((await page.getByText(/llamá al 911/).count()) > 0, 'si es de seguridad, avisa que ante un peligro se llama al 911');
+    await page.getByLabel('Contanos qué pasó (opcional)').fill('corto');
+    h.check((await page.getByText('Escribí al menos 10 letras o dejalo vacío.').count()) > 0, 'un texto muy corto avisa en lugar de enviarse');
+    await page.getByLabel('Contanos qué pasó (opcional)').fill('Prueba de la interfaz: el conductor manejó rápido.');
+    await h.shot('report-3-seguridad', 500);
+    await h.tap(send);
+    await h.wait('Reporte enviado', 15000);
+    h.check(h.path().startsWith('/activity/'), `al enviar vuelve al detalle del viaje (${h.path()})`);
+    await h.shot('report-4-enviado', 600);
+    const queue = await call('GET', '/v1/ops/incidents?status=open&limit=100', undefined, opsToken);
+    const mine = (queue.items ?? []).find((i) => i.ride_id === rideId);
+    h.check(Boolean(mine) && mine.type === 'safety' && mine.reporter_mode === 'rider' && mine.severity === 'high', `el incidente llega a operación (tipo ${mine?.type}, reportó ${mine?.reporter_mode}, gravedad ${mine?.severity})`);
+    const [one] = [mine].filter(Boolean);
+    if (one) {
+      const notes = await call('GET', `/v1/ops/incidents/${one.id}/notes`, undefined, opsToken);
+      h.check((notes.items ?? []).some((n) => n.body.includes('el conductor manejó rápido')), 'la nota del pasajero queda como primera nota interna');
+    }
+    await page.goto(`${BASE}/activity/${rideId}`);
+    await h.wait('Reportar un problema', 20000);
+    h.check(true, 'se puede volver a reportar el mismo viaje (hasta el límite por viaje)');
+  } catch (e) {
+    problems.push(`report: ${e.message.split('\n')[0]}`);
+    await h.shot('report-error', 100).catch(() => {});
+  }
+  if (riderToken) log('limpieza report: pasajero', (await fetch(`${API}/v1/me`, { method: 'DELETE', headers: { Authorization: `Bearer ${riderToken}` } }).catch(() => ({ status: 'error' }))).status);
+  await h.browser.close();
+}
+
+/**
  * Ingreso con Google y Apple (R-036), con la app web en modo de prueba (EXPO_PUBLIC_SOCIAL_TEST=1: configuración
  * `app-web-ux-social`, puerto 8086; pasar APP_URL). Los botones devuelven un token que deja puesto el guion y las
  * respuestas de /v1/auth/social se simulan: acá se prueba la interfaz y lo que la app le manda a la API. La verificación
@@ -1445,6 +1514,7 @@ async function phaseSocial() {
 }
 
 const run = {
+  report: phaseReport,
   social: phaseSocial,
   welcome: phaseWelcome,
   'demo-aviso': phaseDemoNotice,
