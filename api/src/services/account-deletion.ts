@@ -1,6 +1,7 @@
 import { db } from '../db.js';
 import { conflict, unauthorized } from '../lib/errors.js';
 import { DISPATCH_LOCK } from './dispatch.js';
+import {forgetPrivateDocuments} from './private-storage.js';
 
 /** Borrado del modo pasajero. No destruye una sesión independiente de conductor. */
 export async function deletePassenger(userId: string, phone: string | null) {
@@ -49,4 +50,5 @@ export async function deleteDriver(accountId: string) {
     if(result[1]?.length) throw conflict('Terminá el viaje en curso antes de eliminar tu cuenta.','ride_in_progress');
     throw unauthorized();
   }
+  forgetPrivateDocuments(accountId);
 }

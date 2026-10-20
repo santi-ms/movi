@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "smoke": "tsx scripts/run-integration.ts passenger",
     "smoke:driver": "tsx scripts/run-integration.ts driver",
-    "test": "tsx --test tests/environment.test.ts tests/integration-guard.test.ts tests/mobile-config.test.ts tests/auth-environment.test.ts tests/driver-ui.test.ts tests/sms.test.ts tests/review-environment.test.ts tests/account-dto.test.ts tests/payment-signature.test.ts tests/migration-engine.test.ts tests/social.test.ts"
+    "test": "tsx scripts/run-unit.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.5",

@@ -11,12 +11,18 @@ const groups = [
   ['quotes', '/v1/quotes', 'Sesión opcional'], ['rides', '/v1/rides', 'Pasajero y propiedad'],
   ['driver', '/v1/driver', 'Conductor; acciones operativas exigen aprobación'],
   ['operations', '/v1/ops', 'Sesión operativa; permisos viewer/reviewer/admin'],
+  ['operations-console','/v1/ops','Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo','operationsConsole'],
+  ['operations-finance','/v1/ops','Métricas para operación; reglas/liquidación solo admin','operationsFinance'],
+  ['operations-auth','/v1/ops/auth','Apagado; alta social solo pruebas locales autorizadas','operationsAuth'],
+  ['private-documents','/v1/driver','Conductor autenticado y propiedad','driverDocuments'],
+  ['private-documents','/v1/ops','Documentos privados solo reviewer/admin, vista auditada','operationDocuments'],
+  ['private-documents','/v1/private-documents','URL firmada de 60 s, sesión operativa vigente y rol','documentDownloads'],
   ['webhooks', '/v1/webhooks', 'Firma de proveedor y validación de recurso/importe; sandbox real pendiente'],
 ];
 const rows = [];
-for (const [file, prefix, auth] of groups) {
+for (const [file, prefix, auth,router=file] of groups) {
   const code = readFileSync(resolve(root, `api/src/routes/${file}.ts`), 'utf8');
-  const routePattern = new RegExp(`\\b${file}\\.(get|post|put|patch|delete)\\((["'])(/[^"']*)\\2`, 'g');
+  const routePattern = new RegExp(`\\b${router}\\.(get|post|put|patch|delete)\\((["'])(/[^"']*)\\2`, 'g');
   for (const match of code.matchAll(routePattern)) {
     const path = `${prefix}${match[3] === '/' ? '' : match[3]}`.replaceAll('|', '\\|');
     rows.push(`| ${match[1].toUpperCase()} | \`${path}\` | ${auth} | \`api/src/routes/${file}.ts\` |`);

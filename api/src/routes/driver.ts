@@ -25,12 +25,22 @@ import { loadRide, type RideRow } from "../services/rides.js";
 import { computeRoute, estimateRoute } from "../services/routing.js";
 import { deleteDriver } from '../services/account-deletion.js';
 import { ensureReviewRide, reviewLocation } from '../services/review-rides.js';
+import {driverDocuments} from './private-documents.js';
 
 /** Radio para marcar "Llegué": evita avisarle al pasajero desde otra cuadra. */
 const ARRIVE_RADIUS_M = 500;
 
 export const driver = new Hono<DriverEnv>();
 driver.use(requireDriverAuth);
+driver.route('/',driverDocuments);
+driver.post('/reapply',async c=>{
+ const a=currentAccount(c);const r=await db().transaction(q=>[
+  q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`,
+  q`with changed as(update driver_accounts a set status='pending',updated_at=now() where id=${a.id} and status='rejected' and driver_id is not null
+    and exists(select 1 from driver_sessions where id=${c.get('driverSessionId')} and revoked_at is null and expires_at>clock_timestamp()) returning id)
+   insert into operation_audit(action,target_id,reason) select 'driver.reapplied',id,'Repostulación solicitada por el titular autenticado' from changed returning id`
+ ]);if(!r[1]?.length)throw conflict('Solo una cuenta rechazada con perfil puede volver a postularse.','reapply_unavailable');return c.json({ok:true,status:'pending'});
+});
 
 const point = {
   lat: z.number().min(-90).max(90),
@@ -349,10 +359,10 @@ driver.post("/rides/:id/complete", async (c) => {
   const ride = await ownedRide(c.req.param("id"), driverId);
   if (ride.status !== "in_progress" && ride.status !== 'completed') throw conflict("Este viaje no está en curso.", "bad_status");
   // Precio cerrado: se cobra lo mismo que vio el pasajero al pedir.
-  await db()`with finished as (
+  await db().transaction(q=>[q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`,q`with finished as (
     update rides set status = 'completed', completed_at = now(), final_price = price_estimate, updated_at = now()
     where id = ${ride.id} and status = 'in_progress' returning driver_id
-  ) update drivers set trips_count = trips_count + 1 where id in (select driver_id from finished)`;
+  ) update drivers set trips_count = trips_count + 1 where id in (select driver_id from finished)`]);
   return c.json({ ride: toDriverRideDto((await loadRide(ride.id))!) });
 });
 

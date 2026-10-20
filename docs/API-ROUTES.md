@@ -38,6 +38,7 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | GET | `/v1/rides/:id/messages` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | POST | `/v1/rides/:id/messages` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | POST | `/v1/rides/:id/pay/mercadopago` | Pasajero y propiedad | `api/src/routes/rides.ts` |
+| POST | `/v1/driver/reapply` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/me` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | PUT | `/v1/driver/profile` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | DELETE | `/v1/driver/me` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
@@ -59,7 +60,33 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | GET | `/v1/driver/history` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/ops/me` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
 | POST | `/v1/ops/logout` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
-| GET | `/v1/ops/drivers` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
 | PATCH | `/v1/ops/drivers/:id/status` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
-| GET | `/v1/ops/audit` | Sesión operativa; permisos viewer/reviewer/admin | `api/src/routes/operations.ts` |
+| GET | `/v1/ops/drivers` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| POST | `/v1/ops/drivers/:id/decision` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/audit` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/rides` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/rides/:id/events` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| POST | `/v1/ops/rides/:id/contacts` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| POST | `/v1/ops/rides/:id/actions` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/incidents` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| POST | `/v1/ops/incidents` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| PATCH | `/v1/ops/incidents/:id` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| POST | `/v1/ops/incidents/:id/notes` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/incidents/:id/notes` | Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo | `api/src/routes/operations-console.ts` |
+| GET | `/v1/ops/metrics` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| GET | `/v1/ops/commission-rules` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| POST | `/v1/ops/commission-rules` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| POST | `/v1/ops/settlements` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| POST | `/v1/ops/settlements/:id/close` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| GET | `/v1/ops/settlements` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| POST | `/v1/ops/settlements/:id/adjustments` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| GET | `/v1/ops/settlements/:id` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| GET | `/v1/ops/settlements/:id/export` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
+| POST | `/v1/ops/auth/social` | Apagado; alta social solo pruebas locales autorizadas | `api/src/routes/operations-auth.ts` |
+| POST | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
+| GET | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
+| DELETE | `/v1/driver/documents/:id` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
+| GET | `/v1/ops/drivers/:id/documents` | Documentos privados solo reviewer/admin, vista auditada | `api/src/routes/private-documents.ts` |
+| POST | `/v1/ops/documents/:id/url` | Documentos privados solo reviewer/admin, vista auditada | `api/src/routes/private-documents.ts` |
+| GET | `/v1/private-documents/:id` | URL firmada de 60 s, sesión operativa vigente y rol | `api/src/routes/private-documents.ts` |
 | POST | `/v1/webhooks/mercadopago` | Firma de proveedor y validación de recurso/importe; sandbox real pendiente | `api/src/routes/webhooks.ts` |

@@ -63,6 +63,10 @@ export function readEnvironment(source: EnvironmentSource) {
     mpAccessToken: source.MP_ACCESS_TOKEN ?? "",
     mpWebhookSecret: source.MP_WEBHOOK_SECRET ?? '',
     publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
+    opsTestBootstrap: flag(source.OPS_TEST_BOOTSTRAP, false, 'OPS_TEST_BOOTSTRAP'),
+    opsTestIdentities: source.OPS_TEST_IDENTITIES ?? '',
+    opsAllowInProgressCancel: flag(source.OPS_ALLOW_IN_PROGRESS_CANCEL,false,'OPS_ALLOW_IN_PROGRESS_CANCEL'),
+    settlementPeriodDays: positive(source.SETTLEMENT_PERIOD_DAYS,7,'SETTLEMENT_PERIOD_DAYS'),
     // Con false (por defecto) se puede registrar e ingresar solo con Google o Apple, sin celular. Con true la cuenta nueva
     // tiene que verificar un celular por SMS. En demo siempre se exige (solo teléfonos autorizados).
     requireVerifiedPhone: flag(source.REQUIRE_VERIFIED_PHONE, false, "REQUIRE_VERIFIED_PHONE") || mode === "demo",
@@ -78,6 +82,8 @@ export function readEnvironment(source: EnvironmentSource) {
     throw new Error("Producción no admite OTP de desarrollo, simulación, autoaprobación ni tiempo acelerado");
   }
   if (mode === "demo" && config.demoPhones.length === 0) throw new Error("Demo requiere DEMO_PHONES explícitos");
+  if(config.opsTestBootstrap&&(mode!=='test'||hosted))throw new Error('OPS_TEST_BOOTSTRAP solo está permitido en pruebas locales');
+  if(!Number.isInteger(config.settlementPeriodDays)||config.settlementPeriodDays>31)throw new Error('SETTLEMENT_PERIOD_DAYS debe ser entero entre 1 y 31');
   if (config.social.testPublicKey && (safeMode || mode === "demo" || hosted)) throw new Error("SOCIAL_TEST_KEY_B64 no se admite en producción, demo ni Vercel");
   if ((config.reviewDriverPhone || config.reviewDriverCode) && mode !== 'demo') throw new Error('La revisión de conductor solo está disponible en MOVI_ENV=demo');
   if (mode === 'demo' && config.mpAccessToken) throw new Error('Demo no admite MP_ACCESS_TOKEN');
