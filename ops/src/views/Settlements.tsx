@@ -123,7 +123,7 @@ function Periods() {
 }
 
 function NewPeriod({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
-  const drivers = useAsync((signal) => get<{ accounts: (DriverAccount & { driver_id?: string | null })[] }>('/v1/ops/drivers?status=approved&limit=100', signal), []);
+  const drivers = useAsync((signal) => get<{ accounts: DriverAccount[] }>('/v1/ops/drivers?status=approved&limit=100', signal), []);
   const [driverId, setDriverId] = useState('');
   const [starts, setStarts] = useState('');
   const [ends, setEnds] = useState('');
@@ -163,7 +163,7 @@ function NewPeriod({ onClose, onDone }: { onClose: () => void; onDone: (id: stri
             </select>
           </Field>
         ) : (
-          <Field label="Identificador del conductor" hint={missingIds ? 'La lista de conductores todavía no trae este identificador: pegalo a mano (es el driver_id de sus viajes).' : undefined}>
+          <Field label="Identificador del conductor" hint={missingIds ? 'Ningún conductor aprobado completó su perfil todavía; pegá el driver_id de sus viajes si lo tenés.' : undefined}>
             <input class="input mono" value={driverId} onInput={(e) => setDriverId((e.target as HTMLInputElement).value)} required data-autofocus />
           </Field>
         )}

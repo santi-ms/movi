@@ -133,7 +133,10 @@ export type Role = 'viewer' | 'reviewer' | 'admin';
 export type DriverStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 
 export type DriverAccount = {
+  /** Cuenta de conductor (decisiones y documentos). */
   id: string;
+  /** Conductor (viajes y liquidaciones); null mientras no completó el perfil. */
+  driver_id: string | null;
   status: DriverStatus;
   created_at: string;
   review_reason_code: string | null;

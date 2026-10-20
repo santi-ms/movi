@@ -1,0 +1,49 @@
+# Despliegue de la API de operación a producción (migraciones 010 a 019)
+
+20/10/2026, Claude Code. Plan para subir el trabajo de Codex (R-039 a R-048: operación, tarifas con versiones, push, pagos simulados, mapas y SMS acotados, retención, carga) y el ingreso de operadores ([OPERADORES-ALTA](OPERADORES-ALTA.md)). **Nada de esto está ejecutado**: es el plan y la revisión previa. Cada paso que toca producción espera la aprobación de Santino.
+
+## Qué se revisó (antes de subir)
+
+| Tema | Resultado |
+| --- | --- |
+| Migraciones 010 a 019 | Aditivas. Solo reemplazan tres restricciones `check` (estado del conductor, estado del pago, estado de la bandeja de push), que se vuelven a crear con valores más amplios, y sueltan una clave foránea de tablas nuevas (`settlement_periods`). Agregan columnas con valor por defecto, tablas nuevas y **siete disparadores** en `rides` (eventos de la línea de tiempo y copia de la tarifa al pedir un viaje), `ride_offers`, `ride_messages`, `ride_events` (bandeja de push) y las dos tablas de sesiones (bajas de push al cerrar sesión). La tabla de viajes de producción es chica, así que el costo es despreciable. La copia de la tarifa solo se **escribe**: la aplicación no la lee, así que una cotización vieja sin copia no rompe nada |
+| Compatibilidad código viejo con esquema nuevo | Sí: las columnas nuevas tienen valor por defecto y las restricciones solo se amplían. **Se pueden aplicar las migraciones primero**, con el código actual de producción andando, y subir el código después. Si algo sale mal con el código, se revierte solo el despliegue |
+| Variables nuevas | Todas con valor por defecto; ninguna es obligatoria. Pero **dos cambian lo que ve la gente si no se cargan** (ver abajo) |
+| Mapas y rutas | **Cambia el comportamiento por defecto en producción**: los servidores públicos de OSRM y Photon (de demostración, no aptos para producción) quedan apagados salvo `ALLOW_PUBLIC_MAP_FALLBACK=true`. Sin esa variable la búsqueda de direcciones devuelve vacío y las rutas pasan a línea recta |
+| CORS | Pasa de abierto (`*`) a **solo los orígenes de `CORS_ORIGINS`**. La app del teléfono no usa CORS. El panel sí: sin `CORS_ORIGINS=https://ops.moviapp.ar` el navegador lo bloquea |
+| Ajuste de la posición a la calle (servidor) | Apagado por defecto en producción (`ROAD_SNAP_PROVIDER=none`) y la API se niega a usar el servidor público de OSRM ahí. La app ya lo hace con la ruta del viaje; para el resto hace falta un proveedor propio o contratado (decisión pendiente) |
+| Purga de datos (`RETENTION_ENABLED`) | Apagada por defecto; no hay tareas programadas (`cron`) en la API |
+| Límites de uso por IP, sesión, código y operación | Valores por defecto razonables (600, 300, 60 y 180 por minuto). Cambiarlos es una variable |
+| Prueba `operations` | Falló una vez en la corrida completa de Codex y no se reprodujo; se repitió cinco veces seguidas (ver REGISTRO) |
+
+## Pasos (con aprobación de Santino en cada uno que toca producción)
+
+1. **Respaldo**: rama de Neon `respaldo-antes-migraciones-010-019` desde `main`, sin cómputo.
+2. **Ensayo en una copia de producción** (opcional pero recomendado): rama `ensayo-migraciones-010-019` desde `main` con cómputo, aplicar 010 a 019 y revisar; después **borrar la rama**.
+3. **Variables en el proyecto `movi` de Vercel (Production)**, antes de subir el código:
+   - `ALLOW_PUBLIC_MAP_FALLBACK=true` (conserva lo que hace hoy producción hasta contratar un proveedor de mapas).
+   - `CORS_ORIGINS=https://ops.moviapp.ar`.
+4. **Migraciones en producción** (`db/migrate.ts`, por la conexión directa al destino revisado): 010 a 019. Verificar el ledger y la auditoría de esquema.
+5. **Subir el código**: integrar `origin/main` en `main` (merge; `ops/` ya está publicado desde `0669b59`), correr las pruebas y empujar. Un solo `push` despliega la API (`movi`), el sitio y el panel, y arranca una build de iOS en Codemagic (hay cambios en `mobile/`).
+6. **Verificar** (abajo).
+7. **Encender el ingreso de operadores** ([OPERADORES-ALTA](OPERADORES-ALTA.md)): `OPS_GOOGLE_CLIENT_IDS`, `OPS_LOGIN_IDENTITIES`, `OPS_LOGIN_ENABLED=true`; redesplegar; probar con la cuenta de Santino y con otra.
+
+## Verificación después de subir
+
+- `GET /health` 200 y `GET /v1/auth/providers` igual que antes (`{google:true,apple:true,phone:false,phoneRequired:false}`).
+- Una cotización real: `POST /v1/quotes` devuelve precio, `routeSource` `osrm` (no `estimate`) y `tariffVersions`.
+- Búsqueda de direcciones: `GET /v1/places/autocomplete?q=Costanera` devuelve resultados.
+- Un viaje de prueba de punta a punta con el conductor aprobado (pasajero de prueba simulado, con autorización de Santino, y borrado al terminar): pedido, aceptación, llegada, PIN, fin y cobro; en la línea de tiempo de operación aparecen sus eventos.
+- `GET /v1/ops/me` sin sesión responde 401; con el ingreso apagado, `POST /v1/ops/auth/social` responde 503.
+- CORS: una consulta con `Origin: https://ops.moviapp.ar` recibe ese origen; con otro origen, no.
+- Los registros de Vercel sin errores de esquema (`column … does not exist`) ni de disparadores.
+
+## Revertir
+
+- **Código:** volver al despliegue anterior de `movi` en Vercel (el esquema nuevo es compatible con el código viejo).
+- **Datos:** la rama de respaldo de Neon permite restaurar. Las migraciones no borran datos de las tablas existentes; las líneas de tiempo y la bandeja de push son nuevas.
+- **Ingreso de operadores:** poner `OPS_LOGIN_ENABLED=false` y redesplegar corta todo acceso nuevo; las sesiones abiertas duran como mucho `OPS_SESSION_MINUTES`.
+
+## Decisiones que quedan para Santino
+
+Proveedor de mapas y rutas con clave y contrato (hoy se usan servidores públicos de demostración), si el SMS se activa y con qué proveedor, la comisión y la frecuencia de liquidación (NEG-02), el servicio de almacenamiento privado de documentos de conductores, y el ajuste de la posición a la calle en el servidor. Detalle en [ENTORNOS](ENTORNOS.md), [OPERACION](OPERACION.md) y la tabla de decisiones de [TAREAS](TAREAS.md).
