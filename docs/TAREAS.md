@@ -131,3 +131,7 @@ Tarifas/cobertura, auditoría y copia inmutable implementadas. Conservadora C-TA
 ### Codex R-041 — INT-04 servidor
 
 Backend/mocks verificados; integración móvil y activación externa pendientes. Decisión conservadora C-PUSH-01: workers sin scheduler ni proveedor seleccionado automáticamente; opción futura scheduler autenticado o cola gestionada, tras QA y aprobación. C-PUSH-02: al menos una vez con deliveryId, porque Expo no garantiza exactamente una vez; alternativa omitir reintentos perdería avisos. R-040 guardado c99cb28.
+
+### Codex R-042 — INT-03 simulado
+
+C-PAY-01 conservadora: reversas totales excluyen cobrado/comisión en cálculos nuevos; no reescribir cierres, exigir ajuste revisado. Alternativas automáticas esperan validación comercial/legal. C-PAY-02: reembolso parcial bloqueado con partial_refund_review; falta decidir reparto de tarifa/propina/comisión. Sandbox real y conciliación contra extracto externo pendientes de credenciales/recurso autorizado. R-041 en 4cd6cca.

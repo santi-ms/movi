@@ -127,3 +127,7 @@ Codex, 19/10/2026, R-039/B-028 bloque 1: API de operación ampliada con revisió
 ### Codex R-041 — Bloque 3, backend push listo para integración
 
 015–016 en movi_test, 49 unitarias/tsc/suite push verdes. Tokens separados y cifrados, outbox y recibos simulados; contrato en API.md. Sin scheduler, credenciales nativas, envío real ni QA iPhone: integración app a cargo de Claude. No producción. Sigue Mercado Pago simulado.
+
+### Codex R-042 — Bloque 4 simulado
+
+017 en movi_test, estados/reversas MP y conciliación listos con mocks, 50 unitarias/tsc y pruebas HTTP concurrentes. Ninguna llamada real ni dinero movido. Snapshot de cierre conserva checksum tras contracargo; ajuste posterior solo manual. Sandbox y política parcial pendientes; sigue bloque 5.
