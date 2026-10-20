@@ -5,7 +5,7 @@ import { env } from "../env.js";
 import { pinCode } from "../lib/crypto.js";
 import { ApiError, badRequest, conflict, notFound, parse, unauthorized } from "../lib/errors.js";
 import { currentUser, requireAuth, type AppEnv } from "../middleware/auth.js";
-import { hasAvailableDriver } from "../services/dispatch.js";
+import { DISPATCH_LOCK,hasAvailableDriver } from "../services/dispatch.js";
 import { ACTIVE_STATUSES, advanceSimulation, loadRide, toRideDto, type RideRow } from "../services/rides.js";
 import { checkoutFor } from '../services/checkout.js';
 
@@ -170,6 +170,7 @@ rides.post("/:id/rate", async (c) => {
   const ride = await ownedRide(c.req.param("id"), user.id);
   if (ride.status !== "completed") throw conflict("Solo podés calificar viajes terminados.", "not_completed");
   const result = await db().transaction((q) => [
+    q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`,
     q`select pg_advisory_xact_lock(hashtextextended(${'ride:' + ride.id},0))`,
     q`update rides set rating = ${body.rating}, rating_tags = ${body.tags}, rating_comment = ${body.comment ?? null},
       tip = ${body.tip}, rated_at = now(), updated_at = now()
@@ -179,7 +180,7 @@ rides.post("/:id/rate", async (c) => {
       returning id`,
   ]);
   const current = (await loadRide(ride.id))!;
-  if (!result[1]?.length && (current.rating !== body.rating || Number(current.tip) !== body.tip
+  if (!result[2]?.length && (current.rating !== body.rating || Number(current.tip) !== body.tip
     || JSON.stringify(current.rating_tags ?? []) !== JSON.stringify(body.tags) || (current.rating_comment ?? '') !== (body.comment ?? ''))) {
     throw conflict('La calificación ya fue guardada o el importe está cerrado para el cobro.', 'rating_conflict');
   }

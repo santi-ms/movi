@@ -55,6 +55,13 @@ export function readEnvironment(source: EnvironmentSource) {
       from: source.TWILIO_FROM ?? "",
       messagingServiceSid: source.TWILIO_MESSAGING_SERVICE_SID ?? "",
     },
+    corsOrigins:list(source.CORS_ORIGINS),
+    httpIpPerMinute:positive(source.HTTP_IP_PER_MINUTE,600,'HTTP_IP_PER_MINUTE'),
+    httpTokenPerMinute:positive(source.HTTP_TOKEN_PER_MINUTE,300,'HTTP_TOKEN_PER_MINUTE'),
+    httpOtpPerMinute:positive(source.HTTP_OTP_PER_MINUTE,60,'HTTP_OTP_PER_MINUTE'),
+    httpOpsPerMinute:positive(source.HTTP_OPS_PER_MINUTE,180,'HTTP_OPS_PER_MINUTE'),
+    retentionEnabled:flag(source.RETENTION_ENABLED,false,'RETENTION_ENABLED'),
+    retentionDays:{otp:positive(source.RETENTION_OTP_DAYS,1,'RETENTION_OTP_DAYS'),sessions:positive(source.RETENTION_SESSION_DAYS,7,'RETENTION_SESSION_DAYS'),quotes:positive(source.RETENTION_QUOTE_DAYS,1,'RETENTION_QUOTE_DAYS'),chat:positive(source.RETENTION_CHAT_DAYS,30,'RETENTION_CHAT_DAYS')},
     mapRequestsPerMinute:positive(source.MAP_REQUESTS_PER_MINUTE,120,'MAP_REQUESTS_PER_MINUTE'),
     googleQueryMicrousd:source.GOOGLE_QUERY_MICROUSD?positive(source.GOOGLE_QUERY_MICROUSD,1,'GOOGLE_QUERY_MICROUSD'):null,
     allowPublicMapFallback:flag(source.ALLOW_PUBLIC_MAP_FALLBACK,false,'ALLOW_PUBLIC_MAP_FALLBACK'),
@@ -86,7 +93,7 @@ export function readEnvironment(source: EnvironmentSource) {
       testPublicKey: source.SOCIAL_TEST_KEY_B64 ? Buffer.from(source.SOCIAL_TEST_KEY_B64, "base64").toString("utf8") : "",
     },
   };
-  for(const n of [config.mapRequestsPerMinute,config.smsPhonePerHour,config.smsPhonePerDay,config.smsIpPerHour,config.smsIpPerDay,config.smsGlobalPerDay])if(!Number.isInteger(n)||n>1000000)throw new Error('L�mites de proveedor deben ser enteros positivos hasta 1000000');
+  for(const n of [config.mapRequestsPerMinute,config.smsPhonePerHour,config.smsPhonePerDay,config.smsIpPerHour,config.smsIpPerDay,config.smsGlobalPerDay,config.httpIpPerMinute,config.httpTokenPerMinute,config.httpOtpPerMinute,config.httpOpsPerMinute,...Object.values(config.retentionDays)])if(!Number.isInteger(n)||n>1000000)throw new Error('Límites de proveedor deben ser enteros positivos hasta 1000000');
   if (safeMode && (config.otpDevMode || config.simulatedDrivers || config.driverAutoApprove || config.simTimeScale !== 1)) {
     throw new Error("Producción no admite OTP de desarrollo, simulación, autoaprobación ni tiempo acelerado");
   }

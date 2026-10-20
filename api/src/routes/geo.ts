@@ -45,7 +45,7 @@ geo.get("/drivers/nearby", async (c) => {
 
 geo.post("/waitlist", optionalAuth, async (c) => {
   const body = parse(
-    z.object({ lat: z.number(), lng: z.number(), cityName: z.string().max(80).optional(), phone: z.string().max(24).optional() }),
+    z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), cityName: z.string().max(80).optional(), phone: z.string().max(24).optional() }),
     await c.req.json(),
   );
   const user = c.get("user");

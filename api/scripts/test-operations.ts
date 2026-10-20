@@ -97,6 +97,16 @@ try{
  owned.periods.push(weekly.body.id);
  assert.equal(Date.parse(weeklyState.body.ends_at)-Date.parse(weeklyState.body.starts_at),7*86400000);
  ok('liquidación sin comisión por defecto, centavos, cierre paralelo/checksum inmutable, ajustes idempotentes y CSV');
+ assert.equal((await call(path+`/settlements/${pid}`,admin.token,undefined,'GET')).body.source_changed,false);
+ const [cashTrip]=await sql`select id from rides where rider_id=${p.id}`;
+ assert.equal((await call(`/v1/rides/${cashTrip!.id}/rate`,p.token,{rating:5,tip:.14})).status,200);
+ assert.equal((await call(path+`/settlements/${pid}`,admin.token,undefined,'GET')).body.source_changed,true);
+ const boundaryUser=await passenger(),finishing=await ride(boundaryUser.id,d.driverId,'in_progress');
+ const end=new Date(Date.now()-1000).toISOString(),start=new Date(Date.now()-86400000).toISOString();
+ const boundaryPeriod=await call(path+'/settlements',admin.token,{driverId:d.driverId,startsAt:start,endsAt:end});assert.equal(boundaryPeriod.status,201);owned.periods.push(boundaryPeriod.body.id);
+ const race=await Promise.all([call(`/v1/driver/rides/${finishing}/complete`,d.token),call(path+`/settlements/${boundaryPeriod.body.id}/close`,admin.token)]);
+ assert.ok(race.every(r=>r.status===200));assert.ok(!race[1]!.body.snapshot.items.some((r:any)=>r.rideId===finishing));
+ ok('propina posterior señala source_changed sin reescribir cierre; cierre concurrente con fin respeta frontera temporal');
  const metrics=await call(path+'/metrics?from=2000-01-01&to=2000-01-08&grain=day',viewer.token,undefined,'GET');assert.equal(metrics.status,200);
  assert.ok(metrics.body.financials.some((r:any)=>Number(r.tip_cents)===1000));assert.equal(JSON.stringify(metrics.body).includes('phone'),false);
  assert.equal((await call(path+'/metrics?from=2000-01-01&to=2009-01-01',viewer.token,undefined,'GET')).status,400);

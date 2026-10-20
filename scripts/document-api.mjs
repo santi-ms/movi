@@ -17,6 +17,7 @@ const groups = [
   ['push','/v1/push/devices','Pasajero, dispositivo propio','passengerPush'],
   ['push','/v1/driver/push/devices','Conductor, dispositivo propio','driverPush'],
   ['operations-payments','/v1/ops','Conciliación admin; lectura reviewer/admin','operationsPayments'],
+  ['operations-maintenance','/v1/ops','Telemetría reviewer/admin; retención admin, apagada por defecto','operationsMaintenance'],
   ['operations-auth','/v1/ops/auth','Apagado; alta social solo pruebas locales autorizadas','operationsAuth'],
   ['private-documents','/v1/driver','Conductor autenticado y propiedad','driverDocuments'],
   ['private-documents','/v1/ops','Documentos privados solo reviewer/admin, vista auditada','operationDocuments'],

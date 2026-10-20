@@ -139,3 +139,7 @@ C-PAY-01 conservadora: reversas totales excluyen cobrado/comisión en cálculos 
 ### Codex R-043 — INT-01/02 backend simulado
 
 C-MAP-01 conservadora: Google sin caché nueva, servidores públicos apagados en producción salvo ALLOW_PUBLIC_MAP_FALLBACK; alternativa proveedor contratado compatible con mapa nativo, revisar políticas de persistencia de rutas. C-MAP-02 costo no configurado NULL, alternativa precio contratado por SKU; no inventar cero. C-SMS-01 límites conservadores configurables y ningún reintento automático de envío ambiguo; alternativas Verify/proveedor anti fraude requieren decisión y sandbox real. Polling sí reintenta. R-042 en bd531af.
+
+### Codex R-044 — QA-01/02, API-01–06 y REL-01
+
+Hardening, matriz, migraciones pobladas/vacías, retención conservadora y carga pequeña verificados. C-RET-01 elegida: purga apagada, vista previa disponible, plazos técnicos 1/7/1/30 días configurables, conservación si activo/hold/incidente abierto; alternativas tras validación legal. C-CORS-01 elegida: orígenes explícitos y ninguno en producción por defecto; agregar solo dominio de panel autorizado cuando exista. C-CAP-01 mantener locks seguros; optimización por zona/cola requiere carga representativa y comparación de invariantes, no prometer escala Uber por este ensayo. Alertas son propuesta con umbrales, falta canal/responsable y restore aprobado. R-043 en e482174.

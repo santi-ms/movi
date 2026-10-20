@@ -16,6 +16,9 @@ try {
   const dir=resolve(import.meta.dirname,'../db/migrations');
   const files=(await readdir(dir)).filter(n=>n.endsWith('.sql')).sort();
   for(const name of files){
+    if(name==='009_accounts_without_phone.sql'){
+      await sql.transaction([sql.query(`set local search_path to "${schema}", public`),sql.query(`insert into users(phone,first_name) values('+5491100000037','Migration')`),sql.query(`insert into driver_accounts(phone) values('+5491100000037')`),sql.query(`insert into auth_identities(provider,subject,phone) values('google','migration-fixture','+5491100000037')`)]);
+    }
     if(name==='013_operations_privacy.sql'){
       await sql.transaction([
         sql.query(`set local search_path to "${schema}", public`),
@@ -25,6 +28,10 @@ try {
       ]);
     }
     await applyMigration(sql,{name,text:await readFile(resolve(dir,name),'utf8')},schema);
+    if(name==='009_accounts_without_phone.sql'){
+      const [identity]=await sql.query(`select i.user_id=u.id as user_ok,i.driver_account_id=a.id as driver_ok from "${schema}".auth_identities i join "${schema}".users u on u.phone='+5491100000037' join "${schema}".driver_accounts a on a.phone=u.phone where i.subject='migration-fixture'`);
+      assert.equal(identity!.user_ok,true);assert.equal(identity!.driver_ok,true);console.log('OK: 009 preserva identidad compartida de esquema 008 poblado.');
+    }
   }
   await sql.query(`delete from "${schema}".drivers where id in(select driver_id from "${schema}".settlement_periods)`);
   const [preserved]=await sql.query(`select driver_id,checksum from "${schema}".settlement_periods`);

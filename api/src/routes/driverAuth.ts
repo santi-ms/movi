@@ -28,9 +28,11 @@ type AccountRow = { id: string; phone: string | null; status: DriverAccount["sta
 /** Abre la sesión. `verified`: el celular se verificó recién por SMS (solo así puede abrir el otro modo sin otro código). */
 async function startDriverSession(row: AccountRow & { is_new: boolean }, device: string | undefined, verified: boolean) {
   const token = newSessionToken();
-  await db()`insert into driver_sessions (account_id, token_hash, device, expires_at, phone_verified_at)
-    values (${row.id}, ${sha256(token)}, ${device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval,
-      case when ${verified}::boolean then clock_timestamp() end)`;
+  let created;try{created=await db()`insert into driver_sessions (account_id, token_hash, device, expires_at, phone_verified_at)
+    select ${row.id}, ${sha256(token)}, ${device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval,
+      case when ${verified}::boolean then clock_timestamp() end from driver_accounts where id=${row.id} returning id`;
+  }catch(e){if((e as any).code==='23503')throw new ApiError(401,'unauthorized','La cuenta cambió. Volvé a ingresar.');throw e;}
+  if(!created.length)throw new ApiError(401,'unauthorized','La cuenta cambió. Volvé a ingresar.');
 
   const account: DriverAccount = {
     id: row.id,
@@ -96,7 +98,7 @@ driverAuth.post("/social", async (c) => {
   const account = await socialAccount("driver", link, !env.requireVerifiedPhone);
   if (account) {
     const [row] = (await db()`select id, phone, status, driver_id, created_at, is_review from driver_accounts where id = ${account.id}`) as AccountRow[];
-    if (!row) throw new ApiError(500, "account_missing", "No pudimos abrir tu cuenta.");
+    if (!row) throw new ApiError(401, "unauthorized", "La cuenta cambió. Volvé a ingresar.");
     // La sesión no verifica ningún celular: no puede abrir el modo pasajero por el atajo de otro SMS.
     return c.json({ status: "signed_in" as const, ...(await startDriverSession({ ...row, is_new: account.created }, body.device, false)) });
   }

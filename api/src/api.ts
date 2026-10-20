@@ -1,4 +1,7 @@
 import { Hono } from "hono";
+import {env} from './env.js';
+import {requestSecurity,requestBudget,originAllowed} from './middleware/security.js';
+import {countRequest} from './lib/telemetry.js';
 import { cors } from "hono/cors";
 import { randomUUID } from 'node:crypto';
 import { assertEnv } from "./env.js";
@@ -27,10 +30,13 @@ app.use(async (c, next) => {
   c.header('X-Request-ID', requestId);
   const started = Date.now();
   await next();
+  countRequest(c.req.method,c.req.routePath,c.res.status,Date.now()-started);
   console.log(JSON.stringify({ event: 'http', requestId, method: c.req.method,
     route: c.req.routePath, status: c.res.status, durationMs: Date.now() - started }));
 });
-app.use(cors({ origin: "*", allowHeaders: ["Authorization", "Content-Type"], allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE"] }));
+app.use(requestSecurity);
+app.use(cors({origin:origin=>originAllowed(origin)?origin:'',allowHeaders:['Authorization','Content-Type'],allowMethods:['GET','POST','PUT','PATCH','DELETE'],exposeHeaders:['X-Request-ID','Retry-After']}));
+app.use(requestBudget);
 
 app.get("/", (c) => c.json({ name: "MOVI API", ok: true }));
 app.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
@@ -55,6 +61,7 @@ app.notFound((c) => c.json({ error: { code: "not_found", message: "Ruta inexiste
 
 app.onError((err, c) => {
   if (err instanceof ApiError) {
+    if(err.status===429)c.header('Retry-After','60');
     return c.json({ error: { code: err.code, message: err.message } }, err.status);
   }
   if (err instanceof SyntaxError) {

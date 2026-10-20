@@ -1,6 +1,6 @@
 # Migraciones reproducibles y contraste de esquema
 
-18/10/2026, Codex, R-019/API-06. Se conservan intactos los archivos históricos 001–006. No se aplicó nada a producción; 005/006 siguen pendientes allí. Estado operativo y reversa: [DESPLIEGUE-RECUPERACION](DESPLIEGUE-RECUPERACION.md).
+18/10/2026, Codex, R-019/API-06. Se conservan intactos 001–009. Producción tiene 001–009 según R-038; este encargo aplica nuevas migraciones únicamente en movi_test. Estado operativo y reversa: [DESPLIEGUE-RECUPERACION](DESPLIEGUE-RECUPERACION.md).
 
 ## Comandos en QA
 
@@ -28,3 +28,7 @@ Migraciones usan conexión directa. Solo en QA, después de validar la URL/DB co
 R-028: 007_review_rides.sql añade marca de propietario privado, cascada y unicidad de pedido/cobro pendiente de revisión. Los siete archivos pasaron desde esquema vacío y 007 se aplicó solo en movi_test con checksum. Requiere 007 antes del nuevo snapshot API, incluso si DEMO_REVIEW_RIDES=false, porque las consultas normales excluyen explícitamente las filas marcadas. No aplicar en producción por inferencia; sigue pendiente aprobar el destino y su plan de recuperación.
 
 Revisar host/DB/rol, aprobación y punto de recuperación; confirmar schema_migrations, duplicados previos al índice 006 y compatibilidad del código. Un ensayo en schema vacío no demuestra una restauración de producción ni un RPO/RTO. Crear un ensayo de restauración en una rama dedicada sigue pendiente de aprobación; no resetear producción para comprobar este documento.
+
+## Extensión B-028 / R-044
+
+Ensayo actual 001–019; no editar archivos aplicados. Incluye datos previos de 008 con identidad/teléfono compartidos y verifica enlaces tras 009; cierre previo a 013 sobrevive borrado de conductor sin mutar checksum. Tarifas 014 copia exactamente datos actuales, no cambia precios ni reescribe viajes anteriores. 017 incorpora recibos anteriores verificados como estado aprobado, preservando constancia; investigar duplicados de proveedor/ride antes de aplicar a un destino voluminoso. 018/019 son cuotas/retención; ejecutar purga es una acción separada apagada por defecto. El runner de schema contrasta además del ensayo: no se afirma que el audit estructural parcial cubra cada tabla nueva; su conducta se prueba en operations/tariffs/push/payments/providers/hardening.
