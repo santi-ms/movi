@@ -2,6 +2,7 @@ import {Hono} from 'hono';
 import {z} from 'zod';
 import {db} from '../db.js';
 import {parse} from '../lib/errors.js';
+import {historyCursor,parseHistoryCursor} from '../lib/history-cursor.js';
 import {opsAtomic,requireOps,type OpsEnv} from '../services/operation-access.js';
 export const operationsPayments=new Hono<OpsEnv>();
 const day=z.iso.date().refine(v=>Date.parse(v)<=Date.now(),'Fecha futura');
@@ -19,4 +20,6 @@ operationsPayments.post('/payments/reconcile',async c=>{
  db()`insert into operation_audit(actor_id,action,reason) values(${a.id},'payments.reconciled',${b.reason})`],['admin']);
  return c.json({day:b.day,newIssues:r[2]!.length,source:'local_verified_webhooks',transferPerformed:false});
 });
-operationsPayments.get('/payments/reconciliation',async c=>{requireOps(c.get('actor'));const p=parse(z.object({day,limit:z.coerce.number().int().min(1).max(100).default(50)}),c.req.query());return c.json({issues:await db()`select * from payment_reconciliation where day=${p.day}::date order by created_at,id limit ${p.limit}`});});
+operationsPayments.get('/payments/reconciliation',async c=>{requireOps(c.get('actor'));const p=parse(z.object({day,limit:z.coerce.number().int().min(1).max(100).default(50),cursor:z.string().optional()}),c.req.query()),page=parseHistoryCursor(p.cursor);
+ const rows=await db()`select *,created_at::text as cursor_at from payment_reconciliation where day=${p.day}::date and (${page.at}::timestamptz is null or (created_at,id)>(${page.at}::timestamptz,${page.id}::uuid)) order by created_at,id limit ${p.limit+1}`;
+ const issues=rows.slice(0,p.limit),last=issues.at(-1);return c.json({issues,nextCursor:rows.length>p.limit&&last?historyCursor(String(last.cursor_at),String(last.id)):null});});

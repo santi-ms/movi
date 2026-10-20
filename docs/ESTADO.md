@@ -1,8 +1,26 @@
 # Estado de MOVI
 
-Última actualización: 18 de octubre de 2026, Argentina. Responsable: Codex y Claude Code (ver cada sección).
+Última actualización: 20 de octubre de 2026, Argentina. Responsable: Codex y Claude Code (ver cada sección).
 
-## Etapa cerrada: consolidación y entornos
+## Resumen vigente de backend — B-028, R-039–R-045 y R-049
+
+Los bloques 1–8 del encargo quedan implementados/documentados en commits locales de Codex, con mocks y solo movi_test. No equivalen a lanzamiento, habilitación comercial ni publicación de integraciones. API local requiere migraciones 001–019; producción conocida sigue 001–009 según R-038 y notas de Claude, no se inspeccionó ni modificó por este encargo.
+
+| Área | Resultado local | Pendiente fuera del encargo técnico |
+| --- | --- | --- |
+| Operación | Roles/auditoría, cola/motivos, soporte/incidentes/métricas y liquidación/CSV | Panel local de Claude en ops/, login operativo 445e32a de Claude, apagado; identidad/almacenamiento/comisión/publicación reales pendientes |
+| Tarifas/cobertura | Versiones por vigencia y copia por pedido; precios iniciales conservados, cancelación sin cargo | Decisiones de ciudad/categorías/política comercial |
+| Push/pagos/mapas/SMS | Adaptadores/mocks, outbox/recibos/reversas/conciliación y controles de costo/abuso | Sin proveedor/scheduler/pago/SMS real activados por Codex; integración app/servicios autorizados pendientes |
+| Calidad/privacidad | Matriz 99 rutas, concurrencia/carga/retención, inventario y borradores/ficha de tienda | Retención apagada, legal sin aprobar; QA nativo completo, restauración/alertas reales pendientes |
+| iOS/sitio | Claude registró primera build TestFlight/ingreso real y panel local; dominio existe según sus notas | No atribuir esas acciones a Codex ni considerar un ingreso como prueba de viaje completo; publicación de sitio/textos pendientes |
+
+[API](API.md), [OPERACION](OPERACION.md), [ENTORNOS](ENTORNOS.md) y [decisiones](TAREAS.md) son el punto de continuación. El demo separado sigue en pausa; nunca usar la API pública para suites de fixtures. El cierre R-049 preserva cambios locales de Claude y no hace push. Bloques adicionales 9/10 incorporados después por Claude: se continúan como R-047/R-048, sin editar mobile/ ni los archivos del login de Claude.
+
+## Antecedentes históricos: consolidación y entornos
+
+Los apartados anteriores a R-038 conservan evidencias de su fecha; sus IDs de deployment y pendientes no describen por sí solos el estado actual.
+
+
 
 BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). Trabajo técnico publicado: commit `cae81b7`. La app Conductor heredada quedó guardada en Git, sin presentar sus pantallas pendientes como terminadas.
 
@@ -143,3 +161,7 @@ Codex, 19/10/2026, R-039/B-028 bloque 1: API de operación ampliada con revisió
 ### Codex R-045 — Bloque 7 documental terminado como borrador
 
 PRIVACIDAD-DATOS, App Privacy/APPLE-REVIEW y docs/legales actualizados; TIENDA-FICHA redactada. Se distingue beta social actual y funciones futuras de QA. Se conservan PENDIENTE, acceso reproducible del revisor, contacto, política/edad y aprobación legal; nada publicado ni enviado a tiendas. Continúa cierre bloque 8.
+
+### Codex R-049 — Ocho bloques originales cerrados; añadidos en curso
+
+Tabla única de decisiones en TAREAS; API/OPERACION/ENTORNOS y legales actualizados, enlaces locales/marcadores comprobados. 55 unitarias/tsc y regresión de 17 suites en movi_test; sin producción/push. Conservar cambios reservados de Claude para login operativo. El encargo agregó bloques 9/10: se continúa con ajuste a calle y contrato del panel como R-047/R-048. Límites de servicios/negocio/legal/nativo/restore siguen explícitos y no se marcan habilitados.

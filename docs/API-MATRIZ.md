@@ -94,7 +94,7 @@ R-044. Cada ruta del inventario tiene rol, alcance y condición. `matrix` compru
 | `GET /v1/ops/payments/reconciliation` | reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
 | `GET /v1/ops/telemetry` | reviewer/admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
 | `POST /v1/ops/maintenance/retention` | admin | Alcance operativo del rol; no sesiones app | Filtros/validación y auditoría según contrato | matrix + operations/payments/tariffs/hardening |
-| `POST /v1/ops/auth/social` | Público, flag local test | Allowlist exacta IdP | Apagado 503 por defecto | operations |
+| `POST /v1/ops/auth/social` | Público, banderas de operación | Allowlist exacta IdP | Apagado 503 por defecto | operations/ops-login |
 | `POST /v1/driver/documents` | Conductor; acciones operativas requieren aprobado | Ficha/sesión propia; viaje asignado u oferta propia | Validación y estado descritos en API/contrato operativo | matrix + driver/privacy/consistency/operations/push |
 | `GET /v1/driver/documents` | Conductor; acciones operativas requieren aprobado | Ficha/sesión propia; viaje asignado u oferta propia | Validación y estado descritos en API/contrato operativo | matrix + driver/privacy/consistency/operations/push |
 | `DELETE /v1/driver/documents/:id` | Conductor; acciones operativas requieren aprobado | Ficha/sesión propia; viaje asignado u oferta propia | Validación y estado descritos en API/contrato operativo | matrix + driver/privacy/consistency/operations/push |

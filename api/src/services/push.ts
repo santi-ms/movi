@@ -21,6 +21,9 @@ export async function drainPush(provider:PushProvider,limit=50){
  update push_outbox o set state='leased',lease_id=${lease},lease_until=clock_timestamp()+interval '30 seconds',attempts=attempts+1 from due where o.id=due.id returning o.id`;
  const counters={sent:0,expired:0,retry:0,invalid:0};
  for(const {id} of claimed){
+  // A batch can take longer than its lease. Never send a later item after losing it.
+  const renewed=await sql`update push_outbox set lease_until=clock_timestamp()+interval '30 seconds' where id=${id} and lease_id=${lease} and state='leased' and lease_until>clock_timestamp() returning id`;
+  if(!renewed.length)continue;
   const [r]=await sql`select o.*,p.token_cipher,e.ride_id from push_outbox o join push_devices p on p.id=o.device_id join ride_events e on e.id=o.event_id join rides r on r.id=e.ride_id
    left join sessions s on s.id=p.session_id left join driver_sessions ds on ds.id=p.driver_session_id left join driver_accounts a on a.id=p.account_id
    where o.id=${id} and o.lease_id=${lease} and p.enabled
