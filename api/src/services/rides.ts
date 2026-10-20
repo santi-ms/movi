@@ -11,6 +11,7 @@ export type RideRow = {
   id: string;
   rider_id: string | null;
   review_driver_account_id: string | null;
+  dispatch_requested_at: string | Date | null;
   driver_id: string | null;
   city_id: string;
   ride_type: string;
@@ -182,7 +183,7 @@ async function advanceRealSearch(ride: RideRow): Promise<RideRow> {
   const now = Date.now();
   if (ms(ride.offer_expires_at) > now) return ride;
 
-  const age = now - ms(ride.requested_at);
+  const age = now - ms(ride.dispatch_requested_at??ride.requested_at);
   const timedOut = age > REAL_SEARCH_TIMEOUT_S * 1000;
   const noOneLeft =
     !timedOut &&
@@ -193,6 +194,7 @@ async function advanceRealSearch(ride: RideRow): Promise<RideRow> {
     const moved = (await db()`
       update rides set dispatch_mode = 'sim', match_at = now(), sim_time_scale = ${env.simTimeScale}, updated_at = now()
       where id = ${ride.id} and status = 'searching' and dispatch_mode = 'real'
+        and coalesce(dispatch_requested_at,requested_at)<=clock_timestamp()-interval '3 seconds'
         and (offer_expires_at is null or offer_expires_at <= now())
       returning id
     `) as { id: string }[];
@@ -202,7 +204,8 @@ async function advanceRealSearch(ride: RideRow): Promise<RideRow> {
   }
   if (timedOut) {
     await db()`update rides set status = 'no_drivers', offer_driver_id = null, offer_expires_at = null, updated_at = now()
-      where id = ${ride.id} and status = 'searching' and (offer_expires_at is null or offer_expires_at <= now())`;
+      where id = ${ride.id} and status = 'searching' and (offer_expires_at is null or offer_expires_at <= now())
+        and coalesce(dispatch_requested_at,requested_at)<=clock_timestamp()-interval '120 seconds'`;
     return (await loadRide(ride.id)) ?? ride;
   }
   return ride;

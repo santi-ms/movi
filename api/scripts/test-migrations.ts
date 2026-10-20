@@ -15,7 +15,21 @@ try {
   await prepareLedger(sql,schema);
   const dir=resolve(import.meta.dirname,'../db/migrations');
   const files=(await readdir(dir)).filter(n=>n.endsWith('.sql')).sort();
-  for(const name of files)await applyMigration(sql,{name,text:await readFile(resolve(dir,name),'utf8')},schema);
+  for(const name of files){
+    if(name==='013_operations_privacy.sql'){
+      await sql.transaction([
+        sql.query(`set local search_path to "${schema}", public`),
+        sql.query(`with d as(insert into drivers(first_name,last_name,ride_type,vehicle_make,vehicle_model,vehicle_color,plate) values('Migration','Fixture','auto','QA','QA','Negro','ZZ 999 ZZ') returning id)
+          insert into settlement_periods(driver_id,starts_at,ends_at,state,snapshot,checksum,closed_at)
+          select id,'2000-01-01','2000-01-08','closed','{"items":[],"totals":{"balanceCents":0}}','fixture-checksum',now() from d`)
+      ]);
+    }
+    await applyMigration(sql,{name,text:await readFile(resolve(dir,name),'utf8')},schema);
+  }
+  await sql.query(`delete from "${schema}".drivers where id in(select driver_id from "${schema}".settlement_periods)`);
+  const [preserved]=await sql.query(`select driver_id,checksum from "${schema}".settlement_periods`);
+  assert.equal(preserved!.driver_id,null);assert.equal(preserved!.checksum,'fixture-checksum');
+  console.log('OK: 013 conserva liquidación cerrada preexistente y permite eliminar el perfil sin alterar checksum.');
   assert.equal((await sql.query(`select name from "${schema}".schema_migrations`)).length,files.length);
   await auditSchema(sql,schema);
   const indexes=await sql`select indexname from pg_indexes where schemaname=${schema}`;

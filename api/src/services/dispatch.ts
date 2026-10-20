@@ -63,7 +63,7 @@ export async function currentOrNewOffer(driverId: string): Promise<OfferRef | nu
       from rides r cross join me
       where not exists(select 1 from live) and r.status = 'searching' and r.dispatch_mode = 'real'
         and r.review_driver_account_id is null
-        and r.ride_type = me.ride_type and r.requested_at > clock_timestamp() - interval '120 seconds'
+        and r.ride_type = me.ride_type and coalesce(r.dispatch_requested_at,r.requested_at) > clock_timestamp() - interval '120 seconds'
         and (r.offer_expires_at is null or r.offer_expires_at <= clock_timestamp())
         and geo_distance_m(r.origin_lat, r.origin_lng, me.last_lat, me.last_lng) <= ${DISPATCH_RADIUS_M}
         and not exists(select 1 from ride_offers o where o.ride_id = r.id and o.driver_id = me.id)

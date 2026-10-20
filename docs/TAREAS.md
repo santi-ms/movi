@@ -63,6 +63,10 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | ID | Información necesaria | Qué puede avanzar mientras tanto |
 | --- | --- | --- |
 | NEG-01 | Ciudad inicial, categorías y política de tarifas/cancelaciones | Modelos configurables y propuesta; Oberá es referencia técnica, no lanzamiento confirmado |
+| C-OPS-01 | Entrada operativa real y responsables. Elegido: apagada, identidad exacta proveedor+subject solo en test, sesión 1 h y roles DB; alternativa alta privada por script/SSO institucional | Propuesta y ensayo R-039; no habilitar OPS_TEST_BOOTSTRAP en producción (se rechaza) ni confiar solo en correo enviado por cliente |
+| C-DOC-01 | Proveedor de documentos privados. Elegido: memoria efímera 10 min, solo test/desarrollo, máximo 10 documentos de 5 MB por cuenta y URL 60 s ligada a sesión; alternativa recomendada para contratar: S3 privado en São Paulo | Modelo y contrato R-039 listos, servicio real deshabilitado; decidir requisitos/retención/antivirus y proveedor antes de activarlo |
+| C-SOP-01 | Cancelar viajes ya iniciados. Elegido: negar por defecto; OPS_ALLOW_IN_PROGRESS_CANCEL=false. Alternativa: permitir cancelación administrativa auditada, sin cobrar automáticamente | Reasignar solo antes del inicio; cierre financiero y atención de incidentes no se simulan cambiando completed |
+| C-LIQ-01 | Comisión/liquidación. Elegido: ninguna comisión por defecto; regla explícita en puntos básicos, 100% de propina al conductor, comisión solo sobre tarifa confirmada cobrada; período 7 días configurable | Cálculo y CSV, no transferencias/deuda exigible. Saldo=MP confirmado menos comisión total; positivo a favor del conductor. Alternativa: comisión sobre declarado, requiere decisión de negocio |
 | NEG-02 | Comisión, beneficiario del cobro, liquidaciones, propinas y devoluciones | Sandbox y propuesta contable; no cobrar dinero real |
 | NEG-03 | Requisitos de conductor/vehículo/documentos y responsables de soporte | Formularios y revisión configurable; no aprobar personas sin verificación |
 | LEG-01 | Titular/identidad legal, revisión de términos/privacidad/operación y retención | Inventario de datos, borradores identificados y funciones técnicas |
@@ -117,3 +121,5 @@ Codex, R-020 (18/10/2026): B-006/B-008 entregados en design/ASSETS.md; integraci
 Codex, cierre R-019 (18/10/2026): contrato API.md/PRIVACIDAD-DATOS.md y comandos MIGRACIONES.md listos. Se mantiene API-01/05/06 y QA-02 en curso por matriz completa, política/retención y dispositivo/restore pendientes. Preparación técnica del demo completa como plan; generador de pasajeros de revisión no implementado ni activado. Sin push ni cambios de producción.
 
 R-019, Codex: evidencia guardada en 2a753b6 y hash entregado en B-013/B-014/B-015. Liberados archivos propios al cierre; Claude continúa adaptación y QA del snapshot. Demo solo plan, pendiente de aprobación; no ejecutar despliegue.
+
+Codex, R-039 verificada como backend local (bloque 1): operación con auditoría/roles/cursor, documentos simulados, soporte/incidentes/métricas y cálculos cerrados/ajustes/CSV; 47 unitarias y suites existentes verdes. API-OPERACION.md y B-029 para Claude. OPS-01/02/03/04 no se consideran operación productiva habilitada: identidad humana/custodia/negocio/panel/nativo siguen pendientes. R-040 inicia tarifas/cobertura, sin cambiar precios actuales.

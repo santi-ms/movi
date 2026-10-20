@@ -14,6 +14,8 @@ import { rides } from "./routes/rides.js";
 import { webhooks } from "./routes/webhooks.js";
 import { sessionBridge } from './routes/sessionBridge.js';
 import { operations } from './routes/operations.js';
+import {documentDownloads} from './routes/private-documents.js';
+import {operationsAuth} from './routes/operations-auth.js';
 
 assertEnv();
 
@@ -33,7 +35,9 @@ app.get("/", (c) => c.json({ name: "MOVI API", ok: true }));
 app.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
 
 app.route('/v1', sessionBridge);
+app.route('/v1/ops/auth',operationsAuth);
 app.route('/v1/ops', operations);
+app.route('/v1/private-documents',documentDownloads);
 app.route("/v1/auth", auth);
 app.route("/v1/me", me);
 app.route("/v1", geo);

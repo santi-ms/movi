@@ -1,5 +1,9 @@
 # Contratos y límites de la API
 
+## Ampliación operativa R-039 / B-028, bloque 1
+
+[Contrato completo de operación](API-OPERACION.md): colas y decisiones/repostulación, documentos privados simulados, viajes/eventos/soporte/incidentes, métricas, reglas y liquidaciones con centavos/checksum/ajustes/CSV, y acceso operativo solo de prueba. Incluye rutas/cuerpos/respuestas/errores/permisos reales. Migraciones locales 010–013, sin despliegue. Las secciones históricas de operación posteriores describen la entrega anterior; este contrato las amplía.
+
 ## Pedido privado de revisión (B-010, R-028, solo local)
 
 Requiere migración **007**, aplicada únicamente en movi_test. Sin rutas nuevas: online/location/state/ofertas/viaje conservan sus esquemas JSON. [ACCESO-TESTERS](ACCESO-TESTERS.md) detalla activación y credenciales. DEMO_REVIEW_RIDES por defecto false; flag o REVIEW_RIDE_PIN se rechazan fuera de MOVI_ENV=demo. Host aislado validado, cuenta aprobada is_review, teléfono exacto REVIEW_DRIVER_PHONE en DEMO_PHONES y PIN de cuatro dígitos obligatorios al habilitar.

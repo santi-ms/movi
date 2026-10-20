@@ -1,5 +1,39 @@
 # Acceso de operación — backend preparado
 
+## Consola API R-039 (19/10/2026, solo movi_test)
+
+Contrato vigente ampliado: [API-OPERACION](API-OPERACION.md). 010–013 son aditivas y no están en producción. Colas/viajes/incidentes/auditoría se paginan por cursor. El contacto del conductor es dato no verificado si vino de su perfil social; reviewer/admin lo ven para confirmar identidad y viewer lo ve enmascarado. Decidir aprobación es acción humana con motivo auditado, nunca evidencia de documentos válidos por tener un formulario. Rechazado puede editar y repostularse explícitamente; suspendido no se autoactiva.
+
+### Definiciones de métricas
+
+Todas las fechas diarias se interpretan en America/Argentina/Buenos_Aires. `from/to` inclusivos, hasta 366 días; grain week comienza el lunes según date_trunc y month el primer día. Solo aparecen buckets con registros, no relleno de ceros.
+
+- rides agrupa por fecha de **pedido histórico**: requested=count de pedidos, states estado actual de esos pedidos; canceled_by cuenta el actor registrado, cancellation_rate=canceled/requested. No equivale a cancelaciones ocurridas ese día.
+- acceptance_seconds promedio max(0,accepted_at-requested_at), solo aceptados con fecha; pickup_seconds=max(0,arrived_at-accepted_at) con ambas; duration_seconds=max(0,completed_at-started_at) solo completados. NULL si no hay observaciones, no cero inventado. Distancia suma distance_m de completados del cohort de pedidos, en metros.
+- financials agrupa por **finalización**, medio y grain: tarifa y propinas brutas declaradas, confirmado=paid_amount conocido (NULL→0), rating=promedio de calificaciones existentes de completados. No comisión, ingreso neto, transferencia ni prueba de dinero en un banco.
+- registered_drivers/new_passengers altas durante ventana; approved_drivers_now y online_drivers_now son foto actual de cuentas aprobadas y fichas online, respectivamente; available_drivers_now añade presencia/GPS y disponibilidad de la vista; active_drivers distintos con completados en ventana.
+- recurring_passengers: pasajeros con más de un completado histórico hasta fin de ventana y al menos un completado en la ventana. No cuenta registros duplicados como personas verificadas. Revisión marcada se excluye de altas, aprobación y disponibilidad; los agregados de viajes muestran los datos de la base consultada, incluido cualquier viaje sintético que un operador introduzca en esa base. El despliegue real no se mezcla con demo.
+
+EXPLAIN con fixtures de completados en enero de 2000 sobre movi_test utilizó rides_ops_completed_idx (Index Only Scan, costo estimado 0.14–4.16, una fila estimada en esa corrida). Se agregaron índices de cola/estado/finalización y eventos; esto no mide latencia a escala productiva ni justifica forzar un índice con una tabla chica.
+
+### Cálculo de liquidación y límites
+
+Reglas de comisión en puntos básicos (100=1%), obligatorias, sin precio/comisión inicial inventado. Propinas 100% conductor. Default período siete días, SETTLEMENT_PERIOD_DAYS 1–31; API permite fin explícito hasta 32 días y prohíbe superposición. Panel propone límites semanales de medianoche local; cálculo usa instantes UTC `[inicio,fin)` y completed_at. Tarifa/propina/recibo se convierten de numeric(12,2) a centavos; comisión por viaje = floor((min(tarifa,confirmado)*bps+5000)/10000), únicamente cuando paid, sin comisión sobre propina. El saldo es MP confirmado menos comisión total: positivo a favor del conductor, negativo a favor de MOVI. Cash no se acredita otra vez porque el conductor declara que ya lo recibió. Importes declarados sin recibo no se inventan como cobro. Todo es un reporte pendiente de reglas comerciales, no una deuda exigible.
+
+El cierre captura viajes, reglas e importes, calcula SHA-256 y verifica la fuente dentro del bloqueo compartido con despacho/finalización. Si cambió entre lectura y cierre, 409 para recalcular; cierres concurrentes convergen y no duplican auditoría. Snapshot cerrado inmutable por trigger; futuros cobros/propinas no lo reescriben. Ajustes con motivo, clave UUID y auditoría conservan el original; GET agrega saldo ajustado y CSV separa ajuste de comisión. No hay transferencias, autorización de cargos ni integración bancaria.
+
+### Documentos: proveedor propuesto, todavía deshabilitado
+
+PrivateStorage tiene solo memoria simulada en test/desarrollo local, caduca en diez minutos y tiene capacidad total de 50 MB. URL firmada 60 segundos con sesión/rol revalidados; máximo diez archivos de 5 MB, cabecera MIME comprobada. No reemplaza antivirus, OCR, custodia persistente, revisión humana o política legal de retención. Recomendación pendiente: almacenamiento S3 privado, cifrado y bloqueo público, servicio regional próximo a la API, permisos mínimos por objeto y URLs cortas; no se contrata ni configura. [AWS documenta acceso temporal mediante presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html); la existencia de una URL no autoriza compartir el documento. Retención, revisión y escaneo requieren decisión C-DOC-01 antes de integrar un proveedor real.
+
+### Acceso de Santino a operación real: propuesta
+
+Opción recomendada: identidad exacta Google/Apple permitida por proveedor+subject verificados, rol asignado en servidor, MFA de la cuenta/IdP y sesiones operativas cortas separadas. Ventaja: revocación/roles/auditoría independientes de la app y sin token maestro; riesgos: cuenta del IdP comprometida, cambio de identidad y recuperación, MFA no demostrada por solo verificar un idToken. Alternativa: alta privada por script y entrega de sesión corta mediante canal seguro (simple pero exige procedimiento humano de rotación/revocación). Una allowlist de correo enviado por el cliente no es válida; no elevar automáticamente cualquier cuenta con igual email.
+
+Ensayo implementado únicamente tras OPS_TEST_BOOTSTRAP=false por defecto. Para probar: MOVI_ENV=test, audiencia de prueba, OPS_TEST_IDENTITIES con provider/subject/role de fixture y token firmado simulado; POST /ops/auth/social crea/reutiliza operador, sesión 1 h y evento de auditoría. Se actualiza el rol conforme a esa lista en el siguiente ingreso. No se guardan tokens en disco ni se imprimen. La bandera se rechaza en Vercel/demo/producción.
+
+Pasos que requerirían aprobación real posterior: confirmar identidad exacta/rol/responsables y recuperación; decidir SSO/MFA y expiración; revisar un cambio separado que habilite un mecanismo productivo sin quitar guardas de QA; configurar allowlist/secretos por canal privado en el destino aprobado; ensayar provisión/revocación y pérdida de acceso en un destino aislado; revisar commit/runbook y autorizar despliegue; validar GET /ops/me, permisos y cierre de sesión de Santino. Ninguno se ejecutó ni se supone aprobado. No basta copiar OPS_TEST_BOOTSTRAP=true a producción.
+
 18/10/2026, Codex, R-028: regresión ampliada en movi_test. Deshabilitar cuenta o vencer sesión devuelve 401 en la siguiente solicitud; bajar reviewer a viewer devuelve 403 sin cambiar token. Solicitudes denegadas no agregan auditoría ni cambian el conductor. Los casos se restauran/eliminan dentro de la fixture de consistency; no se habilitó identidad operativa remota ni se creó una consola.
 
 18/10/2026, Codex. Requiere migración 006. Implementación local, sin usuarios operativos ni credenciales creados en producción. No es todavía una consola web ni un flujo de revisión documental (OPS-02/03).

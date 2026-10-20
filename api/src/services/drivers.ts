@@ -42,6 +42,7 @@ export const toAccountDto = (a: DriverAccount) => ({
   phone: a.phone,
   status: a.status,
   createdAt: a.createdAt,
+  ...(a.reviewReasonCode?{reviewDecision:{code:a.reviewReasonCode,text:a.reviewReasonText??null,at:a.reviewedAt??null}}:{}),
   ...(env.mode === "demo" && a.isReview ? { demo: true as const } : {}),
 });
 
