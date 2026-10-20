@@ -8,6 +8,25 @@
 - **Producción** tiene la API completa (cuentas sin celular, viajes, tarifas con versiones, operación, push del servidor y pagos simulados, con migraciones 001 a 019) y **un panel de operación** en https://ops.moviapp.ar con ingreso de Google.
 - **No está en producción real todavía:** SMS, Mercado Pago real, notificaciones push en la app, documentos de conductores, proveedor de mapas contratado.
 
+## Lista de envío (actualizada el 20/10/2026, noche)
+
+**Dónde estamos:** el código y la API están listos para un primer envío: las funciones mínimas del plan están hechas ([FUNCIONES](FUNCIONES.md)), la API está en producción con la migración 020 ([R-056](REGISTRO.md)) y todo está subido a GitHub. **Lo que falta no es código: son datos, textos y decisiones de Santino, y una prueba en el iPhone.** Orden sugerido:
+
+| # | Qué | Quién | Por qué | Estado |
+| --- | --- | --- | --- | --- |
+| 1 | **Build nueva de iOS** en Codemagic (manual: "Start new build", rama `main`, flujo "MOVI iOS → TestFlight") y probarla en el iPhone con la lista de abajo | Santino arranca (o Claude desde el navegador si Santino lo pide) y prueba | Las pantallas nuevas (reportar, bloquear, actualización, sin conexión) solo se probaron en la web | Pendiente |
+| 2 | **Datos legales:** titular legal (nombre o razón social y CUIT/DNI), correo de privacidad, **soporte** (correo o WhatsApp), plazos de conservación | Santino | Apple pide URL de privacidad y de soporte; los borradores tienen `[PENDIENTE]` y no se publican así | Pendiente |
+| 3 | **Publicar privacidad, términos y soporte** en moviapp.ar (hoy el sitio completo pide login de Vercel: comprobado el 20/10) y cargar `EXPO_PUBLIC_PRIVACY_URL`, `EXPO_PUBLIC_TERMS_URL` y `EXPO_PUBLIC_SUPPORT_EMAIL` o `_WHATSAPP` en Codemagic | Claude, con los datos del punto 2 | 5.1.1: URL en la ficha y enlace dentro de la app | Bloqueado por el 2 |
+| 4 | **Acceso del revisor** (2.1): que Apple pueda completar un viaje. Opciones: (a) dejar un conductor real conectado durante la revisión y adjuntar un video del recorrido completo en las notas; (b) un modo de revisión dentro de producción con cuentas marcadas y un conductor sintético (trabajo de Codex y un cambio de diseño: hoy las cuentas de revisión solo funcionan en el entorno demo, que está en pausa) | Santino decide | Es el motivo de rechazo más probable | Pendiente |
+| 5 | **Ficha de App Store Connect:** subtítulo, categoría (Viajes), cuestionario de edad, disponibilidad (Argentina), precio gratis, descripción y palabras clave ([TIENDA-FICHA](TIENDA-FICHA.md)), respuestas de App Privacy ([APPLE-REVIEW](APPLE-REVIEW.md)), contacto de revisión | Santino aprueba, Claude completa los textos | Sin eso no se puede enviar | Borrador listo |
+| 6 | **Capturas** reales del iPhone (tamaños vigentes en App Store Connect) | Santino las saca con la build de TestFlight, Claude las ordena y les pone texto si se quiere | Apple exige capturas de la app real | Pendiente de la build |
+| 7 | **Cuenta de Apple y titular:** si es de persona o de organización y qué pide Apple para un servicio de transporte; **habilitación municipal/provincial** del servicio | Santino | Riesgo de rechazo y legal | Pendiente |
+| 8 | **Proveedor de mapas** (recomendado antes de usar gente real y de que Apple lo pruebe): hoy se usan servidores públicos de demostración, lentos y que a veces devuelven cero resultados (se vio el 20/10 desde esta máquina); con una clave de Google Maps la API ya lo usa (`GOOGLE_MAPS_API_KEY`) | Santino contrata, Claude carga la clave | Búsqueda de direcciones rota = rechazo por funcionamiento (2.1) | Recomendado |
+
+**Prueba en el iPhone antes de enviar** (con la build de TestFlight, en este orden): ingresar con Google y con Apple; permitir la ubicación; pedir un viaje y seguirlo con un segundo teléfono o el conductor de prueba; PIN, chat, cancelar, calificar y propina; reportar y bloquear en los dos modos; modo conductor completo con el teléfono bloqueado y Waze o Google Maps (batería y ubicación); modo avión (aviso de sin conexión); eliminar la cuenta de prueba; texto grande y VoiceOver.
+
+**Después del envío:** contar con una o dos rondas de rechazo como parte normal; lanzar escalonado en Oberá con soporte atendido; recién después sumar ciudades, categorías, push, SMS y Mercado Pago.
+
 ## A. Lo que bloquea enviar la app a revisión
 
 | # | Qué | Por qué bloquea | Quién | Tamaño |
