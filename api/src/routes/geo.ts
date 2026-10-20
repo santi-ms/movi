@@ -38,10 +38,10 @@ geo.get("/cities/resolve", async (c) => {
   return c.json({ city: await resolveCity(p) });
 });
 
-geo.get("/drivers/nearby", async (c) => {
+geo.get("/drivers/nearby", optionalAuth, async (c) => {
   const p = parse(point, c.req.query());
   await providerQuota('roads',clientIp(n=>c.req.header(n)),null);
-  const real = await nearbyRealDrivers(p);
+  const real = await nearbyRealDrivers(p, c.get('user')?.id ?? null);
   const simulated=env.simulatedDrivers?await Promise.all(nearbyCars(p).map(async d=>({...d,...await displayLocation(d,d.heading)}))):[];
   return c.json({ drivers: [...real, ...simulated] });
 });

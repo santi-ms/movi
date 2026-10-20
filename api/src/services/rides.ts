@@ -190,7 +190,7 @@ async function advanceRealSearch(ride: RideRow): Promise<RideRow> {
   const noOneLeft =
     !timedOut &&
     age > REAL_FALLBACK_AFTER_S * 1000 &&
-    !(await hasAvailableDriver(ride.ride_type, { lat: ride.origin_lat, lng: ride.origin_lng }, ride.id));
+    !(await hasAvailableDriver(ride.ride_type, { lat: ride.origin_lat, lng: ride.origin_lng }, ride.id, ride.rider_id));
 
   if (env.simulatedDrivers && (timedOut || noOneLeft)) {
     const moved = (await db()`

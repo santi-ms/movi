@@ -9,6 +9,7 @@ import { DISPATCH_LOCK,hasAvailableDriver } from "../services/dispatch.js";
 import { ACTIVE_STATUSES, advanceSimulation, loadRide, toRideDto, type RideRow } from "../services/rides.js";
 import { checkoutFor } from '../services/checkout.js';
 import { createReport, reportSchema } from '../services/reports.js';
+import { blockPair } from '../services/blocks.js';
 
 export const rides = new Hono<AppEnv>();
 rides.use(requireAuth);
@@ -51,7 +52,7 @@ rides.post("/", async (c) => {
   // Si hay conductores reales libres cerca, el pedido es para ellos (app MOVI Conductor).
   // Si no, y el simulador está activo, uno simulado lo "encuentra" entre 4 y 9 segundos después.
   const origin = { lat: quote.origin_lat as number, lng: quote.origin_lng as number };
-  const real = !env.simulatedDrivers || (await hasAvailableDriver(body.rideType, origin));
+  const real = !env.simulatedDrivers || (await hasAvailableDriver(body.rideType, origin, null, user.id));
   const matchDelayMs = 4000 + Math.floor(Math.random() * 5000);
   try {
     const [row] = (await db()`
@@ -151,6 +152,16 @@ rides.post("/:id/report", async (c) => {
   const body = parse(reportSchema, await c.req.json());
   const ride = await ownedRide(c.req.param("id"), user.id);
   return c.json(await createReport("rider", user.id, ride.id, body), 201);
+});
+
+// Bloquear al conductor de un viaje: no vuelve a coincidir con esta persona (ver services/blocks.ts).
+rides.post("/:id/block", async (c) => {
+  const user = currentUser(c);
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  if (!ride.driver_id) throw conflict("Este viaje no llegó a tener conductor.", "no_counterpart");
+  const [driver] = await db()`select is_simulated from drivers where id = ${ride.driver_id}`;
+  if (!driver || driver.is_simulated) throw conflict("Este conductor no se puede bloquear.", "not_blockable");
+  return c.json({ blocked: true, ...(await blockPair("rider", user.id, ride.driver_id, ride.id)) });
 });
 
 rides.post("/:id/cancel", async (c) => {

@@ -28,6 +28,7 @@ import { deleteDriver } from '../services/account-deletion.js';
 import { ensureReviewRide, reviewLocation } from '../services/review-rides.js';
 import {driverDocuments} from './private-documents.js';
 import { createReport, reportSchema } from '../services/reports.js';
+import { blockPair, listDriverBlocks, removeBlock } from '../services/blocks.js';
 
 /** Radio para marcar "Llegué": evita avisarle al pasajero desde otra cuadra. */
 const ARRIVE_RADIUS_M = 500;
@@ -267,6 +268,7 @@ driver.post("/offers/:rideId/accept", async (c) => {
         approach_polyline = ${approach.polyline}, approach_distance_m = ${approach.distanceM},
         approach_duration_s = ${Math.max(30, approach.durationS)}, updated_at = now()
       where id = ${rideId} and status = 'searching' and offer_driver_id = ${driverId}
+        and not exists(select 1 from user_blocks b where b.rider_id = rides.rider_id and b.driver_id = ${driverId})
         and (review_driver_account_id is null or (${env.mode === 'demo' && env.demoReviewRides} and review_driver_account_id=${currentAccount(c).id}
           and exists(select 1 from driver_accounts where id=${currentAccount(c).id} and is_review and phone=${env.reviewDriverPhone})))
         and offer_expires_at > clock_timestamp()
@@ -391,6 +393,28 @@ driver.post("/rides/:id/report", async (c) => {
   if (!account.driverId) throw notFound("Viaje no encontrado");
   const ride = await ownedRide(c.req.param("id"), account.driverId);
   return c.json(await createReport("driver", account.id, ride.id, body), 201);
+});
+
+// Bloquear al pasajero de un viaje: no vuelve a coincidir con este conductor (ver services/blocks.ts).
+driver.post("/rides/:id/block", async (c) => {
+  const account = currentAccount(c);
+  if (!account.driverId) throw notFound("Viaje no encontrado");
+  const ride = await ownedRide(c.req.param("id"), account.driverId);
+  if (!ride.rider_id) throw conflict("Este pasajero ya no tiene cuenta.", "no_counterpart");
+  return c.json({ blocked: true, ...(await blockPair("driver", ride.rider_id, account.driverId, ride.id)) });
+});
+
+driver.get("/blocks", async (c) => {
+  const account = currentAccount(c);
+  return c.json({ blocks: account.driverId ? await listDriverBlocks(account.driverId) : [] });
+});
+
+driver.delete("/blocks/:id", async (c) => {
+  const account = currentAccount(c);
+  const id = c.req.param("id");
+  if (!account.driverId || !isUuid(id)) throw notFound("No encontramos ese bloqueo.");
+  await removeBlock("driver", account.driverId, id);
+  return c.json({ ok: true });
 });
 
 driver.post("/rides/:id/cancel", async (c) => {
