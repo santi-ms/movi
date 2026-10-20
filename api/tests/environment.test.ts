@@ -76,3 +76,15 @@ test("el celular verificado se exige solo si se pide, y siempre en demo", () => 
   assert.equal(readEnvironment({ MOVI_ENV: "demo", DEMO_PHONES: "+5491100000090" }).requireVerifiedPhone, true);
   assert.throws(() => readEnvironment({ NODE_ENV: "production", REQUIRE_VERIFIED_PHONE: "si" }));
 });
+
+test("el ingreso real de operadores está apagado y se valida de forma estricta", () => {
+  const good = { NODE_ENV: "production", OPS_LOGIN_ENABLED: "true", OPS_GOOGLE_CLIENT_IDS: "111111111111-panel.apps.googleusercontent.com", OPS_LOGIN_IDENTITIES: JSON.stringify([{ provider: "google", subject: "123456789012345678901", role: "admin" }]) };
+  assert.equal(readEnvironment({ NODE_ENV: "production" }).opsLoginEnabled, false);
+  assert.equal(readEnvironment({ NODE_ENV: "production" }).opsSessionMinutes, 60);
+  assert.equal(readEnvironment(good).opsLoginEnabled, true);
+  assert.throws(() => readEnvironment({ ...good, OPS_GOOGLE_CLIENT_IDS: "" }));
+  assert.throws(() => readEnvironment({ ...good, OPS_LOGIN_IDENTITIES: "[]" }));
+  assert.throws(() => readEnvironment({ MOVI_ENV: "development", OPS_LOGIN_ENABLED: "true", OPS_GOOGLE_CLIENT_IDS: good.OPS_GOOGLE_CLIENT_IDS, OPS_LOGIN_IDENTITIES: good.OPS_LOGIN_IDENTITIES }));
+  assert.throws(() => readEnvironment({ ...good, OPS_SESSION_MINUTES: "2000" }));
+  assert.throws(() => readEnvironment({ ...good, OPS_LOGIN_ENABLED: "si" }));
+});

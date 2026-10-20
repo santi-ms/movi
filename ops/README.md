@@ -25,13 +25,13 @@ npm run build      # genera dist/ (sitio estático, unos 21 KB comprimidos)
 npm run typecheck
 ```
 
-El panel pregunta el **servidor** (por defecto `http://localhost:8788` en desarrollo y `https://movi-kodo-lab.vercel.app` en la build) y un **token de operador**. El token vive solo en la pestaña (`sessionStorage`) y se borra al salir o al vencer la sesión (401). Para pruebas locales, la API crea una sesión de operador de ensayo con `node --import tsx scripts/run-integration.ts operator admin` (o `viewer` / `reviewer`) desde `api/`, solo en `movi_test`; la credencial queda en `api/.env.ops-<rol>.local` (ignorado por Git). No pegar ese token en chats ni documentos.
+En desarrollo el panel ofrece el **servidor** (por defecto `http://localhost:8788`) y un **token de operador**; si se define `VITE_GOOGLE_CLIENT_ID` (ID de cliente web de Google) muestra además "Continuar con Google". **En la build publicada solo se entra con Google** (el token pegado a mano se desactiva salvo `VITE_ALLOW_TOKEN_LOGIN=true`). El token vive solo en la pestaña (`sessionStorage`) y se borra al salir o al vencer la sesión (401). Para pruebas locales, la API crea una sesión de operador de ensayo con `node --import tsx scripts/run-integration.ts operator admin` (o `viewer` / `reviewer`) desde `api/`, solo en `movi_test`; la credencial queda en `api/.env.ops-<rol>.local` (ignorado por Git). No pegar ese token en chats ni documentos.
 
 `VITE_API_URL` cambia el servidor por defecto al compilar.
 
 ## Qué falta para usarlo en producción
 
-1. **Alta de operadores:** hoy no existe ningún operador en producción y `POST /v1/ops/auth/social` está apagado a propósito. Hay que aprobar el proceso de alta (propuesta en [OPERACION](../docs/OPERACION.md)) y, si el ingreso es con Google, crear un **ID de cliente de Google de tipo web** (con el origen del panel autorizado) y sumarlo a `GOOGLE_CLIENT_IDS` de la API. Hasta entonces el panel solo acepta un token pegado a mano.
+1. **Alta de operadores:** el ingreso con Google ya está implementado y probado en la API y en el panel, pero apagado en producción. Pasos, variables y qué tiene que hacer cada uno en [OPERADORES-ALTA](../docs/OPERADORES-ALTA.md). Falta el ID de cliente web de Google, el identificador de Google de Santino y desplegar.
 2. **Publicación:** proyecto aparte en Vercel (carpeta raíz `ops/`, salida `dist`), con protección de Vercel activada. `vercel.json` ya agrega `noindex`, `X-Frame-Options: DENY` y una política de seguridad de contenido que solo permite hablar con la API de MOVI. Crear el proyecto es una decisión de Santino.
 3. **API desplegada:** las rutas de operación están en commits locales de Codex con migraciones 010 a 019 que producción todavía no tiene; el panel no sirve en producción hasta que eso se suba (con la migración primero).
 4. **Pedidos a la API** que el panel ya necesita, anotados en el bloque 10 de [ENCARGO-CODEX](../docs/ENCARGO-CODEX.md): el listado de conductores debe incluir `driver_id` (la liquidación y los viajes usan ese identificador y no el de la cuenta) y la aprobación necesita su propio código de motivo (hoy el panel manda `other` con una nota).

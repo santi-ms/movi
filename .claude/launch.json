@@ -179,6 +179,23 @@
         "dev"
       ],
       "port": 5174
+    },
+    {
+      "name": "ops-google",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "ops",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5175"
+      ],
+      "port": 5175,
+      "env": {
+        "VITE_GOOGLE_CLIENT_ID": "111111111111-opspanelweb.apps.googleusercontent.com"
+      }
     }
   ]
 }
