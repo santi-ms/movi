@@ -16,7 +16,7 @@
 | 2 | **Contacto de soporte real** | La app solo muestra soporte si se configura `EXPO_PUBLIC_SUPPORT_EMAIL` o `_WHATSAPP`; hoy no hay y el texto de ayuda del conductor todavía dice "Debe configurarse antes del lanzamiento" | Santino da el contacto, Claude lo carga | Chico |
 | 3 | **Acceso del revisor y un viaje demostrable** (2.1, el rechazo más probable) | Apple tiene que poder completar un viaje. En producción no hay conductores conectados y el SMS no existe, así que el revisor vería "no hay conductores". Hace falta un entorno de revisión con conductor simulado (el demo de B-026 está en pausa) o dejar un conductor real conectado durante la revisión | Codex (entorno aislado, con tu aprobación para crear Vercel y Neon), Claude (notas) | Grande |
 | 4 | **Ficha completa de App Store Connect** | Subtítulo, categoría (Viajes), cuestionario de edad, descripción y palabras clave (borrador en [TIENDA-FICHA](TIENDA-FICHA.md)), **capturas reales de la app**, respuestas de **App Privacy** (borrador en APPLE-REVIEW), datos del contacto de revisión | Santino aprueba, Codex redacta, Claude captura | Mediano |
-| 5 | **Reportar y bloquear desde la app** (1.2). **Hecho en el código el 20/10/2026 ([R-052](REGISTRO.md) reportar, [R-054](REGISTRO.md) bloquear); falta desplegar (migración 020), la build y probarlo en un iPhone** | El chat entre pasajero y conductor es contenido de usuarios: Apple pide poder reportar y bloquear. No encontré ese botón en el chat ni en el viaje; el panel de operación ya registra incidentes, pero **ningún cliente puede crear uno** | Codex (ruta para que pasajero y conductor reporten), Claude (botón) | Mediano |
+| 5 | **Reportar y bloquear desde la app** (1.2). **Hecho el 20/10/2026 ([R-052](REGISTRO.md) reportar, [R-054](REGISTRO.md) bloquear); la API ya está en producción ([R-056](REGISTRO.md)); falta la build de la app y probarlo en un iPhone** | El chat entre pasajero y conductor es contenido de usuarios: Apple pide poder reportar y bloquear. No encontré ese botón en el chat ni en el viaje; el panel de operación ya registra incidentes, pero **ningún cliente puede crear uno** | Codex (ruta para que pasajero y conductor reporten), Claude (botón) | Mediano |
 | 6 | **Cuenta de Apple y tipo de titular** | Apple pide que los servicios muy regulados los envíe una entidad legal y no una persona. El transporte de pasajeros lo es en muchos lugares. Hay que confirmar si la cuenta es de persona o de organización y qué exige Apple para Argentina | Santino | Chico a mediano |
 | 7 | **Habilitación para operar el servicio** | No es un requisito técnico de Apple pero sí un riesgo de rechazo y legal: licencias o permisos de transporte, seguros y habilitación de conductores en la ciudad (Oberá o Posadas). Apple puede pedir pruebas | Santino | Grande |
 
@@ -36,7 +36,7 @@
 ## C. Funciones que faltan
 
 **Para un lanzamiento mínimo, según el propio plan:**
-- Reportar un problema con un viaje y bloquear a alguien (ver A.5): **hecho en la app y la API, falta desplegar**.
+- Reportar un problema con un viaje y bloquear a alguien (ver A.5): **hecho; la API ya está en producción (R-056), falta la build de la app**.
 - Soporte dentro de la app con un canal real.
 - Subida de documentos del conductor y su revisión de punta a punta.
 - Recibo por correo o descargable (hoy solo se comparte desde el historial).
@@ -44,7 +44,7 @@
 - Cancelación con cargo, si se quiere cobrar (hoy es sin cargo).
 
 **Importantes, después del piloto:**
-- ~~Aviso de versión obligatoria para forzar la actualización.~~ **Hecho en el código el 20/10/2026 ([R-055](REGISTRO.md), [ACTUALIZACION](ACTUALIZACION.md)); falta desplegar y la build.**
+- ~~Aviso de versión obligatoria para forzar la actualización.~~ **Hecho el 20/10/2026 ([R-055](REGISTRO.md), [ACTUALIZACION](ACTUALIZACION.md)); la API ya está en producción sin exigir nada ([R-056](REGISTRO.md)); falta la build de la app.**
 - ~~Mejor manejo de mala conexión y de sesión vencida.~~ **Hecho en el código el 20/10/2026 ([R-055](REGISTRO.md)); falta la prueba en un iPhone.**
 - Recuperación de cuenta.
 - Bloqueo o suspensión de pasajeros desde operación (hoy solo se gestionan conductores).
