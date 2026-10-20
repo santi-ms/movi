@@ -1,3 +1,4 @@
+import {displayLocation} from './road-presentation.js';
 import { db } from "../db.js";
 import { env } from '../env.js';
 import type { LatLng } from "../lib/geo.js";
@@ -31,11 +32,11 @@ export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: s
 /** Conductores reales libres alrededor de un punto (para el mapa del pasajero). */
 export async function nearbyRealDrivers(center: LatLng) {
   const rows = (await db()`
-    select id, ride_type, last_lat, last_lng, last_heading from available_drivers
-    where (not is_review or ${env.mode === 'demo' && !env.demoReviewRides}) and geo_distance_m(last_lat, last_lng, ${center.lat}, ${center.lng}) <= 4000
+    select a.id, a.ride_type, a.last_lat, a.last_lng, a.last_heading,d.last_speed from available_drivers a join drivers d on d.id=a.id
+    where (not is_review or ${env.mode === 'demo' && !env.demoReviewRides}) and geo_distance_m(a.last_lat, a.last_lng, ${center.lat}, ${center.lng}) <= 4000
     limit 20
-  `) as { id: string; ride_type: string; last_lat: number; last_lng: number; last_heading: number | null }[];
-  return rows.map((r) => ({ id: r.id, rideType: r.ride_type, lat: r.last_lat, lng: r.last_lng, heading: r.last_heading ?? 0 }));
+  `) as { id: string; ride_type: string; last_lat: number; last_lng: number; last_heading: number | null; last_speed:number|null }[];
+  return Promise.all(rows.map(async r=>({id:r.id,rideType:r.ride_type,...await displayLocation({lat:r.last_lat,lng:r.last_lng},r.last_heading,r.last_speed)})));
 }
 
 export type OfferRef ={ rideId: string; expiresAt: string | Date; pickupDistanceM: number };

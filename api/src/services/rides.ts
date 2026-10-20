@@ -1,3 +1,4 @@
+import {displayLocation} from './road-presentation.js';
 import { db, toIso, toNumber } from "../db.js";
 import { env } from "../env.js";
 import { decodePolyline, hashString, offset, pointAlong, remainingAlong, seeded, type LatLng } from "../lib/geo.js";
@@ -71,6 +72,7 @@ export type RideRow = {
   d_last_lat: number | null;
   d_last_lng: number | null;
   d_last_heading: number | null;
+  d_last_speed?: number | null;
   d_location_at: string | Date | null;
   // Columnas del pasajero (solo las ve el conductor durante el viaje)
   u_first_name: string | null;
@@ -96,7 +98,7 @@ export async function loadRide(id: string): Promise<RideRow | null> {
       d.trips_count as d_trips_count, d.vehicle_make as d_vehicle_make, d.vehicle_model as d_vehicle_model,
       d.vehicle_color as d_vehicle_color, d.vehicle_color_hex as d_vehicle_color_hex, d.plate as d_plate,
       d.is_simulated as d_is_simulated, d.last_lat as d_last_lat, d.last_lng as d_last_lng,
-      d.last_heading as d_last_heading, d.location_at as d_location_at,
+      d.last_heading as d_last_heading, d.last_speed as d_last_speed, d.location_at as d_location_at,
       case when r.review_driver_account_id is not null then 'Pasajero demo' else u.first_name end as u_first_name,
       u.last_name as u_last_name, u.rating as u_rating, u.phone as u_phone,
       rt.name as ride_type_name
@@ -298,7 +300,7 @@ export function liveState(ride: RideRow): Live {
   return { location: null, etaS: null, progress: null };
 }
 
-export function toRideDto(ride: RideRow) {
+export async function toRideDto(ride: RideRow) {
   const live = liveState(ride);
   const showPin = ride.status === "accepted" || ride.status === "arrived";
   return {
@@ -336,7 +338,7 @@ export function toRideDto(ride: RideRow) {
           },
         }
       : null,
-    driverLocation: live.location,
+    driverLocation: live.location ? await displayLocation(live.location,ride.d_last_heading??live.location.heading,ride.d_last_speed) : null,
     etaS: live.etaS,
     progress: live.progress === null ? null : Math.min(1, Math.max(0, live.progress)),
     requestedAt: toIso(ride.requested_at),

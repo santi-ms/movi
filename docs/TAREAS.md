@@ -87,6 +87,7 @@ Tabla única consolidada al cierre R-049. Las opciones elegidas son límites con
 | C-CAP-01 | Escala/alertas | Conservar locks seguros, carga pequeña medida; alertas solo propuesta | Carga representativa, locks por zona/cola, canal/responsable y restore aprobado antes de prometer SLA |
 | C-LEG-01 | Publicación de datos/legales | PENDIENTE visibles, sin inventar identidad/contacto ni ausencia de datos | Revisión legal y App Privacy sobre servicios y build realmente habilitados |
 | C-STORE-01 | Categoría/edad y ficha | Viajes propuesta, edad sin asignar hasta cuestionario de Apple | Confirmar edad comercial y respuestas reales; no inventar clasificación ni habilitación de menores |
+| C-ROAD-01 | Posición del auto/proveedor de calles | Ajuste solo visual ≤60 m, fallback crudo; provider none productivo, OSRM mock/local con cupo y deadline | Evaluar OSRM propio/contratado con clave o Google Roads específico y QA real; no garantizar calle si proveedor no devuelve resultado confiable |
 
 ## Próxima sesión
 
@@ -162,3 +163,5 @@ Hardening, matriz, migraciones pobladas/vacías, retención conservadora y carga
 ### Codex R-045 — LEG-01 / IOS-04 redacción
 
 Borradores y ficha entregados, sin aprobación/publicación. C-LEG-01 conservadora: mantener todos los PENDIENTE, no inventar responsable/correo/plazos legales ni prometer ausencia de datos; alternativa revisión legal que confirme alcance/categorías/proveedores y habilite publicación. C-STORE-01: categoría propuesta Viajes, edad sin asignar hasta cuestionario; no confundir clasificación automática de Apple con edad comercial permitida. R-044 en 898ab38.
+
+Codex R-047: bloque 9 implementado con 58 unitarias/tsc y HTTP roads en movi_test; sin tocar GPS crudo/producción. Sigue bloque 10, R-048. Cierre original 1–8 en af10b41/R-049.

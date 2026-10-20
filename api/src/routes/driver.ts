@@ -1,3 +1,4 @@
+import {displayLocation} from '../services/road-presentation.js';
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
@@ -30,6 +31,7 @@ import {driverDocuments} from './private-documents.js';
 /** Radio para marcar "Llegué": evita avisarle al pasajero desde otra cuadra. */
 const ARRIVE_RADIUS_M = 500;
 
+type DriverRowWithSpeed={last_speed?:number|null};
 export const driver = new Hono<DriverEnv>();
 driver.use(requireDriverAuth);
 driver.route('/',driverDocuments);
@@ -67,7 +69,7 @@ async function ownedRide(id: string, driverId: string): Promise<RideRow> {
 driver.get("/me", async (c) => {
   const account = currentAccount(c);
   const d = account.driverId ? await loadDriver(account.driverId) : null;
-  return c.json({ account: toAccountDto(account), driver: d ? toDriverDto(d) : null });
+  return c.json({ account: toAccountDto(account), driver: d ? {...toDriverDto(d),location:d.last_lat!==null&&d.last_lng!==null?await displayLocation({lat:d.last_lat,lng:d.last_lng},d.last_heading,(d as DriverRowWithSpeed).last_speed):null,locationAt:d.location_at?new Date(d.location_at).toISOString():null} : null });
 });
 
 /** Patentes argentinas: AB 123 CD y ABC 123 (autos), A123BCD y 123ABC (motos). */
