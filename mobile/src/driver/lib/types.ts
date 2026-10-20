@@ -145,6 +145,9 @@ export type Earnings = {
 
 export type ChatMessage = { id: string; sender: 'rider' | 'driver' | 'system'; body: string; createdAt: string };
 
+/** Pasajero que el conductor bloqueó: solo el nombre de pila. */
+export type BlockedRider = { id: string; createdAt: string; rider: { firstName: string } };
+
 export type HistoryRide = {
   id: string; status: 'completed' | 'canceled'; originTitle: string; destinationTitle: string;
   fare: number; tip: number; paymentMethod: PaymentMethod; paymentStatus: string;

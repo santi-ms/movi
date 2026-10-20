@@ -2,7 +2,7 @@ import { config } from '@/config';
 import { ApiError, type SocialBody, type SocialResult } from '@/lib/api';
 import { useSession } from '@/driver/store/session';
 
-import type { Account, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
+import type { Account, BlockedRider, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
 
 // Mismo error que la API del pasajero: así `instanceof ApiError` vale en toda la app.
 export { ApiError };
@@ -82,6 +82,9 @@ export const api = {
   cancel: (id: string, reason?: string) => request<{ ride: DriverRide }>('POST', `/v1/driver/rides/${id}/cancel`, { reason }),
   registerPushDevice: (body: { deviceId: string; token: string }) => request<{ id: string }>('POST', '/v1/driver/push/devices', body),
   reportRide: (id: string, input: { type: 'safety' | 'payment' | 'service' | 'technical' | 'other'; note?: string }) => request<{ id: string }>('POST', `/v1/driver/rides/${id}/report`, input),
+  blockRider: (rideId: string) => request<{ blocked: true; id: string }>('POST', `/v1/driver/rides/${rideId}/block`),
+  blocks: () => request<{ blocks: BlockedRider[] }>('GET', '/v1/driver/blocks'),
+  unblock: (id: string) => request<{ ok: true }>('DELETE', `/v1/driver/blocks/${id}`),
   messages: (id: string) => request<{ messages: ChatMessage[] }>('GET', `/v1/driver/rides/${id}/messages`),
   sendMessage: (id: string, body: string) => request<{ message: ChatMessage }>('POST', `/v1/driver/rides/${id}/messages`, { body }),
 

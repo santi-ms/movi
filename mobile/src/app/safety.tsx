@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { BadgeCheck, Flag, KeyRound, Share2, Siren } from 'lucide-react-native';
+import { Ban, BadgeCheck, Flag, KeyRound, Share2, Siren } from 'lucide-react-native';
 import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -44,6 +44,12 @@ export default function SafetySheet() {
           <>
             <ListRow icon={Flag} title="Reportar un problema" subtitle="Contanos qué pasó con este viaje" onPress={() => router.push({ pathname: '/report', params: { rideId: ride.id } })} />
             <Divider inset={54} />
+            {ride.driver ? (
+              <>
+                <ListRow icon={Ban} title="Bloquear al conductor" subtitle="No va a volver a coincidir con vos" onPress={() => router.push({ pathname: '/block', params: { rideId: ride.id } })} />
+                <Divider inset={54} />
+              </>
+            ) : null}
           </>
         ) : null}
         <ListRow icon={BadgeCheck} iconTint={t.success} title="Verificá antes de subir" subtitle="Chequeá que la patente y el auto coincidan con la app" chevron={false} />

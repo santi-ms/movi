@@ -24,6 +24,9 @@
 //   report
 //          reportar un problema desde el detalle de un viaje (pasajero): elegir qué pasó, contarlo, enviarlo y verlo en la cola de
 //          incidentes de operación. Pide una sesión de operador de ensayo (OPS_TOKEN_FILE). Cuenta sintética 11 0000 0080-0087.
+//   block
+//          bloquear usuarios (R-054) en los dos modos: bloquear desde el detalle de un viaje, ver y desbloquear desde la cuenta, y el efecto
+//          de punta a punta (con el bloqueo el conductor conectado no recibe el pedido; al desbloquear sí). Cuentas sintéticas 11 0000 0080-0087.
 //   welcome
 //          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
 //          pregunta con qué modo entrar, "Volver" y "Ver precios sin cuenta". No necesita cuenta ni la API.
@@ -1253,6 +1256,160 @@ async function phaseReport() {
 }
 
 /**
+ * Bloquear usuarios (R-054) en los dos modos: el pasajero bloquea al conductor desde el detalle de un viaje y lo desbloquea
+ * desde Tu cuenta; el conductor bloquea al pasajero desde el detalle de un viaje y lo desbloquea desde su cuenta. Además se
+ * comprueba el efecto de punta a punta: con el bloqueo puesto el conductor conectado NO recibe el pedido de esa persona y al
+ * desbloquear sí. El viaje con conductor se arma por API (el conductor se conecta y acepta, el pasajero cancela).
+ * Cuentas sintéticas 11 0000 0080-0087 al azar, eliminadas al final por API.
+ */
+async function phaseBlock() {
+  const pick = Math.floor(Math.random() * 8);
+  const phones = [`11 0000 008${pick}`, `11 0000 008${(pick + 1) % 8}`];
+  const tokens = { rider: null, driverAsRider: null, driver: null };
+  const del = async (path, token) => (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ status: 'error' }))).status;
+  const login = async (phone, firstName) => {
+    const otp = await call('POST', '/v1/auth/otp/start', { phone });
+    const token = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+    const user = (await call('PATCH', '/v1/me', { firstName }, token)).user;
+    return { token, user };
+  };
+  try {
+  const rider = await login(phones[0], 'Bloqueo');
+  tokens.rider = rider.token;
+  const asRider = await login(phones[1], 'Chofer');
+  tokens.driverAsRider = asRider.token;
+  tokens.driver = (await call('POST', '/v1/driver/auth/from-passenger', {}, asRider.token)).token;
+  await call('PUT', '/v1/driver/profile', { firstName: 'Chofer', lastName: 'Bloqueable', rideType: 'auto', vehicle: { make: 'Fiat', model: 'Cronos', color: 'Gris', colorHex: '#9CA3AF', plate: 'AC456DE' } }, tokens.driver);
+  const me = await call('GET', '/v1/driver/me', undefined, tokens.driver);
+  const fix = { lat: PLAZA.lat, lng: PLAZA.lng, heading: null, speed: null, accuracy: 10 };
+  await call('POST', '/v1/driver/online', fix, tokens.driver);
+  const requestRide = async () => {
+    const quote = await call('POST', '/v1/quotes', { origin: PLAZA, destination: TERMINAL }, tokens.rider);
+    return (await call('POST', '/v1/rides', { quoteId: quote.id, rideType: 'auto', paymentMethod: 'cash' }, tokens.rider)).ride.id;
+  };
+  const cancel = (id) => call('POST', `/v1/rides/${id}/cancel`, { reason: 'Prueba de la interfaz' }, tokens.rider).catch(() => {});
+  /** ¿Le llega una oferta al conductor conectado? Mantiene fresca su ubicación mientras mira. */
+  const sees = async (seconds) => {
+    for (let i = 0; i < Math.ceil(seconds / 1.5); i++) {
+      const st = await call('POST', '/v1/driver/location', fix, tokens.driver);
+      if (st.state?.offer) return true;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return false;
+  };
+
+  // Viaje con conductor: se pide, el conductor acepta y el pasajero cancela (el viaje queda con su conductor).
+  const rideId = await requestRide();
+  let offered = await sees(30);
+  if (!offered) throw new Error('block: el conductor conectado no recibió el pedido de preparación');
+  await call('POST', `/v1/driver/offers/${rideId}/accept`, undefined, tokens.driver);
+  await cancel(rideId);
+
+  const seed = async (h, session, key, mode) => {
+    await h.context.addInitScript(([s, k, prefs]) => {
+      if (localStorage.getItem('seeded')) return;
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem(k, s);
+      localStorage.setItem('movi.prefs', prefs);
+    }, [
+      JSON.stringify({ state: session, version: 0 }), key,
+      JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [], ...(mode ? { mode } : {}) }, version: 0 }),
+    ]);
+  };
+
+  // A. Pasajero
+  {
+    const h = await open();
+    const { page } = h;
+    page.on('dialog', (d) => d.accept()); // confirmAction usa window.confirm en la vista web
+    try {
+      await seed(h, { token: tokens.rider, user: rider.user }, 'movi.session');
+      await page.goto(`${BASE}/activity/${rideId}`);
+      await h.wait('Bloquear a Chofer', 40000);
+      await h.shot('block-1-detalle-del-viaje', 500);
+      await h.tap(page.getByText('Bloquear a Chofer'));
+      await h.wait('¿Bloquear a Chofer?', 15000);
+      h.check((await page.getByText('No se entera de que lo bloqueaste.').count()) > 0, 'explica que la otra persona no se entera');
+      await h.shot('block-2-confirmar', 500);
+      await h.tap(page.getByRole('button', { name: 'Bloquear a Chofer' }));
+      await h.wait('Conductor bloqueado', 15000);
+      h.check(h.path().startsWith('/activity/'), `al confirmar vuelve al detalle del viaje (${h.path()})`);
+      await h.shot('block-3-bloqueado', 300);
+      const mine = await call('GET', '/v1/blocks', undefined, tokens.rider);
+      h.check(mine.blocks.length === 1 && mine.blocks[0].driver.firstName === 'Chofer', `el bloqueo queda en el servidor (${mine.blocks.length})`);
+
+      // Efecto: con el bloqueo puesto, el conductor conectado no recibe el pedido de esta persona
+      const blockedRide = await requestRide();
+      h.check(!(await sees(9)), 'bloqueado: el conductor conectado no recibe el pedido de quien lo bloqueó');
+      await cancel(blockedRide);
+
+      await page.goto(`${BASE}/account`);
+      await h.wait('Personas bloqueadas', 30000);
+      await h.tap(page.getByText('Personas bloqueadas'));
+      await h.wait('Conductores que no querés volver a ver.', 15000);
+      await h.wait('Fiat Cronos', 15000);
+      h.check((await page.getByText('AC 456 DE').count()) > 0, 'la lista muestra la patente completa para reconocer al conductor');
+      await h.shot('block-4-lista', 500);
+      await h.tap(page.getByRole('button', { name: 'Desbloquear' }));
+      await h.wait('No bloqueaste a nadie.', 15000);
+      const none = await call('GET', '/v1/blocks', undefined, tokens.rider);
+      h.check(none.blocks.length === 0, 'desbloquear lo quita del servidor');
+      await h.shot('block-5-lista-vacia', 400);
+
+      // Efecto inverso: desbloqueado, el conductor vuelve a recibir el pedido
+      const freeRide = await requestRide();
+      h.check(await sees(30), 'desbloqueado: el conductor vuelve a recibir el pedido');
+      await cancel(freeRide);
+    } catch (e) {
+      problems.push(`block pasajero: ${e.message.split('\n')[0]}`);
+      await h.shot('block-error-pasajero', 100).catch(() => {});
+    }
+    await h.browser.close();
+  }
+
+  // B. Conductor
+  {
+    const h = await open();
+    const { page } = h;
+    page.on('dialog', (d) => d.accept());
+    try {
+      await seed(h, { token: tokens.driver, account: me.account, driver: me.driver }, 'movi-conductor.session', 'driver');
+      await page.goto(`${BASE}/driver/history/${rideId}`);
+      await h.wait('Bloquear a Bloqueo', 40000);
+      await h.shot('block-6-conductor-detalle', 500);
+      await h.tap(page.getByRole('button', { name: 'Bloquear a Bloqueo' }));
+      await h.wait('¿Bloquear a Bloqueo?', 15000);
+      h.check((await page.getByText('Podés deshacerlo cuando quieras desde Tu cuenta, en Pasajeros bloqueados.').count()) > 0, 'explica dónde se deshace el bloqueo');
+      await h.shot('block-7-conductor-confirmar', 500);
+      await h.tap(page.getByRole('button', { name: 'Bloquear a Bloqueo' }));
+      await h.wait('Pasajero bloqueado', 15000);
+      const mine = await call('GET', '/v1/driver/blocks', undefined, tokens.driver);
+      h.check(mine.blocks.length === 1 && mine.blocks[0].rider.firstName === 'Bloqueo', `el bloqueo del conductor queda en el servidor (${mine.blocks.length})`);
+
+      const blockedRide = await requestRide();
+      h.check(!(await sees(9)), 'bloqueado por el conductor: no le llega el pedido de ese pasajero');
+      await cancel(blockedRide);
+
+      await page.goto(`${BASE}/driver/account/blocked`);
+      await h.wait('Personas que no querés volver a llevar.', 30000);
+      await h.shot('block-8-conductor-lista', 500);
+      await h.tap(page.getByRole('button', { name: 'Desbloquear' }));
+      await h.wait('No bloqueaste a nadie.', 15000);
+      const none = await call('GET', '/v1/driver/blocks', undefined, tokens.driver);
+      h.check(none.blocks.length === 0, 'el conductor desbloquea y se quita del servidor');
+    } catch (e) {
+      problems.push(`block conductor: ${e.message.split('\n')[0]}`);
+      await h.shot('block-error-conductor', 100).catch(() => {});
+    }
+    await h.browser.close();
+  }
+
+  } finally {
+  log('limpieza block: conductor', await del('/v1/driver/me', tokens.driver), '| pasajeros', await del('/v1/me', tokens.rider), await del('/v1/me', tokens.driverAsRider));
+  }
+}
+
+/**
  * Ingreso con Google y Apple (R-036), con la app web en modo de prueba (EXPO_PUBLIC_SOCIAL_TEST=1: configuración
  * `app-web-ux-social`, puerto 8086; pasar APP_URL). Los botones devuelven un token que deja puesto el guion y las
  * respuestas de /v1/auth/social se simulan: acá se prueba la interfaz y lo que la app le manda a la API. La verificación
@@ -1515,6 +1672,7 @@ async function phaseSocial() {
 
 const run = {
   report: phaseReport,
+  block: phaseBlock,
   social: phaseSocial,
   welcome: phaseWelcome,
   'demo-aviso': phaseDemoNotice,

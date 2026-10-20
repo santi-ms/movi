@@ -78,6 +78,7 @@ export default function DriverLayout() {
           <Stack.Screen name="pin" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="chat" options={{ presentation: 'modal' }} />
           <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="block" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack.Protected>
     </Stack>
