@@ -108,7 +108,8 @@ export async function loginWithGoogle(api: string, idToken: string, nonce: strin
   }
   const json = (await res.json().catch(() => null)) as (GoogleLogin & { error?: { code?: string; message?: string } }) | null;
   if (!res.ok || !json?.token) {
-    const message = res.status === 403 ? 'Esta cuenta de Google no está autorizada para operación.' : res.status === 503 ? 'El ingreso de operadores todavía no está habilitado en el servidor.' : (json?.error?.message ?? 'No pudimos ingresar. Probá de nuevo.');
+    const notThere = res.status === 404 || res.status === 503 || (res.status === 401 && json?.error?.code === 'unauthorized');
+    const message = res.status === 403 ? 'Esta cuenta de Google no está autorizada para operación.' : notThere ? 'El servidor todavía no tiene habilitado el ingreso de operadores.' : (json?.error?.message ?? 'No pudimos ingresar. Probá de nuevo.');
     throw new ApiError(res.status, json?.error?.code ?? 'error', message);
   }
   return json;
