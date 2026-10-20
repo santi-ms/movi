@@ -15,7 +15,7 @@ export const REASONS = [
   { value: 'other', label: 'Otro (explicá el motivo)' },
 ] as const;
 
-const REASON_LABEL: Record<string, string> = Object.fromEntries(REASONS.map((r) => [r.value, r.label]));
+const REASON_LABEL: Record<string, string> = { approved: 'Aprobado', ...Object.fromEntries(REASONS.map((r) => [r.value, r.label])) };
 
 const ride = (t: string | null) => ({ auto: 'Auto', moto: 'Moto', remis: 'Remis', xl: 'XL' })[t ?? ''] ?? t ?? '—';
 
@@ -254,8 +254,8 @@ function DriverDrawer({ account: a, role, onClose, onDecided }: { account: Drive
 
 function DecisionDialog({ account: a, target, onClose, onDone }: { account: DriverAccount; target: 'approved' | 'rejected' | 'suspended'; onClose: () => void; onDone: () => void }) {
   const approve = target === 'approved';
-  const [code, setCode] = useState<string>(approve ? 'other' : 'documents_incomplete');
-  const [text, setText] = useState(approve ? 'Identidad y datos del conductor verificados.' : '');
+  const [code, setCode] = useState<string>(approve ? 'approved' : 'documents_incomplete');
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const title = approve ? `Aprobar a ${nameOf(a)}` : target === 'rejected' ? `Rechazar a ${nameOf(a)}` : `Suspender a ${nameOf(a)}`;
@@ -297,7 +297,7 @@ function DecisionDialog({ account: a, target, onClose, onDone }: { account: Driv
             </select>
           </Field>
         ) : null}
-        <Field label={approve ? 'Nota de la aprobación' : needsText ? 'Explicá el motivo' : 'Detalle (opcional)'} hint={needsText ? 'Mínimo 10 caracteres. Máximo 300.' : 'Máximo 300 caracteres.'}>
+        <Field label={approve ? 'Nota de la aprobación (opcional)' : needsText ? 'Explicá el motivo' : 'Detalle (opcional)'} hint={needsText ? 'Mínimo 10 caracteres. Máximo 300.' : approve ? 'Por ejemplo, cómo confirmaste la identidad. Máximo 300 caracteres.' : 'Máximo 300 caracteres.'}>
           <textarea class="textarea" maxLength={300} value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
         </Field>
         <div class="actions">
