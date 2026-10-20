@@ -10,7 +10,17 @@ Listas principales aceptan `limit` 1–100 (30), `cursor` opaco; respuestas `nex
 
 ## Conductores
 
-`GET /v1/ops/drivers?status=pending&q=Prueba&from=2026-10-01&to=2026-10-19&limit=30`. Estado opcional pending/approved/rejected/suspended; sin filtro devuelve todos, orden ascendente por alta. Texto busca nombre/apellido/patente, fechas inclusivas de Argentina. Respuesta `{accounts:[...],nextCursor}`: id, status, created_at, first_name, last_name, ride_type, vehicle_make/model/color, plate, contact_phone, contact_phone_verified, providers (solo google/apple), sms_login, last_active_at y datos de decisión. Viewer recibe contacto enmascarado `••••0035`; reviewer/admin completo. contact_phone_verified indica si existe teléfono de cuenta verificado, no una validación documental de la persona. providers no incluye subject ni correo. last_active_at es el máximo last_seen_at de sesiones de conductor.
+`GET /v1/ops/drivers?status=pending&q=Prueba&from=2026-10-01&to=2026-10-19&limit=30`. Estado opcional pending/approved/rejected/suspended; sin filtro devuelve todos, orden ascendente por alta. Texto busca nombre/apellido/patente, fechas inclusivas de Argentina. Respuesta `{accounts:[...],nextCursor}`: id, driver_id, status, created_at, first_name, last_name, ride_type, vehicle_make/model/color, plate, contact_phone, contact_phone_verified, providers (solo google/apple), sms_login, last_active_at y datos de decisión. Viewer recibe contacto enmascarado `••••0035`; reviewer/admin completo. contact_phone_verified indica si existe teléfono de cuenta verificado, no una validación documental de la persona. providers no incluye subject ni correo. last_active_at es el máximo last_seen_at de sesiones de conductor.
+
+R-048, 20/10/2026: `id` es el UUID de `driver_accounts`, usado para decisiones y documentos. `driver_id` es el UUID de `drivers`, usado en viajes, `POST /v1/ops/settlements {driverId}` y `GET /v1/ops/settlements?driverId=...`; puede ser `null` mientras falte completar el perfil. El panel debe conservar ambos y no ofrecer cálculo por conductor si `driver_id` es null.
+
+`GET /v1/ops/drivers/:id` admite viewer/reviewer/admin y devuelve `{account:{...}}`, con los mismos campos y protección de contacto que el listado. Ejemplo parcial (UUID ficticios):
+
+```json
+{"account":{"id":"11111111-1111-4111-8111-111111111111","driver_id":"22222222-2222-4222-8222-222222222222","status":"pending","contact_phone":"••••0035"}}
+```
+
+UUID inválido: 400 validation; cuenta ausente o privada de revisión: 404 not_found; sesión ausente/vencida: 401. No devuelve identificadores sociales privados. Listado y detalle excluyen las cuentas is_review.
 
 `POST /v1/ops/drivers/:id/decision` reviewer/admin:
 
@@ -18,7 +28,7 @@ Listas principales aceptan `limit` 1–100 (30), `cursor` opaco; respuestas `nex
 {"status":"rejected","reasonCode":"identity_unverified","text":"Falta confirmar la identidad mediante el procedimiento acordado"}
 ```
 
-Estados destino approved/rejected/suspended. Códigos cerrados documents_incomplete, identity_unverified, vehicle_ineligible, conduct, other. text opcional hasta 300; other exige al menos 10 caracteres. Falta perfil: 409 profile_required; viaje activo al rechazar/suspender: 409 driver_has_active_ride; revisión privada/ausente: 404. Deshabilitar desconecta/libera ofertas sin cancelar un viaje iniciado. Legacy `PATCH /drivers/:id/status {status,reason}` conserva approved/suspended y convierte el texto al código other.
+Estados destino approved/rejected/suspended. Códigos cerrados approved, documents_incomplete, identity_unverified, vehicle_ineligible, conduct, other. `approved` solo es válido con `status:"approved"`; combinación con rejected/suspended produce 400 validation. Aprobación recomendada: `{"status":"approved","reasonCode":"approved"}`. Los códigos anteriores, incluido `other` con texto de al menos diez caracteres al aprobar, siguen aceptados para compatibilidad con el panel existente. text opcional hasta 300; other exige al menos 10 caracteres. Falta perfil: 409 profile_required; viaje activo al rechazar/suspender: 409 driver_has_active_ride; revisión privada/ausente: 404. Deshabilitar desconecta/libera ofertas sin cancelar un viaje iniciado. Legacy `PATCH /drivers/:id/status {status,reason}` conserva approved/suspended y convierte el texto al código other.
 
 `GET /v1/driver/me` devuelve `account.status:"rejected"` y, si hubo decisión, `reviewDecision:{code,text,at}`. Conductor rechazado recibe 403 driver_rejected al operar. Puede corregir perfil y llamar `POST /v1/driver/reapply {}`: 200 `{ok:true,status:"pending"}`, audita repostulación sin aprobar. Repetición/no perfil/no rechazo: 409 reapply_unavailable. La decisión anterior permanece como antecedente hasta la próxima decisión; el historial operativo queda en auditoría.
 

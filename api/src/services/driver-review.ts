@@ -2,7 +2,9 @@ import {z} from 'zod';
 import {db} from '../db.js';
 import {conflict,notFound} from '../lib/errors.js';
 import {opsAtomic,type Actor} from './operation-access.js';
-export const decisionSchema=z.object({status:z.enum(['approved','rejected','suspended']),reasonCode:z.enum(['documents_incomplete','identity_unverified','vehicle_ineligible','conduct','other']),text:z.string().trim().max(300).optional()}).strict().refine(v=>v.reasonCode!=='other'||(v.text?.length??0)>=10,{message:'Otro requiere un motivo de al menos diez caracteres'});
+export const decisionSchema=z.object({status:z.enum(['approved','rejected','suspended']),reasonCode:z.enum(['approved','documents_incomplete','identity_unverified','vehicle_ineligible','conduct','other']),text:z.string().trim().max(300).optional()}).strict()
+ .refine(v=>v.reasonCode!=='other'||(v.text?.length??0)>=10,{message:'Otro requiere un motivo de al menos diez caracteres'})
+ .refine(v=>v.reasonCode!=='approved'||v.status==='approved',{message:'El motivo approved requiere estado approved'});
 export async function decideDriver(actor:Actor,id:string,body:z.infer<typeof decisionSchema>){
  const sql=db();const result=await opsAtomic(actor,[
   sql`select id from driver_accounts where id=${id} for update`,

@@ -8,13 +8,13 @@ Los bloques 1–8 del encargo quedan implementados/documentados en commits local
 
 | Área | Resultado local | Pendiente fuera del encargo técnico |
 | --- | --- | --- |
-| Operación | Roles/auditoría, cola/motivos, soporte/incidentes/métricas y liquidación/CSV | Panel local de Claude en ops/, login operativo 445e32a de Claude, apagado; identidad/almacenamiento/comisión/publicación reales pendientes |
+| Operación | Roles/auditoría, cola/motivos, soporte/incidentes/métricas y liquidación/CSV | Panel de Claude en ops/ (publicación registrada en 1b1b4bf, no verificada por Codex), login operativo 445e32a de Claude, apagado; identidad/almacenamiento/comisión/publicación reales pendientes |
 | Tarifas/cobertura | Versiones por vigencia y copia por pedido; precios iniciales conservados, cancelación sin cargo | Decisiones de ciudad/categorías/política comercial |
 | Push/pagos/mapas/SMS | Adaptadores/mocks, outbox/recibos/reversas/conciliación y controles de costo/abuso | Sin proveedor/scheduler/pago/SMS real activados por Codex; integración app/servicios autorizados pendientes |
-| Calidad/privacidad | Matriz 99 rutas, concurrencia/carga/retención, inventario y borradores/ficha de tienda | Retención apagada, legal sin aprobar; QA nativo completo, restauración/alertas reales pendientes |
+| Calidad/privacidad | Matriz vigente 100 rutas, concurrencia/carga/retención, inventario y borradores/ficha de tienda | Retención apagada, legal sin aprobar; QA nativo completo, restauración/alertas reales pendientes |
 | iOS/sitio | Claude registró primera build TestFlight/ingreso real y panel local; dominio existe según sus notas | No atribuir esas acciones a Codex ni considerar un ingreso como prueba de viaje completo; publicación de sitio/textos pendientes |
 
-[API](API.md), [OPERACION](OPERACION.md), [ENTORNOS](ENTORNOS.md) y [decisiones](TAREAS.md) son el punto de continuación. El demo separado sigue en pausa; nunca usar la API pública para suites de fixtures. El cierre R-049 preserva cambios locales de Claude y no hace push. Bloques adicionales 9/10 incorporados después por Claude: se continúan como R-047/R-048, sin editar mobile/ ni los archivos del login de Claude.
+[API](API.md), [OPERACION](OPERACION.md), [ENTORNOS](ENTORNOS.md) y [decisiones](TAREAS.md) son el punto de continuación. El demo separado sigue en pausa; nunca usar la API pública para suites de fixtures. El cierre R-049 preserva cambios locales de Claude y no hace push. Añadidos 9/10: backend entregado en R-047/R-048; 58 unitarias y typecheck, matriz de 100 rutas (82 protegidas y 18 públicas/firma). Queda pendiente la comprobación visual del panel: Computer Use no pudo alcanzar el servidor local (ERR_CONNECTION_TIMED_OUT). El contrato HTTP sí pasó con fixtures propias en movi_test. Sin editar mobile/, ops/ ni el login de Claude.
 
 ## Antecedentes históricos: consolidación y entornos
 
@@ -169,3 +169,9 @@ Tabla única de decisiones en TAREAS; API/OPERACION/ENTORNOS y legales actualiza
 ### Codex R-047 — Bloque 9, presentación vial preparada
 
 Nearest con mock integrado en viaje/cercanos/posición propia; GPS crudo y despacho intactos, 58 unitarias/tsc y HTTP roads pasan. Sin proveedor real ni activación productiva: fallback crudo ante error o distancia >60 m, source explícito. Sigue R-048, campos y motivo de aprobación para panel.
+
+## Entrega R-048 — contrato del panel, 20/10/2026
+
+Listado/detalle separan cuenta y driver_id nullable; motivo approved restringido a aprobación sin romper other. Suite panel-contract verifica privacidad, perfil incompleto, permisos, compatibilidad y liquidación usando el identificador del listado; operations y matrix pasan. La prueba visual se intentó con puente localhost de lectura de fixtures sintéticas: navegador inaccesible; proceso temporal cerrado y fixtures eliminadas. No se marca el recorrido visual como verificado ni se guarda el puente temporal. Continuación: Claude comprueba su panel contra este snapshot local; activación de 010–019, proveedores y decisiones comerciales/legales siguen fuera del encargo y sin aprobar. Demo separado en pausa, sin push ni producción.
+
+Regresión final: 20 suites pasaron en lotes; hubo un exit 1 aislado de operations no reproducido individualmente ni en el lote posterior (seguimiento QA-OPS-01). 58 unitarias/typecheck y validación de 18 documentos/128 destinos locales pasan. No se presenta como una corrida única sin fallos ni como prueba nativa/productiva.
