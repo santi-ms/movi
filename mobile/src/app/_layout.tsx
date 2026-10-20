@@ -63,7 +63,7 @@ function AppStack() {
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="rate" options={{ presentation: 'fullScreenModal', animation: 'fade_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="chat" options={{ presentation: 'modal' }} />
-        {(['payment', 'note', 'safety', 'cancel'] as const).map((name) => (
+        {(['payment', 'note', 'safety', 'cancel', 'report'] as const).map((name) => (
           <Stack.Screen
             key={name}
             name={name}

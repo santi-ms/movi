@@ -27,6 +27,7 @@ import { computeRoute, estimateRoute } from "../services/routing.js";
 import { deleteDriver } from '../services/account-deletion.js';
 import { ensureReviewRide, reviewLocation } from '../services/review-rides.js';
 import {driverDocuments} from './private-documents.js';
+import { createReport, reportSchema } from '../services/reports.js';
 
 /** Radio para marcar "Llegué": evita avisarle al pasajero desde otra cuadra. */
 const ARRIVE_RADIUS_M = 500;
@@ -381,6 +382,15 @@ driver.post("/rides/:id/cash", async (c) => {
       where id = ${ride.id} and status = 'completed' and payment_status <> 'paid'`,
   ]);
   return c.json({ ride: toDriverRideDto((await loadRide(ride.id))!) });
+});
+
+// Reportar un problema con el viaje (también si la cuenta está suspendida): llega a operación como un incidente.
+driver.post("/rides/:id/report", async (c) => {
+  const account = currentAccount(c);
+  const body = parse(reportSchema, await c.req.json());
+  if (!account.driverId) throw notFound("Viaje no encontrado");
+  const ride = await ownedRide(c.req.param("id"), account.driverId);
+  return c.json(await createReport("driver", account.id, ride.id, body), 201);
 });
 
 driver.post("/rides/:id/cancel", async (c) => {

@@ -8,6 +8,7 @@ import { currentUser, requireAuth, type AppEnv } from "../middleware/auth.js";
 import { DISPATCH_LOCK,hasAvailableDriver } from "../services/dispatch.js";
 import { ACTIVE_STATUSES, advanceSimulation, loadRide, toRideDto, type RideRow } from "../services/rides.js";
 import { checkoutFor } from '../services/checkout.js';
+import { createReport, reportSchema } from '../services/reports.js';
 
 export const rides = new Hono<AppEnv>();
 rides.use(requireAuth);
@@ -142,6 +143,14 @@ rides.get("/:id", async (c) => {
   const user = currentUser(c);
   const ride = await advanceSimulation(await ownedRide(c.req.param("id"), user.id));
   return c.json({ ride: await toRideDto(ride) });
+});
+
+// Reportar un problema con el viaje (también de viajes ya terminados): llega a operación como un incidente.
+rides.post("/:id/report", async (c) => {
+  const user = currentUser(c);
+  const body = parse(reportSchema, await c.req.json());
+  const ride = await ownedRide(c.req.param("id"), user.id);
+  return c.json(await createReport("rider", user.id, ride.id, body), 201);
 });
 
 rides.post("/:id/cancel", async (c) => {

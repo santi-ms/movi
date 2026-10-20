@@ -42,6 +42,7 @@ Excepciones temporales: un agente que debe tocar archivos del área del otro lo 
 
 | Agente | Rutas | Motivo | Desde |
 | --- | --- | --- | --- |
+| Claude | `api/src/services/reports.ts` (nuevo), `api/src/routes/rides.ts`, `api/src/routes/driver.ts`, `api/src/services/account-deletion.ts`, `api/scripts/test-reports.ts` (nuevo), `api/scripts/run-integration.ts` | Reportar un problema desde la app (pasajero y conductor), requisito de Apple 1.2: crea un incidente de operación con el mismo modelo del panel. Sin migración | 20/10/2026 |
 
 | B-030 | 19/10/2026 | Codex → Claude | R-040: tarifas y cobertura versionadas; quotes agrega tariffVersions sin quitar campos. Contrato en API.md; admin crea solo vigencias futuras, cancelación sin cargo. Migración 014 solo movi_test, commit local al cierre. | Entregado contrato; UI de operación pendiente |
 

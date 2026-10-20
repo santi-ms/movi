@@ -1,5 +1,5 @@
 import { Linking, Share } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -15,6 +15,7 @@ export default function Help() {
     <Text variant="headline">Ayuda con MOVI</Text><Text color="textSecondary">{config.supportEmail || config.supportWhatsapp ? 'Contactá al equipo e incluí la referencia del viaje si corresponde.' : 'El canal de soporte todavía no está habilitado. Debe configurarse antes del lanzamiento.'}</Text>
     {config.supportEmail ? <Button title="Escribir por correo" variant="secondary" onPress={() => void open(`mailto:${config.supportEmail}?subject=${encodeURIComponent(`Ayuda MOVI Conductor${rideId ? ` · ${rideId}` : ''}`)}`)} /> : null}
     {config.supportWhatsapp ? <Button title="Abrir WhatsApp" variant="secondary" onPress={() => void open(`https://wa.me/${config.supportWhatsapp.replace(/\D/g, '')}`)} /> : null}
+    {rideId ? <Button title="Reportar un problema con este viaje" variant="secondary" onPress={() => router.push({ pathname: '/driver/report', params: { rideId } })} /> : null}
     {rideId ? <><Text selectable variant="footnote">Referencia: {rideId}</Text><Button title="Compartir referencia del viaje" variant="secondary" onPress={() => void Share.share({ message: `Referencia de viaje MOVI: ${rideId}` }).catch(() => setError('No pudimos compartir la referencia.'))} /></> : null}
     <Text variant="headline">Tus datos</Text><Text color="textSecondary">La app guarda tu sesión y preferencias en este dispositivo. Comparte tu ubicación mientras estás en línea o durante un viaje. Podés desconectarte y eliminar tu cuenta desde Tu cuenta.</Text>
     <Text variant="subhead" color="textSecondary">La política legal y los plazos de retención todavía requieren definición antes del lanzamiento. Los viajes y mensajes anteriores pueden conservarse después de eliminar la ficha; la revisión de privacidad está pendiente.</Text>
