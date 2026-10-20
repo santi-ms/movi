@@ -1,0 +1,21 @@
+{
+  "name": "movi-ops",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Panel de operación de MOVI (aprobación de conductores, viajes, incidentes, métricas y liquidación).",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --port 5174"
+  },
+  "dependencies": {
+    "preact": "^10.26.9"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.2",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
