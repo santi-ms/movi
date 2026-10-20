@@ -25,6 +25,7 @@ import { PickPanel } from '@/features/ride/PickPanel';
 import { SearchingPanel } from '@/features/ride/SearchingPanel';
 import { TripPanel } from '@/features/ride/TripPanel';
 import { api, ApiError } from '@/lib/api';
+import { askForPush } from '@/lib/push';
 import { etaMinutes } from '@/lib/format';
 import { decodePolyline, remainingPath, snapToPath } from '@/lib/geo';
 import { haptic } from '@/lib/haptics';
@@ -234,6 +235,7 @@ export default function Home() {
       lastStatus.current = created.status;
       trip.setRideId(created.id);
       if (trip.destination) addRecent(trip.destination);
+      askForPush('rider', api.registerPushDevice);
     },
     onError: async (e) => {
       if (e instanceof ApiError && (e.code === 'quote_expired' || e.code === 'idempotency_conflict')) {

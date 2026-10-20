@@ -21,6 +21,9 @@ export const config = {
   privacyUrl: httpsOnly(process.env.EXPO_PUBLIC_PRIVACY_URL),
   emergencyNumber: '911',
   googleMapsOnIos: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS === "true",
+  /** Avisos push: apagados hasta tener el proyecto de Expo y la clave de APNs (docs/PUSH.md). */
+  pushEnabled: process.env.EXPO_PUBLIC_PUSH_ENABLED === 'true',
+  easProjectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() ?? '',
   /** Modo conductor: cada cuánto manda la ubicación y pregunta por pedidos, con la pantalla abierta. */
   pingIntervalMs: 3000,
 } as const;

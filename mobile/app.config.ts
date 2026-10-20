@@ -17,6 +17,9 @@ const iosMapsKey = process.env.IOS_GOOGLE_MAPS_API_KEY;
 const androidMapsKey = process.env.ANDROID_GOOGLE_MAPS_API_KEY;
 const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 const appleSignIn = process.env.APPLE_SIGN_IN !== 'false';
+// Avisos push: apagados por defecto. Encenderlos agrega el permiso "aps-environment" y exige antes activar "Push Notifications" en el App ID
+// de Apple (si no, la firma falla) y tener el proyecto de Expo con la clave de APNs. Pasos en docs/PUSH.md.
+const push = process.env.EXPO_PUBLIC_PUSH_ENABLED === 'true';
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 if (googleIosClientId && !/^[0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com$/.test(googleIosClientId)) {
   throw new Error('EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID no parece un ID de cliente de Google (termina en .apps.googleusercontent.com).');
@@ -83,6 +86,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-secure-store', { faceIDPermission: false }],
     'expo-web-browser',
     ...(appleSignIn ? ['expo-apple-authentication'] : []),
+    ...(push ? [['expo-notifications', { mode: 'production' }] as [string, Record<string, unknown>]] : []),
     [
       'expo-splash-screen',
       {
@@ -121,6 +125,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? null,
+    ...(push && process.env.EXPO_PUBLIC_EAS_PROJECT_ID ? { eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID } } : {}),
   },
   experiments: {
     typedRoutes: false,

@@ -112,6 +112,8 @@ export function readEnvironment(source: EnvironmentSource) {
     opsLoginIdentities: source.OPS_LOGIN_IDENTITIES ?? '',
     opsGoogleClientIds: list(source.OPS_GOOGLE_CLIENT_IDS),
     opsSessionMinutes: positive(source.OPS_SESSION_MINUTES, 60, 'OPS_SESSION_MINUTES'),
+    // Entrega de avisos push después de responder (apagada por defecto; ver src/middleware/push-drain.ts y docs/PUSH.md)
+    pushDeliveryEnabled: flag(source.PUSH_DELIVERY_ENABLED, false, 'PUSH_DELIVERY_ENABLED'),
     opsAllowInProgressCancel: flag(source.OPS_ALLOW_IN_PROGRESS_CANCEL,false,'OPS_ALLOW_IN_PROGRESS_CANCEL'),
     settlementPeriodDays: positive(source.SETTLEMENT_PERIOD_DAYS,7,'SETTLEMENT_PERIOD_DAYS'),
     // Con false (por defecto) se puede registrar e ingresar solo con Google o Apple, sin celular. Con true la cuenta nueva

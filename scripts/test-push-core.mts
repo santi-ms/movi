@@ -1,0 +1,23 @@
+// Prueba de la parte pura de los avisos push de la app. Se corre con: cd api && npx tsx ../scripts/test-push-core.mts
+import assert from 'node:assert/strict';
+import { markSeen, parsePushData, routeFor } from '../mobile/src/lib/push-core.ts';
+const id = '0b8f3c1e-2a4d-4c6b-9d7e-1f2a3b4c5d6e';
+assert.deepEqual(parsePushData({ rideId: id, kind: 'offer', deliveryId: '123' }), { rideId: id, kind: 'offer', deliveryId: '123' });
+assert.equal(parsePushData({ rideId: 'no-es-uuid', kind: 'offer', deliveryId: '1' }), null);
+assert.equal(parsePushData({ rideId: id, kind: 'Offer!', deliveryId: '1' }), null);
+assert.equal(parsePushData({ rideId: id, kind: 'offer' }), null);
+assert.equal(parsePushData({ rideId: id, kind: 'offer', deliveryId: 'x'.repeat(101) }), null);
+assert.equal(parsePushData(null), null);
+assert.equal(parsePushData('texto'), null);
+assert.deepEqual(routeFor({ rideId: id, kind: 'offer', deliveryId: '1' }, 'rider'), { pathname: '/driver/home' });
+assert.deepEqual(routeFor({ rideId: id, kind: 'message', deliveryId: '1' }, 'rider'), { pathname: '/chat', params: { rideId: id } });
+assert.deepEqual(routeFor({ rideId: id, kind: 'message', deliveryId: '1' }, 'driver'), { pathname: '/driver/chat', params: { rideId: id } });
+assert.deepEqual(routeFor({ rideId: id, kind: 'accepted', deliveryId: '1' }, 'rider'), { pathname: '/home' });
+assert.deepEqual(routeFor({ rideId: id, kind: 'completed', deliveryId: '1' }, 'driver'), { pathname: '/driver/home' });
+let seen: string[] = [];
+let r = markSeen('a', seen);
+assert.equal(r.fresh, true); seen = r.seen;
+assert.equal(markSeen('a', seen).fresh, false);
+for (let i = 0; i < 60; i++) seen = markSeen('id' + i, seen).seen;
+assert.equal(seen.length, 50); assert.equal(seen.includes('a'), false); assert.equal(seen.at(-1), 'id59');
+console.log('push-core: 22 comprobaciones OK');

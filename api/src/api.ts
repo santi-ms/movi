@@ -20,6 +20,7 @@ import { sessionBridge } from './routes/sessionBridge.js';
 import { operations } from './routes/operations.js';
 import {documentDownloads} from './routes/private-documents.js';
 import {operationsAuth} from './routes/operations-auth.js';
+import {pushDrain} from './middleware/push-drain.js';
 
 assertEnv();
 
@@ -37,6 +38,8 @@ app.use(async (c, next) => {
 app.use(requestSecurity);
 app.use(cors({origin:origin=>originAllowed(origin)?origin:'',allowHeaders:['Authorization','Content-Type'],allowMethods:['GET','POST','PUT','PATCH','DELETE'],exposeHeaders:['X-Request-ID','Retry-After']}));
 app.use(requestBudget);
+app.use('/v1/rides/*', pushDrain);
+app.use('/v1/driver/*', pushDrain);
 
 app.get("/", (c) => c.json({ name: "MOVI API", ok: true }));
 app.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
