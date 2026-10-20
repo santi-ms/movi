@@ -92,6 +92,8 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | DELETE | `/v1/driver/push/devices/:deviceId` | Conductor, dispositivo propio | `api/src/routes/push.ts` |
 | POST | `/v1/ops/payments/reconcile` | Conciliaci�n admin; lectura reviewer/admin | `api/src/routes/operations-payments.ts` |
 | GET | `/v1/ops/payments/reconciliation` | Conciliaci�n admin; lectura reviewer/admin | `api/src/routes/operations-payments.ts` |
+| GET | `/v1/ops/telemetry` | Telemetr�a reviewer/admin; retenci�n admin, apagada por defecto | `api/src/routes/operations-maintenance.ts` |
+| POST | `/v1/ops/maintenance/retention` | Telemetr�a reviewer/admin; retenci�n admin, apagada por defecto | `api/src/routes/operations-maintenance.ts` |
 | POST | `/v1/ops/auth/social` | Apagado; alta social solo pruebas locales autorizadas | `api/src/routes/operations-auth.ts` |
 | POST | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
 | GET | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |

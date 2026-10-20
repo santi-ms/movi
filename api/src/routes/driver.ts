@@ -373,6 +373,7 @@ driver.post("/rides/:id/cash", async (c) => {
   if (ride.status !== "completed") throw conflict("Podés cobrar cuando termine el viaje.", "not_completed");
   if (ride.payment_method !== "cash") throw conflict("Este viaje se paga con Mercado Pago.", "not_cash");
   await db().transaction((q) => [
+    q`select pg_advisory_xact_lock(hashtextextended(${DISPATCH_LOCK},0))`,
     q`select pg_advisory_xact_lock(hashtextextended(${'ride:' + ride.id},0))`,
     q`update rides set payment_status = 'paid', paid_at = now(), paid_amount = coalesce(final_price,price_estimate) + tip, updated_at = now()
       where id = ${ride.id} and status = 'completed' and payment_status <> 'paid'`,

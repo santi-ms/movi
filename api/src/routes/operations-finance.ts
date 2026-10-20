@@ -103,7 +103,7 @@ operationsFinance.post('/settlements/:id/adjustments',async c=>{
    throw conflict('El período no está cerrado o la clave está ocupada.','adjustment_unavailable');}return c.json(row,201);
 });
 operationsFinance.get('/settlements/:id',async c=>{
- requireOps(c.get('actor'),['admin']);const id=uuid(c.req.param('id'));const [p]=await db()`select * from settlement_periods where id=${id}`;
+ requireOps(c.get('actor'),['admin']);const id=uuid(c.req.param('id'));const [p]=await db()`select p.*,case when p.driver_id is null then null when p.state='draft' then false else settlement_source(p.driver_id,p.starts_at,p.ends_at) is distinct from (select coalesce(jsonb_agg(x.value-'commissionCents' order by x.ordinality),'[]'::jsonb) from jsonb_array_elements(p.snapshot->'items') with ordinality x) end as source_changed from settlement_periods p where id=${id}`;
  if(!p)throw notFound('Período no encontrado');const adjustments=await db()`select id,amount_cents,reason,created_at from settlement_adjustments where period_id=${id} order by created_at,id`;
  const sum=adjustments.reduce((n,a)=>n+BigInt(a.amount_cents as string),0n);
  const base=(p.snapshot as {totals?:{balanceCents:number}}).totals?.balanceCents??0,adjusted=BigInt(base)+sum;

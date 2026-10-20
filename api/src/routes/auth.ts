@@ -35,9 +35,11 @@ type UserRow = {
 /** Abre la sesión. `verified`: el celular se verificó recién por SMS (solo así puede abrir el otro modo sin otro código). */
 async function startPassengerSession(user: UserRow, device: string | undefined, verified: boolean) {
   const token = newSessionToken();
-  await db()`insert into sessions (user_id, token_hash, device, expires_at, phone_verified_at)
-    values (${user.id}, ${sha256(token)}, ${device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval,
-      case when ${verified}::boolean then clock_timestamp() end)`;
+  let created;try{created=await db()`insert into sessions (user_id, token_hash, device, expires_at, phone_verified_at)
+    select ${user.id}, ${sha256(token)}, ${device ?? null}, now() + ${`${SESSION_DAYS} days`}::interval,
+      case when ${verified}::boolean then clock_timestamp() end from users where id=${user.id} returning id`;
+  }catch(e){if((e as any).code==='23503')throw new ApiError(401,'unauthorized','La cuenta cambió. Volvé a ingresar.');throw e;}
+  if(!created.length)throw new ApiError(401,'unauthorized','La cuenta cambió. Volvé a ingresar.');
   return {
     token,
     isNew: user.is_new || !user.first_name,
@@ -120,7 +122,7 @@ auth.post("/social", async (c) => {
   const account = await socialAccount('rider', link, !env.requireVerifiedPhone);
   if (account) {
     const [user] = (await db()`select id, phone, first_name, last_name, email, rating, created_at from users where id = ${account.id}`) as Omit<UserRow, 'is_new'>[];
-    if (!user) throw new ApiError(500, "user_missing", "No pudimos abrir tu cuenta.");
+    if (!user) throw new ApiError(401, "unauthorized", "La cuenta cambió. Volvé a ingresar.");
     // La sesión no verifica ningún celular: no puede abrir el modo conductor por el atajo de otro SMS.
     return c.json({ status: "signed_in" as const, ...(await startPassengerSession({ ...user, is_new: account.created }, body.device, false)) });
   }

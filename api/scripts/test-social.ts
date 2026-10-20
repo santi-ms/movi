@@ -66,6 +66,37 @@ try {
   assert.deepEqual(providers.body, { google: true, apple: true, phone: true, phoneRequired: false });
   check('la API informa Google y Apple disponibles y que el celular verificado no es obligatorio');
 
+  // Adversarial R-044: simultaneous identities in BOTH modes must converge without creating orphan accounts.
+  const concurrentSub='concurrent-'+suffix()+suffix();subjects.push(concurrentSub);
+  const concurrent=await Promise.all(Array.from({length:12},(_,i)=>call(i%2?'/v1/auth/social':'/v1/driver/auth/social','',{provider:'google',idToken:token('google',concurrentSub)})));
+  assert.ok(concurrent.every(r=>r.status===200));
+  assert.equal(new Set(concurrent.filter((_,i)=>i%2).map(r=>r.body.user.id)).size,1);
+  assert.equal(new Set(concurrent.filter((_,i)=>!(i%2)).map(r=>r.body.account.id)).size,1);
+  const incomplete=concurrent[0]!.body;
+  assert.equal((await call('/v1/driver/online',incomplete.token,{lat:-27.48,lng:-55.11})).body.error.code,'signup_required');
+  assert.equal((await call('/v1/auth/from-driver',incomplete.token)).body.error.code,'phone_verification_required');
+  const riderConcurrent=concurrent[1]!.body;
+  assert.equal((await call('/v1/me',riderConcurrent.token,undefined,'DELETE')).status,200);
+  assert.equal((await identity(concurrentSub))?.user_id,null);
+  assert.equal((await call('/v1/driver/me',incomplete.token,undefined,'GET')).status,200);
+  assert.equal((await call('/v1/driver/me',incomplete.token,undefined,'DELETE')).status,200);
+  assert.equal(await identity(concurrentSub),undefined);
+  // With the gate on, competing NEW identities do not create either mode until SMS verification.
+  const gatedSub='gated-'+suffix()+suffix();subjects.push(gatedSub);env.requireVerifiedPhone=true;
+  const gated=await Promise.all(Array.from({length:6},(_,i)=>call(i%2?'/v1/auth/social':'/v1/driver/auth/social','',{provider:'google',idToken:token('google',gatedSub)})));
+  assert.ok(gated.every(r=>r.status===200&&r.body.status==='phone_required'));assert.equal(await identity(gatedSub),undefined);env.requireVerifiedPhone=false;
+  console.log('ADVERSARIAL PASS: 12 concurrent social calls, both modes, incomplete driver, social bridge, shared deletion and six gate-on requests');
+
+  // Deletion may win after identity lookup but before issuing the session: never return a foreign-key 500.
+  for(const mode of ['rider','driver'] as const){
+   const sub='delete-race-'+mode+'-'+suffix()+suffix();subjects.push(sub);
+   const path=mode==='rider'?'/v1/auth/social':'/v1/driver/auth/social',me=mode==='rider'?'/v1/me':'/v1/driver/me';
+   const initial=await call(path,'',{provider:'google',idToken:token('google',sub)});
+   const racing=await Promise.all([call(me,initial.body.token,undefined,'DELETE'),call(path,'',{provider:'google',idToken:token('google',sub)})]);
+   assert.ok(racing.every(r=>[200,401].includes(r.status)),'delete/login race must close safely');
+  }
+  console.log('ADVERSARIAL PASS: concurrent deletion/login in both modes returns success or clean 401, no SQL error');
+
   // 1) Sin celular obligatorio: la identidad nueva crea la cuenta sola, sin SMS
   const first = await call('/v1/auth/social', '', { provider: 'google', idToken: token('google', gSub) });
   assert.equal(first.status, 200);

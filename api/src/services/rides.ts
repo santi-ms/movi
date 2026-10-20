@@ -35,7 +35,7 @@ export type RideRow = {
   tip: string;
   currency: string;
   payment_method: "cash" | "mercadopago";
-  payment_status: "pending" | "paid" | "failed";
+  payment_status: "pending" | "paid" | "failed" | "refunded" | "charged_back" | "refunded" | "charged_back";
   note: string | null;
   pin_code: string;
   pin_attempts: number;

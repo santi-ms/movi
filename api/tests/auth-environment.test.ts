@@ -12,6 +12,8 @@ process.env.TWILIO_AUTH_TOKEN = "";
 process.env.TWILIO_FROM = "";
 delete process.env.REVIEW_PHONE;
 delete process.env.REVIEW_CODE;
+const {setLimitConsumerForTests}=await import('../src/services/usage.js');
+setLimitConsumerForTests(async()=>{}); // Auth unit tests replace only the quota dependency; distributed limits have their own integration test.
 const { app } = await import("../src/api.js");
 const { env } = await import("../src/env.js");
 

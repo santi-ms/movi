@@ -1,0 +1,11 @@
+import {Hono} from 'hono';
+import {z} from 'zod';
+import {parse} from '../lib/errors.js';
+import {telemetrySnapshot} from '../lib/telemetry.js';
+import {requireOps,opsAtomic,type OpsEnv} from '../services/operation-access.js';
+import {purgeExpired} from '../services/retention.js';
+import {db} from '../db.js';
+export const operationsMaintenance=new Hono<OpsEnv>();
+operationsMaintenance.get('/telemetry',c=>{requireOps(c.get('actor'));return c.json(telemetrySnapshot());});
+operationsMaintenance.post('/maintenance/retention',async c=>{const a=c.get('actor');requireOps(a,['admin']);const b=parse(z.object({dryRun:z.boolean().default(true),reason:z.string().trim().min(10).max(300)}).strict(),await c.req.json());
+ await opsAtomic(a,[db()`insert into operation_audit(actor_id,action,reason) values(${a.id},'retention.requested',${b.reason})`],['admin']);return c.json(await purgeExpired(b.dryRun,a));});
