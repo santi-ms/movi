@@ -92,6 +92,28 @@ export async function call<T>(method: string, path: string, body?: unknown, sign
   return json as T;
 }
 
+export type GoogleLogin = { token: string; expiresIn: number; account: { id: string; role: Role } };
+
+/** Cambia el token de Google (con su nonce) por una sesión corta de operador. No lleva Authorization. */
+export async function loginWithGoogle(api: string, idToken: string, nonce: string): Promise<GoogleLogin> {
+  let res: Response;
+  try {
+    res = await fetch((api.endsWith('/') ? api.slice(0, -1) : api) + '/v1/ops/auth/social', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ provider: 'google', idToken, nonce }),
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'No pudimos conectarnos con el servidor. Revisá tu conexión.');
+  }
+  const json = (await res.json().catch(() => null)) as (GoogleLogin & { error?: { code?: string; message?: string } }) | null;
+  if (!res.ok || !json?.token) {
+    const message = res.status === 403 ? 'Esta cuenta de Google no está autorizada para operación.' : res.status === 503 ? 'El ingreso de operadores todavía no está habilitado en el servidor.' : (json?.error?.message ?? 'No pudimos ingresar. Probá de nuevo.');
+    throw new ApiError(res.status, json?.error?.code ?? 'error', message);
+  }
+  return json;
+}
+
 export const get = <T>(path: string, signal?: AbortSignal) => call<T>('GET', path, undefined, signal);
 export const post = <T>(path: string, body?: unknown) => call<T>('POST', path, body ?? {});
 export const patch = <T>(path: string, body?: unknown) => call<T>('PATCH', path, body ?? {});

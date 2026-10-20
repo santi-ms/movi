@@ -1,7 +1,8 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
-import { defaults, errorText, get, onSignedOut, post, store, type Role } from './api';
+import { get, onSignedOut, post, store, type Role } from './api';
+import { Login } from './Login';
 import './styles.css';
 import { Spinner, Toaster } from './ui';
 import { Audit } from './views/Audit';
@@ -35,68 +36,6 @@ function useHashPath() {
     return () => removeEventListener('hashchange', on);
   }, []);
   return path;
-}
-
-function Login({ onDone, expired }: { onDone: (role: Role) => void; expired: boolean }) {
-  const [api, setApi] = useState(store.get()?.api ?? defaults.api);
-  const [token, setToken] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (e: Event) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    store.set({ token: token.trim(), api: api.trim() });
-    try {
-      const me = await get<Me>('/v1/ops/me');
-      onDone(me.account.role);
-    } catch (err) {
-      store.clear();
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <main class="login">
-      <form class="card" onSubmit={submit}>
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 18V7l8 7 8-7v11" />
-            </svg>
-          </span>
-          <span>
-            MOVI
-            <small>Operación</small>
-          </span>
-        </div>
-        <div>
-          <h1>Ingresar</h1>
-          <p class="muted" style={{ marginTop: 4 }}>
-            Panel interno. Solo para el equipo de MOVI.
-          </p>
-        </div>
-        {expired ? <div class="alert warn">Tu sesión venció. Ingresá de nuevo.</div> : null}
-        {error ? <div class="alert" role="alert">{error}</div> : null}
-        <label class="field">
-          <span>Servidor</span>
-          <input class="input" value={api} onInput={(e) => setApi((e.target as HTMLInputElement).value)} inputMode="url" autocomplete="off" required />
-        </label>
-        <label class="field">
-          <span>Token de operador</span>
-          <input class="input mono" type="password" value={token} onInput={(e) => setToken((e.target as HTMLInputElement).value)} autocomplete="off" required data-autofocus />
-          <small>Sesión de operación vigente. No lo compartas ni lo pegues en chats.</small>
-        </label>
-        <button class="btn yellow" type="submit" disabled={busy || !token.trim()}>
-          {busy ? <Spinner /> : null} Ingresar
-        </button>
-        <p class="faint">El ingreso con Google para operadores se habilita cuando Santino apruebe el alta de operadores en producción.</p>
-      </form>
-    </main>
-  );
 }
 
 function App() {

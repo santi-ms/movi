@@ -54,6 +54,10 @@ Snapshot `{version:1,currency:"ARS",items:[{rideId,fareCents,tipCents,paidCents,
 
 `POST /settlements/:id/adjustments {amountCents,reason,idempotencyKey}`: cerrado/ajustado solamente; clave UUID, máximo absoluto 100000000 centavos, signo positivo aumenta saldo a favor del conductor. Idempotencia 200/201; misma clave con otro cuerpo 409. Marca adjusted, conserva snapshot/checksum y agrega auditoría. `GET /settlements/:id/export` CSV con columnas ride_id,fare_cents,tip_cents,paid_cents,commission_cents,method,adjustment_cents, no-store. Borrador 409 period_draft. No hay endpoint de pago o transferencia.
 
-## Propuesta de acceso real
+## Ingreso real con Google (implementado, apagado)
+
+`POST /v1/ops/auth/social {provider:"google",idToken,nonce}` también funciona con `OPS_LOGIN_ENABLED=true` (ver [OPERADORES-ALTA](OPERADORES-ALTA.md)): audiencia propia (`OPS_GOOGLE_CLIENT_IDS`), `nonce` obligatorio de al menos 16 caracteres, token de menos de cinco minutos y lista exacta `OPS_LOGIN_IDENTITIES` (proveedor, `sub` numérico y rol). Respuestas: 200 `{token,expiresIn,account:{id,role}}`; 400 `validation` (falta el `nonce`) o `ops_provider_unsupported` (Apple); 401 `social_token_invalid` o `social_token_expired`; 403 `forbidden` (identidad fuera de la lista u operador deshabilitado); 503 `ops_login_disabled` (apagado). La sesión dura `OPS_SESSION_MINUTES` y se audita como `operator.login`. El mecanismo de ensayo de abajo no cambió.
+
+## Propuesta de acceso real (histórico)
 
 `POST /v1/ops/auth/social {provider,idToken,nonce?}` está apagado (503 ops_login_disabled). Solo MOVI_ENV=test local y OPS_TEST_BOOTSTRAP=true, OPS_TEST_IDENTITIES con lista exacta provider/subject/role; usa verificación de firma/audiencia/emisor de R-038. Provisión/sesión 1 h y auditoría; denegado 403. La bandera se rechaza en producción/Vercel: no habilitar quitando una guarda. No inferir rol desde correo o token del cliente. Propuesta y puertas de habilitación real en OPERACION.md.

@@ -15,6 +15,33 @@ function positive(value: string | undefined, fallback: number, name: string) {
   return n;
 }
 
+export type OpsIdentity = { provider: 'google'; subject: string; role: 'viewer' | 'reviewer' | 'admin' };
+
+/**
+ * Lista exacta de identidades que pueden entrar a operación (OPS_LOGIN_IDENTITIES): proveedor + identificador estable
+ * del proveedor + rol. Nunca se deduce un rol del correo ni de lo que mande el cliente. Solo Google (la cuenta de Google
+ * aporta la verificación en dos pasos). Entre 1 y 10 entradas, sin repetir.
+ */
+export function parseOpsIdentities(raw: string): OpsIdentity[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error('OPS_LOGIN_IDENTITIES debe ser un JSON válido');
+  }
+  if (!Array.isArray(value) || value.length < 1 || value.length > 10) throw new Error('OPS_LOGIN_IDENTITIES debe tener entre 1 y 10 identidades');
+  const seen = new Set<string>();
+  return value.map((entry) => {
+    const e = entry as Partial<OpsIdentity> | null;
+    if (!e || e.provider !== 'google' || typeof e.subject !== 'string' || !/^[0-9]{5,40}$/.test(e.subject) || !['viewer', 'reviewer', 'admin'].includes(String(e.role))) {
+      throw new Error('OPS_LOGIN_IDENTITIES: cada entrada necesita provider "google", subject numérico de Google y role viewer, reviewer o admin');
+    }
+    if (seen.has(e.subject)) throw new Error('OPS_LOGIN_IDENTITIES tiene una identidad repetida');
+    seen.add(e.subject);
+    return { provider: 'google', subject: e.subject, role: e.role as OpsIdentity['role'] };
+  });
+}
+
 function list(value: string | undefined) {
   return (value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
 }
@@ -80,6 +107,11 @@ export function readEnvironment(source: EnvironmentSource) {
     publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
     opsTestBootstrap: flag(source.OPS_TEST_BOOTSTRAP, false, 'OPS_TEST_BOOTSTRAP'),
     opsTestIdentities: source.OPS_TEST_IDENTITIES ?? '',
+    // Ingreso real de operadores con Google (apagado por defecto; es un mecanismo aparte del de pruebas)
+    opsLoginEnabled: flag(source.OPS_LOGIN_ENABLED, false, 'OPS_LOGIN_ENABLED'),
+    opsLoginIdentities: source.OPS_LOGIN_IDENTITIES ?? '',
+    opsGoogleClientIds: list(source.OPS_GOOGLE_CLIENT_IDS),
+    opsSessionMinutes: positive(source.OPS_SESSION_MINUTES, 60, 'OPS_SESSION_MINUTES'),
     opsAllowInProgressCancel: flag(source.OPS_ALLOW_IN_PROGRESS_CANCEL,false,'OPS_ALLOW_IN_PROGRESS_CANCEL'),
     settlementPeriodDays: positive(source.SETTLEMENT_PERIOD_DAYS,7,'SETTLEMENT_PERIOD_DAYS'),
     // Con false (por defecto) se puede registrar e ingresar solo con Google o Apple, sin celular. Con true la cuenta nueva
@@ -99,6 +131,13 @@ export function readEnvironment(source: EnvironmentSource) {
   }
   if (mode === "demo" && config.demoPhones.length === 0) throw new Error("Demo requiere DEMO_PHONES explícitos");
   if(config.opsTestBootstrap&&(mode!=='test'||hosted))throw new Error('OPS_TEST_BOOTSTRAP solo está permitido en pruebas locales');
+  if (config.opsGoogleClientIds.some((id) => !/^[0-9]+-[a-z0-9]+[.]apps[.]googleusercontent[.]com$/.test(id))) throw new Error('OPS_GOOGLE_CLIENT_IDS contiene un ID de cliente inválido');
+  if (!Number.isInteger(config.opsSessionMinutes) || config.opsSessionMinutes < 15 || config.opsSessionMinutes > 480) throw new Error('OPS_SESSION_MINUTES debe ser un entero entre 15 y 480');
+  if (config.opsLoginEnabled) {
+    if (mode !== 'production' && mode !== 'test') throw new Error('OPS_LOGIN_ENABLED solo está permitido en producción o pruebas');
+    if (!config.opsGoogleClientIds.length) throw new Error('OPS_LOGIN_ENABLED requiere OPS_GOOGLE_CLIENT_IDS (ID de cliente web del panel)');
+    parseOpsIdentities(config.opsLoginIdentities);
+  }
   if(!Number.isInteger(config.settlementPeriodDays)||config.settlementPeriodDays>31)throw new Error('SETTLEMENT_PERIOD_DAYS debe ser entero entre 1 y 31');
   if (config.social.testPublicKey && (safeMode || mode === "demo" || hosted)) throw new Error("SOCIAL_TEST_KEY_B64 no se admite en producción, demo ni Vercel");
   if ((config.reviewDriverPhone || config.reviewDriverCode) && mode !== 'demo') throw new Error('La revisión de conductor solo está disponible en MOVI_ENV=demo');

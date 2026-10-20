@@ -97,8 +97,15 @@ const decode = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toStr
 const clean = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 60) : null);
 const base64url = /^[A-Za-z0-9_-]+$/;
 
-export async function verifyIdToken(provider: Provider, idToken: string, nonce?: string): Promise<SocialProfile> {
-  const audiences = audiencesFor(provider);
+export type VerifyOptions = {
+  /** Audiencias aceptadas en lugar de las de la app (el panel de operación tiene su propio ID de cliente web). */
+  audiences?: string[];
+  /** Antigüedad máxima del token en segundos (`iat`): corta la reutilización de un token interceptado. */
+  maxAgeS?: number;
+};
+
+export async function verifyIdToken(provider: Provider, idToken: string, nonce?: string, options: VerifyOptions = {}): Promise<SocialProfile> {
+  const audiences = options.audiences ?? audiencesFor(provider);
   if (!audiences.length) throw new ApiError(501, 'social_not_configured', 'Este tipo de ingreso todavía no está disponible.');
   const parts = idToken.split('.');
   if (parts.length !== 3 || parts.some((p) => !base64url.test(p))) throw invalid();
@@ -123,6 +130,7 @@ export async function verifyIdToken(provider: Provider, idToken: string, nonce?:
   if (typeof payload.exp !== 'number') throw invalid();
   if (payload.exp < now - 30) throw expired();
   if (typeof payload.iat === 'number' && payload.iat > now + 120) throw invalid();
+  if (options.maxAgeS !== undefined && (typeof payload.iat !== 'number' || now - payload.iat > options.maxAgeS)) throw expired();
   const subject = typeof payload.sub === 'string' ? payload.sub : '';
   if (!subject || subject.length > 255) throw invalid();
   if (nonce) {
