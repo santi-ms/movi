@@ -100,3 +100,4 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/ops/documents/:id/url` | Documentos privados solo reviewer/admin, vista auditada | `api/src/routes/private-documents.ts` |
 | GET | `/v1/private-documents/:id` | URL firmada de 60 s, sesión operativa vigente y rol | `api/src/routes/private-documents.ts` |
 | POST | `/v1/webhooks/mercadopago` | Firma de proveedor y validación de recurso/importe; sandbox real pendiente | `api/src/routes/webhooks.ts` |
+| POST | `/v1/webhooks/twilio/status` | Firma de proveedor y validación de recurso/importe; sandbox real pendiente | `api/src/routes/webhooks.ts` |

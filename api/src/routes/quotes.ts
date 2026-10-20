@@ -1,3 +1,4 @@
+import {providerQuota,clientIp} from '../services/usage.js';
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
@@ -31,6 +32,7 @@ quotes.post("/", optionalAuth, async (c) => {
   const city = await resolveCity(origin);
   if (!city) throw new ApiError(422, "out_of_coverage", "Todavía no llegamos a tu ciudad.");
 
+  await providerQuota('maps',clientIp(n=>c.req.header(n)),c.get('user')?.id);
   const route = await computeRoute(origin, destination);
   const at = new Date().toISOString();
   const types = (await db()`

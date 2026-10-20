@@ -1,3 +1,4 @@
+import {clientIp} from '../services/usage.js';
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
@@ -17,7 +18,7 @@ export const auth = new Hono<AppEnv>();
 
 auth.post("/otp/start", async (c) => {
   const body = parse(z.object({ phone: z.string().min(6).max(24) }), await c.req.json());
-  return c.json(await startOtp(body.phone));
+  return c.json(await startOtp(body.phone,'MOVI',clientIp(n=>c.req.header(n))));
 });
 
 type UserRow = {

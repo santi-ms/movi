@@ -1,3 +1,4 @@
+import {consumeLimits,privateScope} from './usage.js';
 import { db } from "../db.js";
 import { env } from "../env.js";
 import { hmac, otpCode } from "../lib/crypto.js";
@@ -15,7 +16,7 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_MAX_PER_10_MIN = 4;
 const RESEND_AFTER_S = 30;
 
-export async function startOtp(rawPhone: string, appName = "MOVI") {
+export async function startOtp(rawPhone: string, appName = "MOVI",ip?:string) {
   const phone = normalizeArPhone(rawPhone);
   const driverReview = isDriverReviewPhone(phone);
   const isReview = driverReview || (Boolean(env.reviewPhone) && phone === env.reviewPhone);
@@ -27,6 +28,12 @@ export async function startOtp(rawPhone: string, appName = "MOVI") {
     throw new ApiError(501, "sms_not_configured", "El envío de SMS no está configurado.");
   }
 
+  if(!isReview&&smsEnabled())await consumeLimits([
+    {key:privateScope('sms:phone',phone),seconds:3600,maximum:env.smsPhonePerHour},
+    {key:privateScope('sms:phone',phone),seconds:86400,maximum:env.smsPhonePerDay},
+    {key:privateScope('sms:ip',ip??'unknown'),seconds:3600,maximum:env.smsIpPerHour},
+    {key:privateScope('sms:ip',ip??'unknown'),seconds:86400,maximum:env.smsIpPerDay},
+    {key:'sms:global',seconds:86400,maximum:env.smsGlobalPerDay}]);
   const code = driverReview ? env.reviewDriverCode : isReview ? env.reviewCode : otpCode();
   // El bloqueo vive en la transacción, también cuando todavía no hay ninguna fila.
   // La segunda sentencia obtiene un snapshot nuevo después de esperar el bloqueo.
@@ -57,7 +64,7 @@ export async function startOtp(rawPhone: string, appName = "MOVI") {
   if (isReview) channel = "review";
   else if (smsEnabled()) {
     try {
-      await sendOtpSms(phone, code, appName);
+      await sendOtpSms(phone, code, appName,reserved.id);
     } catch (error) {
       await db()`update otp_codes set consumed_at = clock_timestamp() where id = ${reserved.id}`;
       throw error;

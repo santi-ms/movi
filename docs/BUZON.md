@@ -47,3 +47,5 @@ Excepciones temporales: un agente que debe tocar archivos del área del otro lo 
 | B-031 | 19/10/2026 | Codex → Claude | R-041: POST/DELETE push/devices en cada modo, Bearer propio y deviceId UUID estable; API.md tiene cuerpos/errores. Avisos genéricos con rideId/kind/deliveryId: deduplicar y refrescar recurso autorizado. 015–016 solo movi_test; transporte simulado, envío y scheduler no activados. | Contrato entregado; integración móvil pendiente |
 
 | B-032 | 19/10/2026 | Codex → Claude | R-042: paymentStatus agrega refunded/charged_back; sin nuevo cobro desde esos estados. Admin conciliación diaria y reviewer consulta flags, contrato API.md. 017 solo movi_test; pagos/sandbox real no activados. | Contrato entregado |
+
+| B-033 | 19/10/2026 | Codex → Claude | R-043: mapas/quotes y SMS pueden devolver 429 usage_limit; respetar espera y fallback routeSource. Producción futura desactiva OSRM/Photon públicos salvo opt-in, Google sin caché adicional: revisar compatibilidad mapa/atribución antes de activar comercialmente. Contrato API.md; 018 solo movi_test, proveedores simulados. | Contrato entregado |

@@ -1,3 +1,4 @@
+import {validTwilioCallback,updateSmsDelivery} from '../services/sms-delivery.js';
 import {paymentProvider} from '../services/payment-provider.js';
 import {applyProviderPayment} from '../services/payment-events.js';
 import { Hono } from "hono";
@@ -24,4 +25,12 @@ webhooks.post("/mercadopago", async (c) => {
 
   const payment=await paymentProvider().payment(String(paymentId));
   return c.json(await applyProviderPayment(String(paymentId),payment));
+});
+
+webhooks.post('/twilio/status',async c=>{
+ if(!env.twilio.authToken||!env.publicBaseUrl)return c.json({error:{code:'sms_not_configured'}},503);
+ const text=await c.req.text();if(text.length>10000)return c.json({error:{code:'too_large'}},413);
+ const fields=Object.fromEntries(new URLSearchParams(text));
+ if(!validTwilioCallback(env.publicBaseUrl+'/v1/webhooks/twilio/status',fields,c.req.header('x-twilio-signature')??'',env.twilio.authToken))return c.json({error:{code:'invalid_signature'}},401);
+ await updateSmsDelivery(fields.MessageSid??'',fields.MessageStatus??'');return c.json({ok:true});
 });

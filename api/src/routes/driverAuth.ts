@@ -1,3 +1,4 @@
+import {clientIp} from '../services/usage.js';
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
@@ -19,7 +20,7 @@ export const driverAuth = new Hono<DriverEnv>();
 
 driverAuth.post("/otp/start", async (c) => {
   const body = parse(z.object({ phone: z.string().min(6).max(24) }), await c.req.json());
-  return c.json(await startOtp(body.phone, "MOVI Conductor"));
+  return c.json(await startOtp(body.phone,"MOVI Conductor",clientIp(n=>c.req.header(n))));
 });
 
 type AccountRow = { id: string; phone: string | null; status: DriverAccount["status"]; driver_id: string | null; created_at: string; is_review: boolean };

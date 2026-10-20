@@ -1,3 +1,4 @@
+import {mapFetch,publicMapFallback} from './map-transport.js';
 import { env } from "../env.js";
 import { encodePolyline, haversine, type LatLng } from "../lib/geo.js";
 
@@ -17,7 +18,7 @@ export async function computeRoute(from: LatLng, to: LatLng): Promise<Route> {
       console.warn(JSON.stringify({event:'routing_fallback',provider:'google'}));
     }
   }
-  try {
+  if(publicMapFallback())try {
     return await osrmRoute(from, to);
   } catch (err) {
     console.warn(JSON.stringify({event:'routing_fallback',provider:'osrm'}));
@@ -26,7 +27,7 @@ export async function computeRoute(from: LatLng, to: LatLng): Promise<Route> {
 }
 
 async function googleRoute(from: LatLng, to: LatLng): Promise<Route> {
-  const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+  const res = await mapFetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
     signal: AbortSignal.timeout(5000),
     headers: {
@@ -48,7 +49,7 @@ async function googleRoute(from: LatLng, to: LatLng): Promise<Route> {
     routes?: { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string } }[];
   };
   const r = data.routes?.[0];
-  if (!r?.polyline?.encodedPolyline) throw new Error("Sin rutas");
+  if (!r?.polyline?.encodedPolyline || !Number.isFinite(r.distanceMeters) || r.distanceMeters!<=0 || !Number.isFinite(Number.parseFloat(r.duration??'')) || Number.parseFloat(r.duration??'')<=0) throw new Error("Sin rutas");
   return {
     polyline: r.polyline.encodedPolyline,
     distanceM: r.distanceMeters ?? 0,
@@ -59,11 +60,11 @@ async function googleRoute(from: LatLng, to: LatLng): Promise<Route> {
 
 async function osrmRoute(from: LatLng, to: LatLng): Promise<Route> {
   const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=polyline`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "MOVI/1.0" } });
+  const res = await mapFetch(url, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "MOVI/1.0" } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as { routes?: { geometry: string; distance: number; duration: number }[] };
   const r = data.routes?.[0];
-  if (!r) throw new Error("Sin rutas");
+  if (!r || !Number.isFinite(r.distance) || r.distance<=0 || !Number.isFinite(r.duration) || r.duration<=0 || typeof r.geometry!=='string') throw new Error("Sin rutas");
   return { polyline: r.geometry, distanceM: Math.round(r.distance), durationS: Math.round(r.duration), source: "osrm" };
 }
 
