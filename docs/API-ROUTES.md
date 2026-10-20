@@ -82,19 +82,19 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/ops/settlements/:id/adjustments` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
 | GET | `/v1/ops/settlements/:id` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
 | GET | `/v1/ops/settlements/:id/export` | Métricas para operación; reglas/liquidación solo admin | `api/src/routes/operations-finance.ts` |
-| GET | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
-| POST | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
-| GET | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
-| POST | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
+| GET | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditoría | `api/src/routes/operations-tariffs.ts` |
+| POST | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditoría | `api/src/routes/operations-tariffs.ts` |
+| GET | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditoría | `api/src/routes/operations-tariffs.ts` |
+| POST | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditoría | `api/src/routes/operations-tariffs.ts` |
 | POST | `/v1/push/devices` | Pasajero, dispositivo propio | `api/src/routes/push.ts` |
 | DELETE | `/v1/push/devices/:deviceId` | Pasajero, dispositivo propio | `api/src/routes/push.ts` |
 | POST | `/v1/driver/push/devices` | Conductor, dispositivo propio | `api/src/routes/push.ts` |
 | DELETE | `/v1/driver/push/devices/:deviceId` | Conductor, dispositivo propio | `api/src/routes/push.ts` |
-| POST | `/v1/ops/payments/reconcile` | Conciliaci�n admin; lectura reviewer/admin | `api/src/routes/operations-payments.ts` |
-| GET | `/v1/ops/payments/reconciliation` | Conciliaci�n admin; lectura reviewer/admin | `api/src/routes/operations-payments.ts` |
-| GET | `/v1/ops/telemetry` | Telemetr�a reviewer/admin; retenci�n admin, apagada por defecto | `api/src/routes/operations-maintenance.ts` |
-| POST | `/v1/ops/maintenance/retention` | Telemetr�a reviewer/admin; retenci�n admin, apagada por defecto | `api/src/routes/operations-maintenance.ts` |
-| POST | `/v1/ops/auth/social` | Apagado; alta social solo pruebas locales autorizadas | `api/src/routes/operations-auth.ts` |
+| POST | `/v1/ops/payments/reconcile` | Conciliación admin; lectura reviewer/admin | `api/src/routes/operations-payments.ts` |
+| GET | `/v1/ops/payments/reconciliation` | Conciliación admin; lectura reviewer/admin | `api/src/routes/operations-payments.ts` |
+| GET | `/v1/ops/telemetry` | Telemetría reviewer/admin; retención admin, apagada por defecto | `api/src/routes/operations-maintenance.ts` |
+| POST | `/v1/ops/maintenance/retention` | Telemetría reviewer/admin; retención admin, apagada por defecto | `api/src/routes/operations-maintenance.ts` |
+| POST | `/v1/ops/auth/social` | Apagado por defecto; ensayo local o Google operativo con bandera/allowlist propia | `api/src/routes/operations-auth.ts` |
 | POST | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
 | GET | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
 | DELETE | `/v1/driver/documents/:id` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |

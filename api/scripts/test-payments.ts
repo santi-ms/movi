@@ -25,6 +25,10 @@ try{
  assert.equal((await call('/v1/ops/payments/reconcile',v.token,{day:'2000-01-02',reason:'QA conciliación diaria'})).status,403);
  const first=await call('/v1/ops/payments/reconcile',a.token,{day:'2000-01-02',reason:'QA conciliación diaria'});assert.equal(first.status,200);assert.equal(first.body.newIssues,1);
  assert.equal((await call('/v1/ops/payments/reconcile',a.token,{day:'2000-01-02',reason:'QA conciliación diaria'})).body.newIssues,0);
+ await sql`insert into payment_reconciliation(day,ride_id,issue) values('2000-01-02',${rid},'state_mismatch')`;
+ const page=await call('/v1/ops/payments/reconciliation?day=2000-01-02&limit=1',a.token,undefined,'GET');assert.equal(page.status,200);assert.ok(page.body.nextCursor);
+ const next=await call('/v1/ops/payments/reconciliation?day=2000-01-02&limit=1&cursor='+page.body.nextCursor,a.token,undefined,'GET');assert.notEqual(next.body.issues[0].id,page.body.issues[0].id);
+ const earnings=await call('/v1/driver/earnings?date=2000-01-02',d.token,undefined,'GET');assert.equal(earnings.status,200);assert.equal(earnings.body.totals.reversed,1300);assert.equal(earnings.body.totals.outstanding,0);assert.equal(earnings.body.totals.collected,0);
  assert.equal((await sql`select checksum from settlement_periods where id=${period.body.id}`)[0]!.checksum,checksum);
  console.log('PAYMENTS PASS: checkout concurrency, signature, money/reference validation, pending/rejected/approved/refunded/chargeback, duplicates, ordering, frozen settlement and reconciliation');
 }finally{globalThis.fetch=previous;await cleanup();}

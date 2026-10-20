@@ -72,3 +72,22 @@ La regla de `app.config.ts` solo se activa con `NODE_ENV=production` (lo hace `e
 La API valida configuración al arrancar en Vercel y local. Producción rechaza banderas de demo activas, velocidad alterada y secretos débiles. Sin proveedor SMS, el inicio general devuelve 501 antes de escribir OTP; la cuenta de revisión explícita mantiene su mecanismo privado. Esto no habilita operación ni garantiza revisión de tienda.
 
 Un demo futuro se declara MOVI_ENV=demo, exige DEMO_PHONES y restringe inicio/verificación a esa lista. No se habilita automáticamente en Vercel; no es un mecanismo para incluir secretos dentro de las apps.
+
+## B-028, cierre de backend R-049 — 20/10/2026
+
+Codex solo usó rama br-cool-bonus-b6r8tnag y DB movi_test, con la guarda de integration-target; migraciones nuevas 010–019 allí, sin modificar 001–009 ni tocar producción. Producción conocida tiene 001–009 según R-038; verificar destino/Current/ledger tras aprobación futura. La primera beta usa social en producción por decisión de Santino, demo separado en pausa. No crear movi-demo por este documento. Panel local ops/ es de Claude; su login productivo apagado está en 445e32a/R-046 de Claude y no forma parte de una activación de Codex.
+
+Configuración nueva documentada sin valores secretos:
+
+| Grupo | Variables / defaults conservadores |
+| --- | --- |
+| Operación | OPS_TEST_BOOTSTRAP=false (solo test local), OPS_TEST_IDENTITIES vacía; OPS_ALLOW_IN_PROGRESS_CANCEL=false; SETTLEMENT_PERIOD_DAYS=7. Ninguna comisión por defecto, se crea regla auditada |
+| Mapas | MAP_REQUESTS_PER_MINUTE=120, GOOGLE_QUERY_MICROUSD sin valor (costo desconocido), ALLOW_PUBLIC_MAP_FALLBACK=false. GOOGLE_MAPS_API_KEY existente no se modificó |
+| SMS | SMS_PHONE_PER_HOUR=8, SMS_PHONE_PER_DAY=12, SMS_IP_PER_HOUR=20, SMS_IP_PER_DAY=50, SMS_GLOBAL_PER_DAY=100. TWILIO_* y PUBLIC_BASE_URL existentes, sin credenciales nuevas; callback exige URL canónica |
+| HTTP | CORS_ORIGINS vacía; HTTP_IP_PER_MINUTE=600, HTTP_TOKEN_PER_MINUTE=300, HTTP_OTP_PER_MINUTE=60, HTTP_OPS_PER_MINUTE=180 |
+| Retención | RETENTION_ENABLED=false; RETENTION_OTP_DAYS=1, RETENTION_SESSION_DAYS=7, RETENTION_QUOTE_DAYS=1, RETENTION_CHAT_DAYS=30. Plazos técnicos propuestos, no aprobados legalmente |
+| Push/documentos | No recursos ni scheduler creados. Push recibe proveedor por interfaz; cifrado deriva de SECRET_KEY, rotación exige renovar registros de dispositivo. Almacenamiento documental es mock efímero solo local; no habilita custodia productiva |
+
+Verificar desde api/: npm test; npx tsc --noEmit; node --import tsx scripts/run-regression.ts otp sessions privacy schema migrations consistency review social driver operations tariffs push payments providers hardening load matrix. Todos los guiones de integración escriben/limpian datos sintéticos, no ejecutarlos contra URL pública. Desde raíz: node scripts/document-api.mjs --check y node scripts/document-route-matrix.mjs --check. Nuevo ensayo 001–019 en schema temporal del mismo movi_test, no crea recursos de proveedor. No hay nuevas credenciales en archivos/commits.
+
+Login operativo adicional de Claude: OPS_LOGIN_ENABLED=false, OPS_LOGIN_IDENTITIES, OPS_GOOGLE_CLIENT_IDS, OPS_SESSION_MINUTES (60 por defecto). Contrato/pasos en [OPERADORES-ALTA](OPERADORES-ALTA.md); no confundir con OPS_TEST_BOOTSTRAP. Ninguna variable productiva fue cambiada por Codex.

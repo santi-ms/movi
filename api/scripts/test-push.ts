@@ -13,6 +13,9 @@ try{
  const sent:PushMessage[]=[];const mock={send:async(m:PushMessage)=>{sent.push(m);return 'ok' as const}};
  await Promise.all([drainPush(mock),drainPush(mock)]);assert.equal(sent.length,2);assert.equal(new Set(sent.map(m=>m.deliveryId)).size,2);assert.ok(!JSON.stringify(sent.map(m=>m.body)).includes('QA'));
  await drainPush(mock);assert.equal(sent.length,2);
+ await sql`insert into ride_messages(ride_id,sender,body) values(${r},'rider','QA lease')`;
+ const leaseSent:string[]=[];const slowBatch={send:async(m:PushMessage)=>{leaseSent.push(m.deliveryId);if(leaseSent.length===1)await sql`update push_outbox set lease_until=now()-interval '1 second' where state='leased' and id<>${m.deliveryId} and event_id in(select id from ride_events where ride_id=${r})`;return 'ok' as const;}};
+ await drainPush(slowBatch);assert.equal(leaseSent.length,1);await drainPush(slowBatch);assert.equal(leaseSent.length,2);assert.equal(new Set(leaseSent).size,2);
  const [baseline]=await sql`select count(*)::int n from push_outbox where event_id in(select id from ride_events where ride_id=${r})`;
  await assert.rejects(sql.transaction(q=>[q`insert into ride_messages(ride_id,sender,body) values(${r},'rider','QA mensaje privado')`,q`select 1/0`]));
  const [afterRollback]=await sql`select count(*)::int n from push_outbox where event_id in(select id from ride_events where ride_id=${r})`;assert.equal(afterRollback!.n,baseline!.n);

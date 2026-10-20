@@ -5,7 +5,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const rows=[...readFileSync(resolve(root,'docs/API-ROUTES.md'),'utf8').matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \| ([^\n]+?) \| `([^`]+)` \|$/gm)];
 function rule(path,method){
  if(path.includes('/from-'))return ['Sesión del modo origen','Cuenta propia','Teléfono verificado hace menos de 10 min','sessions/social'];
- if(path.startsWith('/v1/ops/auth'))return ['Público, flag local test','Allowlist exacta IdP','Apagado 503 por defecto','operations'];
+ if(path.startsWith('/v1/ops/auth'))return ['Público, banderas de operación','Allowlist exacta IdP','Apagado 503 por defecto','operations/ops-login'];
  if(path.startsWith('/v1/ops/')){
   let role='viewer/reviewer/admin';if(/commission|settlement|tariffs|coverage|maintenance|reconcile$|contacts$|audit$/.test(path))role='admin';else if(/documents|reconciliation|telemetry/.test(path)||method!=='GET'&&!path.endsWith('/logout'))role='reviewer/admin';
   return [role,'Alcance operativo del rol; no sesiones app',path.includes('settlement')?'Sin comisión no cierra; cerrado inmutable; ajustes separados':path.includes('decision')?'Perfil completo; sin viaje activo al suspender/rechazar':path.includes('actions')?'Cancelar/reasignar solo antes de inicio por defecto':'Filtros/validación y auditoría según contrato','matrix + operations/payments/tariffs/hardening'];

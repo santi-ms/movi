@@ -16,5 +16,9 @@ try{
  await assert.rejects(sql`update rides set tariff_snapshot='{}' where id=${request.body.ride.id}`);
  await assert.rejects(sql`update tariff_versions set base_fare=0 where id=${chosen}`);
  const boundary=await sql`select id from tariff_versions where city_id='obera' and ride_type='auto' and effective_at<=${future}::timestamptz order by effective_at desc limit 1`;assert.equal(boundary[0]!.id,versions.find(r=>r.status===201)!.body.id);
+ for(let i=1;i<=3;i++)assert.equal((await call('/v1/ops/coverage',a.token,{cityId:'obera',effectiveAt:new Date(Date.now()+i*86400000).toISOString(),lat:-27.4871,lng:-55.1199,radiusKm:10,enabled:true,reason:'QA versiones futuras de cobertura'})).status,201);
+ const seen=new Set<string>();let cursor:string|null=null;
+ do{const page=await call('/v1/ops/coverage?cityId=obera&limit=1'+(cursor?'&cursor='+cursor:''),a.token,undefined,'GET');assert.equal(page.status,200);for(const row of page.body.versions){assert.ok(!seen.has(row.id));seen.add(row.id);}cursor=page.body.nextCursor;}while(cursor);
+ assert.ok(seen.size>=4);assert.equal((await call('/v1/ops/coverage?cityId=obera&cursor=bad',a.token,undefined,'GET')).status,400);
  console.log('TARIFF PASS: 36 preserved seeds, roles, cancellation, concurrency, effective boundary, immutable ride snapshot');
 }finally{await sql`delete from tariff_versions where created_by=any(${owned.ops}::uuid[])`;await sql`delete from coverage_versions where created_by=any(${owned.ops}::uuid[])`;await cleanup();}
