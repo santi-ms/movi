@@ -69,6 +69,14 @@ definitions:
         set -e
         # Genera ios/ con CocoaPods. Usa BUILD_NUMBER y EXPO_PUBLIC_API_URL de arriba.
         npx expo prebuild --platform ios --clean
+        # Red de seguridad (build del 20/10/2026, código 65): expo-notifications agrega "aps-environment" aunque el plugin no esté en
+        # app.config.ts, y el perfil de distribución no tiene Push Notifications. Con los avisos apagados se saca; siempre se imprime.
+        ENT="ios/$XCODE_NAME/$XCODE_NAME.entitlements"
+        if [ "$EXPO_PUBLIC_PUSH_ENABLED" != "true" ] && [ -f "$ENT" ]; then
+          /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$ENT" 2>/dev/null || true
+        fi
+        echo "Entitlements de la app:"
+        cat "$ENT" 2>/dev/null || echo "(sin archivo de entitlements)"
         if [ ! -d "ios/$XCODE_NAME.xcworkspace" ]; then
           echo "Expo no generó ios/$XCODE_NAME.xcworkspace (el nombre sale de \"name\" en app.config.ts). Contenido de ios/:"
           ls ios

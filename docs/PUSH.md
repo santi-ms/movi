@@ -1,6 +1,6 @@
 # Avisos push: cómo activarlos
 
-20/10/2026, Claude Code ([R-053](REGISTRO.md)). El servidor ya guarda los avisos (R-041) y ahora **los entrega** después de responder una solicitud; la app **registra el teléfono, pide el permiso en un momento con sentido y abre la pantalla correcta al tocar un aviso**. Todo está **apagado por defecto**: sin los pasos de abajo la app se comporta como hasta ahora y la firma de la build no cambia.
+20/10/2026, Claude Code ([R-053](REGISTRO.md)). El servidor ya guarda los avisos (R-041) y ahora **los entrega** después de responder una solicitud; la app **registra el teléfono, pide el permiso en un momento con sentido y abre la pantalla correcta al tocar un aviso**. Todo está **apagado por defecto**: sin los pasos de abajo la app se comporta como hasta ahora y la firma de la build no cambia (Expo agrega solo la capacidad `aps-environment` apenas el paquete está instalado y la build falló por eso el 20/10/2026: `app.config.ts` y `codemagic.yaml` la sacan mientras `EXPO_PUBLIC_PUSH_ENABLED` no sea `true`, [R-059](REGISTRO.md)).
 
 ## Cómo funciona
 
