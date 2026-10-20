@@ -107,6 +107,7 @@ export const api = {
   activeRide: () => request<{ ride: Ride | null }>('GET', '/v1/rides/active'),
   ride: (id: string) => request<{ ride: Ride }>('GET', `/v1/rides/${id}`),
   cancelRide: (id: string, reason?: string) => request<{ ride: Ride }>('POST', `/v1/rides/${id}/cancel`, { reason }),
+  reportRide: (id: string, input: { type: 'safety' | 'payment' | 'service' | 'technical' | 'other'; note?: string }) => request<{ id: string }>('POST', `/v1/rides/${id}/report`, input),
   rateRide: (id: string, input: { rating: number; tags: string[]; comment?: string; tip: number }) =>
     request<{ ride: Ride }>('POST', `/v1/rides/${id}/rate`, input),
   rides: (before?: string) =>

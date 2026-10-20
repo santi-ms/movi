@@ -28,6 +28,7 @@ export default function RideDetail() {
       {!canceled ? <Text variant="footnote" color="textSecondary">Este detalle no es una factura ni una liquidación. Las propinas registradas y el estado del pago requieren conciliación. No se dedujeron comisiones.</Text> : null}
       {ride.rating ? <Text>Calificación recibida: {ride.rating} de 5</Text> : null}
       <Text variant="caption" color="textSecondary" selectable>Referencia: {ride.id}</Text>
+      <Button title="Reportar un problema" variant="secondary" onPress={() => router.push({ pathname: '/driver/report', params: { rideId: ride.id } })} />
       <Button title="Ayuda con este viaje" variant="secondary" onPress={() => router.push({ pathname: '/driver/help', params: { rideId: ride.id } })} />
     </> : null}
   </Screen>;

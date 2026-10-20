@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronDown, Send } from 'lucide-react-native';
+import { ChevronDown, Flag, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -77,6 +77,7 @@ export default function ChatScreen() {
             {driver ? `${driver.vehicle.make} ${driver.vehicle.model} · ${driver.vehicle.plate}` : 'Chat del viaje'}
           </Text>
         </View>
+        <IconButton icon={Flag} label="Reportar un problema" onPress={() => router.push({ pathname: '/report', params: { rideId } })} size={40} />
       </View>
 
       <FlatList

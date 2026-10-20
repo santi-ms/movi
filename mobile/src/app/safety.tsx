@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
-import { BadgeCheck, KeyRound, Share2, Siren } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { BadgeCheck, Flag, KeyRound, Share2, Siren } from 'lucide-react-native';
 import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -40,6 +40,12 @@ export default function SafetySheet() {
         ) : null}
         <ListRow icon={KeyRound} title="PIN de seguridad" subtitle={ride?.pin ? `Tu PIN es ${ride.pin}. Decíselo al subir.` : 'Te damos un PIN para confirmar que es tu auto'} chevron={false} />
         <Divider inset={54} />
+        {ride ? (
+          <>
+            <ListRow icon={Flag} title="Reportar un problema" subtitle="Contanos qué pasó con este viaje" onPress={() => router.push({ pathname: '/report', params: { rideId: ride.id } })} />
+            <Divider inset={54} />
+          </>
+        ) : null}
         <ListRow icon={BadgeCheck} iconTint={t.success} title="Verificá antes de subir" subtitle="Chequeá que la patente y el auto coincidan con la app" chevron={false} />
       </View>
       <Button title="Llamar al 911" variant="danger" icon={Siren} onPress={callEmergency} />

@@ -25,6 +25,8 @@ export async function deletePassenger(userId: string, phone: string | null) {
       and not exists(select 1 from rides where rider_id=${userId} and status='in_progress') returning id`,
     // La identidad de Google o Apple queda sin cuenta al borrar la del último modo: se elimina (la del otro modo sigue).
     q`delete from auth_identities where user_id is null and driver_account_id is null`,
+    // Los reportes que hizo quedan en operación pero sin referencia a la persona.
+    q`update operation_incidents set reporter_reference=null where reporter_mode='rider' and reporter_reference=${userId}`,
   ]);
   if(!result[8]?.length) {
     if(result[1]?.length) throw conflict('Terminá el viaje antes de eliminar tu cuenta.','ride_in_progress');
@@ -45,6 +47,7 @@ export async function deleteDriver(accountId: string) {
     q`delete from driver_accounts a where a.id=${accountId}
       and not exists(select 1 from rides where driver_id=a.driver_id and status in ('accepted','arrived','in_progress')) returning id`,
     q`delete from auth_identities where user_id is null and driver_account_id is null`,
+    q`update operation_incidents set reporter_reference=null where reporter_mode='driver' and reporter_reference=${accountId}`,
   ]);
   if(!result[5]?.length) {
     if(result[1]?.length) throw conflict('Terminá el viaje en curso antes de eliminar tu cuenta.','ride_in_progress');
