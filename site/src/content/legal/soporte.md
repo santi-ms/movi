@@ -1,19 +1,29 @@
-# Soporte de MOVI — contenido propuesto
+# ¿Necesitás ayuda con MOVI?
 
-18/10/2026, Codex. **Borrador, sin canal operativo confirmado.** No publicar un correo inventado ni prometer respuesta 24/7.
+Escribinos a **[PENDIENTE: correo]**. Te respondemos lo antes posible.
 
-**Título:** «¿Necesitás ayuda con MOVI?»
+Para ayudarte más rápido contanos si usás el modo **pasajero** o el modo **conductor**, qué pasó y, si es por un viaje, el **identificador del viaje** (lo ves en el detalle del viaje). **Nunca te vamos a pedir tu PIN, tu código de acceso ni tus contraseñas, y no hace falta que los mandes.**
 
-**Contacto:** [PENDIENTE: correo o canal real, responsable y horario]. Para ayudarnos, indicá si usás el modo pasajero o conductor, qué pasó y, si corresponde, el identificador del viaje. No envíes tu código de acceso, token de sesión, PIN de viaje ni datos completos de medios de pago.
+## No puedo ingresar
 
-**No puedo ingresar.** Revisá el número y el código recibido. En una beta de demostración ingresá con el acceso privado que te proporcionaron. Si el código no llega, contactá al soporte por el canal confirmado; no se necesita enviar el código para recibir ayuda.
+Ingresá con la misma cuenta de **Google o de Apple** con la que creaste tu cuenta en ese modo. Si cambiaste de teléfono, instalá MOVI y volvé a ingresar con la misma cuenta. Si seguís sin poder entrar, escribinos y contanos qué mensaje te aparece.
 
-**Tengo un problema con un cobro.** Indicá el viaje y lo que muestra su estado. Si no sabés si se procesó, pedí una revisión antes de repetir el pago. [PENDIENTE: canal y procedimiento de conciliación/devoluciones].
+## Tuve un problema con un viaje
 
-**Quiero eliminar mi cuenta.** Abrí Cuenta en el modo pasajero o conductor y usá Eliminar cuenta. Cada modo se elimina por separado; si usás ambos, repetí el procedimiento en el otro. Primero resolvé cualquier viaje activo. Consultá la política de privacidad para saber qué datos se conservan. Para solicitar ayuda alternativa, usá [PENDIENTE: canal verificado de privacidad].
+Abrí el viaje desde el **historial** (en el modo pasajero, el ícono del reloj de la pantalla principal; en el modo conductor, Tu cuenta → Historial de viajes) y usá **Reportar un problema**: nos llega con el viaje asociado. También podés **bloquear** a la otra persona para que no vuelvan a coincidir. Si estás en peligro ahora, llamá al **911**: MOVI no es un servicio de emergencias.
 
-**Registro como conductor.** Completar el registro no equivale a estar aprobado para conducir. [PENDIENTE: requisitos, revisión y canal de seguimiento].
+## Tengo una duda con un cobro
 
-**Situación urgente.** MOVI no tiene una función de atención de emergencias verificada en esta etapa. No inventar teléfonos de emergencia ni de asistencia en el sitio: se definirá contenido apropiado para las ciudades de operación confirmadas.
+Hoy los viajes se pagan **en efectivo** al conductor. Si el importe no coincide con el que viste al pedir, escribinos con el identificador del viaje y lo revisamos.
 
-Antes de publicar: probar recepción/respuesta del contacto, confirmar quién atiende, qué datos necesita y cómo registra/protege las consultas. El sitio propuesto no incluye todavía un formulario ni recolección adicional de datos.
+## Quiero eliminar mi cuenta
+
+Abrí **Cuenta** en el modo que quieras eliminar y tocá **Eliminar cuenta** (en el modo conductor, **Eliminar mi cuenta**). Cada modo se elimina por separado: si usás los dos, repetí el procedimiento en el otro. Antes tenés que terminar o cancelar cualquier viaje en curso. En la [Política de privacidad](/privacidad) está qué datos se borran y cuáles se conservan.
+
+## Quiero acceder, corregir o borrar mis datos
+
+Escribinos al mismo correo. Para confirmar que sos vos te vamos a pedir algún dato de tu cuenta. Más información en la [Política de privacidad](/privacidad).
+
+## Soy conductor y mi registro está pendiente
+
+Después de enviar el registro lo revisamos y recién ahí podés conectarte. Mientras tanto la app te muestra que está **pendiente**. Si tu registro fue rechazado o suspendido, escribinos con el motivo que ves en la app. **No mandes documentos por correo**: si necesitamos alguno, te vamos a indicar cómo enviarlo.

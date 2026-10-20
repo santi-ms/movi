@@ -11,7 +11,7 @@ interface Props {
   markdown: string;
 }
 const { title, description, markdown } = Astro.props;
-const unfinished = /PENDIENTE/i.test(markdown) || /borrador/i.test(markdown);
+const unfinished = /\[PENDIENTE/.test(markdown) || /borrador/i.test(markdown);
 const html = marked.parse(markdown, { async: false }) as string;
 ---
 

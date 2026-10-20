@@ -11,7 +11,10 @@ const to = join(site, 'src', 'content', 'legal');
 mkdirSync(to, { recursive: true });
 
 const pages = { privacidad: 'PRIVACIDAD-BORRADOR.md', terminos: 'TERMINOS-BORRADOR.md', soporte: 'SOPORTE-BORRADOR.md' };
-for (const [slug, file] of Object.entries(pages)) {
+for (const [slug, draft] of Object.entries(pages)) {
+  // Si existe el texto para publicar (docs/legales/publicar/<slug>.md) se usa ese; si no, el borrador.
+  const final = join(from, 'publicar', `${slug}.md`);
+  const file = existsSync(final) ? join('publicar', `${slug}.md`) : draft;
   const source = join(from, file);
   if (!existsSync(source)) {
     console.log(`sin ${file}: se conserva la copia del sitio`);

@@ -1,41 +1,51 @@
-# Términos de uso — borrador interno
+# Términos de uso de MOVI
 
-18/10/2026, Codex. **Propuesta para revisión de Santino y asesoramiento legal; no aprobada ni publicable.** No define por su cuenta el modelo comercial de transporte ni sus obligaciones.
+Última actualización: 20 de octubre de 2026.
 
-## MOVI y las partes
+## Qué es MOVI y quién lo ofrece
 
-MOVI permite solicitar y gestionar viajes y utilizar un modo conductor desde una misma app. El servicio es provisto por **[PENDIENTE: titular e identificación]**, con contacto en **[PENDIENTE: canal real]**. **[PENDIENTE: precisar quién presta el transporte, relación con conductores, habilitaciones y ámbito aplicable].**
+MOVI es una aplicación que permite pedir un viaje y ofrecer viajes desde una misma app, con dos modos: **pasajero** y **conductor**. La ofrece **Santino Martins, CUIT 23-47989611-9, con domicilio en Oberá, Misiones, Argentina**. Para consultas escribinos a **[PENDIENTE: correo]**.
 
-## Cuenta y acceso
+MOVI facilita el encuentro entre pasajeros y conductores. El viaje se realiza entre ellos, y cada conductor es responsable de manejar con seguridad y de contar con la licencia, el seguro y las habilitaciones que exige la ley del lugar donde opera.
 
-El ingreso utiliza un teléfono verificado. Mantené tus datos actualizados y no compartas códigos de acceso ni sesiones. Podés utilizar los modos pasajero y conductor con el mismo teléfono; cada uno mantiene su cuenta y sesión. El modo conductor requiere completar el registro y obtener la aprobación correspondiente antes de operar. **[PENDIENTE: edad, capacidad, requisitos de conductor/vehículo y proceso documental].**
+## Tu cuenta
 
-## Solicitud y recorrido
+Para usar MOVI tenés que ser **mayor de 18 años**. Ingresás con tu cuenta de Google o de Apple, o con tu celular cuando ese acceso esté habilitado. Cargá tus datos reales, mantenelos actualizados y no compartas tu acceso, tus códigos ni tu PIN con nadie. El modo pasajero y el modo conductor tienen cuentas y sesiones separadas.
 
-Antes de pedir un viaje, revisá origen, destino, categoría, precio y medio de pago. La disponibilidad depende de la cobertura y de conductores habilitados. Las estimaciones de llegada pueden variar. Al encontrarte con el conductor verificá la identidad del vehículo y compartí el PIN para iniciar el viaje. El PIN no reemplaza la atención a las condiciones del encuentro.
+Para manejar tenés que completar el registro de conductor, que **queda pendiente hasta que lo revisamos y lo aprobamos**. Que te aprobemos no significa que garanticemos tu identidad ni tus habilitaciones: seguís siendo responsable de cumplirlas. Podemos pedirte documentación más adelante.
 
-**[PENDIENTE: ciudades/categorías habilitadas, tratamiento de cambios de recorrido, espera, cancelaciones, no presentación y contingencias].** No introducir cargos por estas situaciones hasta que reglas, información al usuario y soporte estén definidos e implementados.
+## Pedir un viaje
 
-## Precio, cobro y propinas
+Antes de confirmar vas a ver el origen, el destino, la categoría y el **precio**, que se calcula con el recorrido y se mantiene como lo viste al pedir. Una cotización vale por un tiempo limitado: si vence, se vuelve a calcular. Hoy el servicio funciona solo en las ciudades y con las categorías que la app te muestra; fuera de esa zona no se puede pedir un viaje.
 
-La app informa el importe y el medio de pago disponible para el pedido. Las propinas son adicionales y opcionales. Confirmar un cobro en efectivo registra la recepción declarada por el conductor; una propina posterior no modifica automáticamente esa constancia. Los pagos electrónicos, cuando estén habilitados, se gestionan con el proveedor indicado en el flujo.
+Cuando llega el conductor, **verificá que la patente y el vehículo coincidan con los de la app** y compartí el **PIN** de cuatro dígitos para empezar el viaje. Podés cancelar antes de que empiece; por ahora la cancelación **no tiene cargo**. Si eso cambia, lo vamos a informar en la app antes de que rija.
 
-**[PENDIENTE: beneficiario del cobro, comisión, liquidaciones, comprobantes, impuestos, devoluciones y resolución de importes en disputa].** No asumir que un pago incierto está cobrado ni pedir que se repita sin comprobar su estado.
+## Pago y propinas
 
-## Uso y soporte
+Hoy el viaje se paga **en efectivo al conductor** al terminar. La propina es voluntaria y va **íntegra al conductor**. Por ahora MOVI **no cobra comisión** a los conductores ni cargos adicionales a los pasajeros. Si más adelante se habilitan pagos electrónicos o una comisión, se informará en la app antes de que empiecen a regir.
 
-Usá la app con información veraz, respetá a las demás personas y no intentes acceder a cuentas o viajes ajenos. El conductor debe operar la app de forma compatible con una conducción segura. Para problemas con un viaje, ingreso o cobro utilizá **[PENDIENTE: canal y procedimiento de soporte]**. La app no ofrece por esta entrega un centro de emergencias ni atención permanente confirmada.
+## Cómo tenés que usar la app
 
-**[PENDIENTE: causas de suspensión, notificación, procedimiento de revisión, reclamos, responsabilidades y derechos de las partes, sin exclusiones generales inventadas].**
+Usá MOVI con información verdadera y tratá bien a las demás personas. No está permitido acceder a cuentas o viajes ajenos, hacer fraude, discriminar, amenazar ni poner en riesgo a otras personas. El conductor no debe usar el teléfono de manera que afecte la conducción segura.
 
-## Datos y eliminación
+Si algo sale mal podés **reportar un problema** y **bloquear** a la otra persona desde la app: el bloqueo evita que vuelvan a coincidir en un viaje. **MOVI no es un servicio de emergencias**: ante un peligro llamá al 911.
 
-El tratamiento de datos se describe en la política de privacidad que se publique. La eliminación de un modo se realiza por separado y puede requerir resolver un viaje activo. Los datos históricos que se conserven y sus plazos deben estar informados en la política aprobada; eliminar la cuenta no debe presentarse como borrar todo el histórico inmediatamente.
+## Suspensión de cuentas
 
-## Demo y beta
+Podemos suspender o dar de baja una cuenta si se incumplen estos términos, si hay conductas inseguras o fraude, o si los datos son falsos. Cuando sea posible te vamos a informar el motivo, y podés pedir que lo revisemos escribiendo al correo de contacto.
 
-Cuando se informe expresamente un entorno de demostración, los pedidos, recorridos, personas y cobros sintéticos no representan servicios ni dinero real. La cuenta de revisión es privada y no habilita a conducir en producción. El alcance de una beta, su acceso y los medios de prueba deben comunicarse antes de distribuirla.
+## Disponibilidad y responsabilidad
 
-## Vigencia y cambios
+Trabajamos para que la app funcione bien, pero no podemos asegurar que esté disponible sin interrupciones ni que siempre haya conductores cerca. Nada de estos términos limita los derechos que la ley te reconoce como consumidor, incluida la Ley 24.240 de Defensa del Consumidor.
 
-Versión y fecha: **[PENDIENTE]**. Procedimiento de aviso y aceptación de modificaciones: **[PENDIENTE]**. Jurisdicción y mecanismo de resolución de controversias: **[PENDIENTE: revisión legal según titular, operación y usuarios]**. No publicar este documento con campos abiertos.
+## Tus datos
+
+Cómo usamos tus datos y cómo eliminar tu cuenta se explica en la [Política de privacidad](/privacidad).
+
+## Cambios, ley aplicable y contacto
+
+Si cambiamos estos términos, publicamos la versión nueva en esta página con su fecha y, si el cambio es importante, te avisamos en la app. Seguir usando MOVI después del aviso significa que aceptás los cambios.
+
+Estos términos se rigen por las leyes de la República Argentina. Para cualquier controversia son competentes los tribunales ordinarios de la ciudad de Oberá, Misiones, sin perjuicio del derecho que tenés como consumidor de acudir a los tribunales de tu domicilio.
+
+Contacto: **[PENDIENTE: correo]**.

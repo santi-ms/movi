@@ -12,7 +12,7 @@ const walk = (dir) => {
     else if (name.endsWith('.html')) {
       const html = readFileSync(path, 'utf8');
       const where = path.replace(dist, 'dist').replaceAll(String.fromCharCode(92), '/');
-      if (/PENDIENTE/i.test(html)) problems.push(`${where}: quedan marcadores PENDIENTE`);
+      if (/\[PENDIENTE/.test(html)) problems.push(`${where}: quedan marcadores PENDIENTE`);
       if (/borrador/i.test(html)) problems.push(`${where}: dice "borrador"`);
       if (/noindex/i.test(html)) problems.push(`${where}: tiene noindex (no se indexaría)`);
     }

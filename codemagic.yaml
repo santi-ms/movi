@@ -99,10 +99,26 @@ definitions:
         # Con CocoaPods hay .xcworkspace (en Piki, con SPM, era .xcodeproj). Este workflow trabaja
         # en mobile/ (working_directory) y "artifacts" se resuelve desde esa carpeta: la primera build
         # (19/10/2026) dejó el .ipa en la raíz del repo y Codemagic no lo encontró ("no IPAs or PKGs found").
+        # Si xcodebuild falla, Codemagic solo muestra "Failed to archive". Se imprimen acá los errores reales del
+        # registro (que además queda como artefacto en /tmp/xcodebuild_logs) para no tener que descargarlo.
+        set +e
         xcode-project build-ipa \
           --workspace "ios/$XCODE_NAME.xcworkspace" \
           --scheme "$XCODE_NAME" \
           --ipa-directory "$CM_BUILD_DIR/mobile/build/ios/ipa"
+        status=$?
+        set -e
+        if [ "$status" -ne 0 ]; then
+          echo "=== xcode-project build-ipa falló con código $status ==="
+          for log in /tmp/xcodebuild_logs/*.log; do
+            [ -f "$log" ] || continue
+            echo "--- Errores en $log ---"
+            grep -n -E "error:|fatal error|ARCHIVE FAILED|Undefined symbols|No profile|provisioning profile|Code Signing|requires a provisioning" "$log" | head -60 || true
+            echo "--- Últimas 80 líneas de $log ---"
+            tail -n 80 "$log"
+          done
+          exit "$status"
+        fi
         echo "IPA generado:"
         find "$CM_BUILD_DIR" -name '*.ipa' -not -path '*/node_modules/*' -print
         if [ -z "$(find "$CM_BUILD_DIR" -name '*.ipa' -not -path '*/node_modules/*' -print -quit)" ]; then
