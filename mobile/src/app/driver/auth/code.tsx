@@ -29,7 +29,7 @@ export default function Code() {
   if (!phone) return <Redirect href="/driver/auth/phone" />;
   return <FormScreen title="Revisá tus mensajes" subtitle={`Ingresá el código que enviamos a ${prettyPhone(phone)}.`} contentGap={20}
     footer={<Button title="Continuar" disabled={code.length !== 6 || resend.isPending} loading={verify.isPending} onPress={() => verify.mutate()} />}>
-    <TextField label="Código de verificación" placeholder="000000" value={code} editable={!verify.isPending && !resend.isPending} onChangeText={(s) => { setCode(s.replace(/\D/g, '').slice(0, 6)); verify.reset(); }} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} style={{ fontSize: 30, letterSpacing: 10 }} />
+    <TextField label="Código de verificación" placeholder="000000" value={code} editable={!verify.isPending && !resend.isPending} onChangeText={(s) => { setCode(s.replace(/\D/g, '').slice(0, 6)); verify.reset(); }} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} style={{ fontSize: 30, lineHeight: 38, letterSpacing: 10 }} />
     {verify.error || resend.error ? <Text color="danger" accessibilityRole="alert">{errorMessage(verify.error ?? resend.error)}</Text> : null}
     {__DEV__ && devCode ? <Text variant="footnote" color="textSecondary">Entorno de desarrollo · código: {devCode}</Text> : null}
     <Button title={remaining ? `Reenviar en ${remaining} s` : 'Reenviar código'} variant="secondary" disabled={remaining > 0 || verify.isPending} loading={resend.isPending} onPress={() => resend.mutate()} />
