@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { withEntitlementsPlist } from 'expo/config-plugins';
 
 /**
  * Configuración de MOVI: una sola app con modo pasajero y modo conductor.
@@ -37,7 +38,7 @@ const WHEN_IN_USE =
 const ALWAYS =
   'Solo si manejás con MOVI: mientras estás en línea o en un viaje, la app sigue compartiendo tu ubicación con el pasajero aunque estés usando Google Maps o Waze.';
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+const build = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'MOVI',
   slug: 'movi',
@@ -132,3 +133,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     reactCompiler: true,
   },
 });
+
+/**
+ * Expo aplica solo el plugin de `expo-notifications` apenas el paquete está instalado, aunque no figure en `plugins`, y ese
+ * plugin agrega la capacidad "Push Notifications" (`aps-environment`) a la firma. Con el perfil de distribución actual (sin esa
+ * capacidad) Xcode rechaza el archivo: "Provisioning profile doesn't include the Push Notifications capability" (build de
+ * Codemagic del 20/10/2026, código 65). Mientras los avisos estén apagados se saca la entitlement; al encenderlos
+ * (EXPO_PUBLIC_PUSH_ENABLED=true) se conserva, y antes hay que activar "Push Notifications" en el App ID (docs/PUSH.md).
+ * Este plugin se registra antes que los demás, así que su modificación corre después de la de expo-notifications.
+ */
+export default (context: ConfigContext): ExpoConfig =>
+  push
+    ? build(context)
+    : withEntitlementsPlist(build(context), (c) => {
+        delete c.modResults['aps-environment'];
+        return c;
+      });
