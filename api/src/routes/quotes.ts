@@ -32,12 +32,16 @@ quotes.post("/", optionalAuth, async (c) => {
   if (!city) throw new ApiError(422, "out_of_coverage", "Todavía no llegamos a tu ciudad.");
 
   const route = await computeRoute(origin, destination);
+  const at = new Date().toISOString();
   const types = (await db()`
-    select id, name, tagline, seats, base_fare, per_km, per_min, min_fare, booking_fee
-    from ride_types where city_id = ${city.id} and is_active order by sort
-  `) as RideTypeRow[];
+    select rt.id, rt.name, rt.tagline, rt.seats, v.base_fare, v.per_km, v.per_min, v.min_fare, v.booking_fee, v.id as version_id, v.effective_at, v.cancellation
+    from ride_types rt join lateral(select * from tariff_versions tv where tv.city_id=rt.city_id and tv.ride_type=rt.id and tv.effective_at<=${at}::timestamptz order by tv.effective_at desc limit 1) v on true
+    where rt.city_id = ${city.id} and rt.is_active order by rt.sort
+  `) as (RideTypeRow & {version_id:string;effective_at:string;cancellation:unknown})[];
 
   const seed = hashString(`${origin.lat.toFixed(3)}${origin.lng.toFixed(3)}${Math.floor(Date.now() / 120_000)}`);
+  if (!types.length) throw new ApiError(422,'tariff_unavailable','No hay tarifa vigente para esta zona.');
+  const snapshots=Object.fromEntries(types.map(t=>[t.id,{versionId:t.version_id,effectiveAt:t.effective_at,baseFare:Number(t.base_fare),perKm:Number(t.per_km),perMin:Number(t.per_min),minFare:Number(t.min_fare),bookingFee:Number(t.booking_fee),roundingARS:50,cancellation:t.cancellation}]));
   const options = types.map((t, i) => ({
     rideType: t.id,
     name: t.name,
@@ -49,10 +53,10 @@ quotes.post("/", optionalAuth, async (c) => {
 
   const [row] = (await db()`
     insert into quotes (user_id, city_id, origin_lat, origin_lng, origin_title, origin_address,
-      dest_lat, dest_lng, dest_title, dest_address, distance_m, duration_s, polyline, prices, expires_at)
+      dest_lat, dest_lng, dest_title, dest_address, distance_m, duration_s, polyline, prices, tariff_snapshots, expires_at)
     values (${c.get("user")?.id ?? null}, ${city.id}, ${origin.lat}, ${origin.lng}, ${origin.title}, ${origin.address ?? null},
       ${destination.lat}, ${destination.lng}, ${destination.title}, ${destination.address ?? null},
-      ${route.distanceM}, ${route.durationS}, ${route.polyline}, ${JSON.stringify(options)},
+      ${route.distanceM}, ${route.durationS}, ${route.polyline}, ${JSON.stringify(options)}, ${JSON.stringify(snapshots)},
       now() + ${`${QUOTE_TTL_MIN} minutes`}::interval)
     returning id, expires_at
   `) as { id: string; expires_at: string }[];
@@ -67,5 +71,6 @@ quotes.post("/", optionalAuth, async (c) => {
     routeSource: route.source,
     currency: "ARS",
     options,
+    tariffVersions: Object.fromEntries(types.map(t=>[t.id,t.version_id])),
   });
 });

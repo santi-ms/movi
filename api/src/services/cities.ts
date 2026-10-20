@@ -14,15 +14,13 @@ type CityRow = {
   is_fallback: boolean;
 };
 
-let cache: { rows: CityRow[]; at: number } | null = null;
+
 
 async function activeCities() {
-  if (cache && Date.now() - cache.at < 60_000) return cache.rows;
   const rows = (await db()`
-    select id, name, province, center_lat, center_lng, radius_km, is_fallback
-    from cities where is_active
+    select c.id,c.name,c.province,v.center_lat,v.center_lng,v.radius_km,c.is_fallback from cities c
+    join lateral(select * from coverage_versions cv where cv.city_id=c.id and cv.effective_at<=clock_timestamp() order by cv.effective_at desc limit 1) v on true where c.is_active and v.enabled
   `) as CityRow[];
-  cache = { rows, at: Date.now() };
   return rows;
 }
 

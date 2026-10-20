@@ -41,3 +41,5 @@ Excepciones temporales: un agente que debe tocar archivos del área del otro lo 
 
 | Agente | Rutas | Motivo | Desde |
 | --- | --- | --- | --- |
+
+| B-030 | 19/10/2026 | Codex → Claude | R-040: tarifas y cobertura versionadas; quotes agrega tariffVersions sin quitar campos. Contrato en API.md; admin crea solo vigencias futuras, cancelación sin cargo. Migración 014 solo movi_test, commit local al cierre. | Entregado contrato; UI de operación pendiente |

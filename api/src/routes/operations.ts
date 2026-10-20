@@ -5,6 +5,7 @@ import { sha256 } from '../lib/crypto.js';
 import { ApiError, conflict, notFound, parse, unauthorized } from '../lib/errors.js';
 import { DISPATCH_LOCK } from '../services/dispatch.js';
 import {operationsConsole} from './operations-console.js';
+import {operationsTariffs} from './operations-tariffs.js';
 import {operationsFinance} from './operations-finance.js';
 import {operationDocuments} from './private-documents.js';
 import {decisionSchema,decideDriver} from '../services/driver-review.js';
@@ -32,6 +33,7 @@ operations.post('/logout', async (c) => {
 });
 operations.route('/',operationsConsole);
 operations.route('/',operationsFinance);
+operations.route('/',operationsTariffs);
 operations.route('/',operationDocuments);
 // Legacy status route kept compatible; maps its free-text reason to the closed code "other".
 operations.patch('/drivers/:id/status',async c=>{

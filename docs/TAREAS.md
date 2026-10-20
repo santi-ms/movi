@@ -123,3 +123,7 @@ Codex, cierre R-019 (18/10/2026): contrato API.md/PRIVACIDAD-DATOS.md y comandos
 R-019, Codex: evidencia guardada en 2a753b6 y hash entregado en B-013/B-014/B-015. Liberados archivos propios al cierre; Claude continúa adaptación y QA del snapshot. Demo solo plan, pendiente de aprobación; no ejecutar despliegue.
 
 Codex, R-039 verificada como backend local (bloque 1): operación con auditoría/roles/cursor, documentos simulados, soporte/incidentes/métricas y cálculos cerrados/ajustes/CSV; 47 unitarias y suites existentes verdes. API-OPERACION.md y B-029 para Claude. OPS-01/02/03/04 no se consideran operación productiva habilitada: identidad humana/custodia/negocio/panel/nativo siguen pendientes. R-040 inicia tarifas/cobertura, sin cambiar precios actuales.
+
+### Codex R-040 — NEG-01 / bloque 2 verificado
+
+Tarifas/cobertura, auditoría y copia inmutable implementadas. Conservadora C-TAR-01: cancelación configurable en gracia pero cargo cero; alternativas futuras cobro fijo o proporcional requieren decisión comercial, contrato y pruebas adicionales. R-039 está en d594076; siguiente R-041 push.

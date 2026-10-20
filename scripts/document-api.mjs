@@ -13,6 +13,7 @@ const groups = [
   ['operations', '/v1/ops', 'Sesi贸n operativa; permisos viewer/reviewer/admin'],
   ['operations-console','/v1/ops','Operaci贸n: viewer lee, reviewer decide/soporta, admin revela contactos con motivo','operationsConsole'],
   ['operations-finance','/v1/ops','M茅tricas para operaci贸n; reglas/liquidaci贸n solo admin','operationsFinance'],
+  ['operations-tariffs','/v1/ops','Tarifas y cobertura solo admin; auditor韆','operationsTariffs'],
   ['operations-auth','/v1/ops/auth','Apagado; alta social solo pruebas locales autorizadas','operationsAuth'],
   ['private-documents','/v1/driver','Conductor autenticado y propiedad','driverDocuments'],
   ['private-documents','/v1/ops','Documentos privados solo reviewer/admin, vista auditada','operationDocuments'],
