@@ -39,7 +39,7 @@ rides.post("/", async (c) => {
     if (ride.ride_type !== body.rideType || ride.payment_method !== body.paymentMethod || (ride.note ?? '') !== (body.note || '')) {
       throw conflict('Esa cotización ya se usó con otro pedido.', 'idempotency_conflict');
     }
-    return c.json({ ride: toRideDto(ride) },201);
+    return c.json({ ride: await toRideDto(ride) },201);
   }
   if (!previous && new Date(quote.expires_at as string).getTime() < Date.now()) {
     throw new ApiError(422, "quote_expired", "El precio venció. Volvé a cotizar.");
@@ -78,7 +78,7 @@ rides.post("/", async (c) => {
     if (ride!.ride_type !== body.rideType || ride!.payment_method !== body.paymentMethod || (ride!.note ?? '') !== (body.note || '')) {
       throw conflict('Esa cotización ya se usó con otro pedido.', 'idempotency_conflict');
     }
-    return c.json({ ride: toRideDto(ride!) }, 201);
+    return c.json({ ride: await toRideDto(ride!) }, 201);
   } catch (err) {
     if (String((err as Error).message).includes("rides_one_active_idx")) {
       throw conflict("Ya tenés un viaje en curso.", "ride_in_progress");
@@ -95,7 +95,7 @@ rides.get("/active", async (c) => {
   `) as { id: string }[];
   if (!row) return c.json({ ride: null });
   const ride = await advanceSimulation((await loadRide(row.id))!);
-  return c.json({ ride: toRideDto(ride) });
+  return c.json({ ride: await toRideDto(ride) });
 });
 
 rides.get("/", async (c) => {
@@ -141,7 +141,7 @@ rides.get("/", async (c) => {
 rides.get("/:id", async (c) => {
   const user = currentUser(c);
   const ride = await advanceSimulation(await ownedRide(c.req.param("id"), user.id));
-  return c.json({ ride: toRideDto(ride) });
+  return c.json({ ride: await toRideDto(ride) });
 });
 
 rides.post("/:id/cancel", async (c) => {
@@ -153,7 +153,7 @@ rides.post("/:id/cancel", async (c) => {
   await db()`update rides set status = 'canceled', canceled_at = now(), canceled_by = 'rider',
       cancel_reason = ${body.reason ?? null}, updated_at = now()
     where id = ${ride.id} and status in ('searching', 'accepted', 'arrived')`;
-  return c.json({ ride: toRideDto((await loadRide(ride.id))!) });
+  return c.json({ ride: await toRideDto((await loadRide(ride.id))!) });
 });
 
 rides.post("/:id/rate", async (c) => {
@@ -184,7 +184,7 @@ rides.post("/:id/rate", async (c) => {
     || JSON.stringify(current.rating_tags ?? []) !== JSON.stringify(body.tags) || (current.rating_comment ?? '') !== (body.comment ?? ''))) {
     throw conflict('La calificación ya fue guardada o el importe está cerrado para el cobro.', 'rating_conflict');
   }
-  return c.json({ ride: toRideDto((await loadRide(ride.id))!) });
+  return c.json({ ride: await toRideDto((await loadRide(ride.id))!) });
 });
 
 const AUTO_REPLIES: [RegExp, string][] = [

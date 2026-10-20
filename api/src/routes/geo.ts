@@ -1,4 +1,5 @@
 import {providerQuota,clientIp} from '../services/usage.js';
+import {displayLocation} from '../services/road-presentation.js';
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
@@ -39,8 +40,10 @@ geo.get("/cities/resolve", async (c) => {
 
 geo.get("/drivers/nearby", async (c) => {
   const p = parse(point, c.req.query());
+  await providerQuota('roads',clientIp(n=>c.req.header(n)),null);
   const real = await nearbyRealDrivers(p);
-  return c.json({ drivers: [...real, ...(env.simulatedDrivers ? nearbyCars(p) : [])] });
+  const simulated=env.simulatedDrivers?await Promise.all(nearbyCars(p).map(async d=>({...d,...await displayLocation(d,d.heading)}))):[];
+  return c.json({ drivers: [...real, ...simulated] });
 });
 
 geo.post("/waitlist", optionalAuth, async (c) => {

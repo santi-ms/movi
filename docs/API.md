@@ -171,3 +171,13 @@ Reviewer/admin GET `/v1/ops/telemetry` → `{scope:"process_since_boot",routes:{
 ## Ajustes de cierre R-049 (20/10/2026)
 
 Cobertura y conciliación admiten paginación completa por cursor (conservan `versions` / `issues`). Earnings conserva total declarado/collected y agrega `totals.reversed` en ARS; refunded/charged_back se excluyen de outstanding para no sugerir recobro. Retención agrega conteo operationSessions al mismo plazo de sesiones. Worker push renueva y comprueba lease antes de cada envío: no procesa una fila de lote cuyo lease perdió; reintento conserva deliveryId. Todo este contrato sigue local/movi_test, sin aprobación de publicación.
+
+## Posición visual sobre calle — R-047, 20/10/2026
+
+`ride.driverLocation` (pasajero), los elementos de GET `/v1/drivers/nearby` y `driver.location` en GET `/v1/driver/me` conservan/agregan `{lat,lng,heading,source,adjusted}`. `source` es raw/osrm (mock solo pruebas), adjusted indica desplazamiento >0,1 m. Driver/me agrega locationAt del GPS original y location:null si no hay GPS. Los viajes cerrados siguen sin driverLocation. No cambiar filtros/dispatch/arrive/antigüedad con esta posición de dibujo: DB y cálculos conservan GPS crudo.
+
+NearestRoadProvider detrás de interfaz; adaptador OSRM nearest con dos sondas de 12 m para inferir tangente únicamente si coinciden los nodos del tramo. Rumbo GPS válido se conserva al moverse (>0,5 m/s); quieto o sin rumbo se usa tangente si existe, orientada al rumbo previo cuando sea posible. No demuestra sentido de circulación/yaw del vehículo detenido. Posición propuesta >60 m, datos inválidos, proveedor caído, timeout o cuota agotada → crudo sin colgar respuesta. Por eso la regla visual no puede garantizarse cuando no existe un resultado vial confiable; source permite distinguirlo al cliente.
+
+Deadline total de ajuste 800 ms, caché de promesas por celdas ~10 m durante 30 s (máximo 1.000), cuota global ROAD_SNAP_PER_MINUTE=300 consultas lógicas; cada consulta OSRM usa hasta tres requests cortos. IP del endpoint nearby tiene además cuota de maps/roads y HTTP; máximo 20 autos reales. Cambiar rumbo/speed no reusa rumbo GPS de otra persona: se decide al formar cada respuesta. No se escriben puntos ajustados en drivers ni logs.
+
+ROAD_SNAP_PROVIDER=none/osrm; default none en producción, osrm solo desarrollo/test. ROAD_SNAP_BASE_URL HTTPS canónico sin query/credenciales; osrm público de demostración se rechaza en producción. ROAD_SNAP_API_KEY opcional via X-API-Key para endpoint contratado/propio; no reusar una clave cliente ni habilitar Roads API por tener clave de Routes. No se contrató ni activó proveedor nuevo. Referencia: [OSRM nearest](https://project-osrm.org/docs/v5.24.0/api/#nearest-service).

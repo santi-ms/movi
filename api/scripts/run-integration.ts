@@ -21,6 +21,7 @@ scripts.review = 'scripts/test-review-rides.ts';
 scripts.hardening = 'scripts/test-hardening.ts';
 scripts.load = 'scripts/test-load.ts';
 scripts.matrix = 'scripts/test-route-matrix.ts';
+scripts.roads = 'scripts/test-road-presentation.ts';
 scripts.providers = 'scripts/test-providers.ts';
 scripts.payments = 'scripts/test-payments.ts';
 scripts.push = 'scripts/test-push.ts';

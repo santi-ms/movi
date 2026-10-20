@@ -165,3 +165,7 @@ PRIVACIDAD-DATOS, App Privacy/APPLE-REVIEW y docs/legales actualizados; TIENDA-F
 ### Codex R-049 — Ocho bloques originales cerrados; añadidos en curso
 
 Tabla única de decisiones en TAREAS; API/OPERACION/ENTORNOS y legales actualizados, enlaces locales/marcadores comprobados. 55 unitarias/tsc y regresión de 17 suites en movi_test; sin producción/push. Conservar cambios reservados de Claude para login operativo. El encargo agregó bloques 9/10: se continúa con ajuste a calle y contrato del panel como R-047/R-048. Límites de servicios/negocio/legal/nativo/restore siguen explícitos y no se marcan habilitados.
+
+### Codex R-047 — Bloque 9, presentación vial preparada
+
+Nearest con mock integrado en viaje/cercanos/posición propia; GPS crudo y despacho intactos, 58 unitarias/tsc y HTTP roads pasan. Sin proveedor real ni activación productiva: fallback crudo ante error o distancia >60 m, source explícito. Sigue R-048, campos y motivo de aprobación para panel.
