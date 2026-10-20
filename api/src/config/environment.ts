@@ -55,6 +55,14 @@ export function readEnvironment(source: EnvironmentSource) {
       from: source.TWILIO_FROM ?? "",
       messagingServiceSid: source.TWILIO_MESSAGING_SERVICE_SID ?? "",
     },
+    mapRequestsPerMinute:positive(source.MAP_REQUESTS_PER_MINUTE,120,'MAP_REQUESTS_PER_MINUTE'),
+    googleQueryMicrousd:source.GOOGLE_QUERY_MICROUSD?positive(source.GOOGLE_QUERY_MICROUSD,1,'GOOGLE_QUERY_MICROUSD'):null,
+    allowPublicMapFallback:flag(source.ALLOW_PUBLIC_MAP_FALLBACK,false,'ALLOW_PUBLIC_MAP_FALLBACK'),
+    smsPhonePerHour:positive(source.SMS_PHONE_PER_HOUR,8,'SMS_PHONE_PER_HOUR'),
+    smsPhonePerDay:positive(source.SMS_PHONE_PER_DAY,12,'SMS_PHONE_PER_DAY'),
+    smsIpPerHour:positive(source.SMS_IP_PER_HOUR,20,'SMS_IP_PER_HOUR'),
+    smsIpPerDay:positive(source.SMS_IP_PER_DAY,50,'SMS_IP_PER_DAY'),
+    smsGlobalPerDay:positive(source.SMS_GLOBAL_PER_DAY,100,'SMS_GLOBAL_PER_DAY'),
     googleMapsKey: source.GOOGLE_MAPS_API_KEY ?? "",
     coverageMode: coverage as "open" | "strict",
     simTimeScale: positive(source.SIM_TIME_SCALE, safeMode ? 1 : 4, "SIM_TIME_SCALE"),
@@ -78,6 +86,7 @@ export function readEnvironment(source: EnvironmentSource) {
       testPublicKey: source.SOCIAL_TEST_KEY_B64 ? Buffer.from(source.SOCIAL_TEST_KEY_B64, "base64").toString("utf8") : "",
     },
   };
+  for(const n of [config.mapRequestsPerMinute,config.smsPhonePerHour,config.smsPhonePerDay,config.smsIpPerHour,config.smsIpPerDay,config.smsGlobalPerDay])if(!Number.isInteger(n)||n>1000000)throw new Error('L�mites de proveedor deben ser enteros positivos hasta 1000000');
   if (safeMode && (config.otpDevMode || config.simulatedDrivers || config.driverAutoApprove || config.simTimeScale !== 1)) {
     throw new Error("Producción no admite OTP de desarrollo, simulación, autoaprobación ni tiempo acelerado");
   }

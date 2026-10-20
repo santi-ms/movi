@@ -1,3 +1,4 @@
+import {mapFetch,publicMapFallback} from './map-transport.js';
 import { env } from "../env.js";
 import { haversine, type LatLng } from "../lib/geo.js";
 
@@ -20,17 +21,20 @@ export async function autocomplete(query: string, near: LatLng): Promise<Place[]
       console.warn(JSON.stringify({event:'places_fallback',provider:'google'}));
     }
   }
-  return photonSearch(query, near);
+  if(!publicMapFallback())return [];
+  try{return await photonSearch(query, near);}catch{return [];}
 }
 
 export async function details(id: string): Promise<Place | null> {
   if (id.startsWith("osm:")) {
     const [lat, lng, ...rest] = id.slice(4).split(",");
-    return { id, title: decodeURIComponent(rest.join(",")) || "Ubicación", subtitle: "", lat: Number(lat), lng: Number(lng) };
+    const a=Number(lat),b=Number(lng);
+    if(!Number.isFinite(a)||Math.abs(a)>90||!Number.isFinite(b)||Math.abs(b)>180)return null;
+    try{return {id,title:decodeURIComponent(rest.join(','))||'Ubicación',subtitle:'',lat:a,lng:b};}catch{return null;}
   }
   if (id.startsWith("google:") && env.googleMapsKey) {
     const placeId = id.slice(7);
-    const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=es`, {
+    const res = await mapFetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=es`, {
       signal: AbortSignal.timeout(5000),
       headers: { "X-Goog-Api-Key": env.googleMapsKey, "X-Goog-FieldMask": "id,displayName,formattedAddress,location" },
     });
@@ -57,7 +61,7 @@ export async function reverse(point: LatLng): Promise<Place> {
   try {
     if (env.googleMapsKey) {
       const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${point.lat},${point.lng}&language=es&key=${env.googleMapsKey}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const res = await mapFetch(url, { signal: AbortSignal.timeout(5000) });
       const data = (await res.json()) as {
         results?: { formatted_address: string; address_components: { long_name: string; types: string[] }[] }[];
       };
@@ -71,7 +75,8 @@ export async function reverse(point: LatLng): Promise<Place> {
       }
       return fallback;
     }
-    const res = await fetch(`https://photon.komoot.io/reverse?lat=${point.lat}&lon=${point.lng}`, {
+    if(!publicMapFallback())return fallback;
+    const res = await mapFetch(`https://photon.komoot.io/reverse?lat=${point.lat}&lon=${point.lng}`, {
       signal: AbortSignal.timeout(5000),
       headers: UA,
     });
@@ -86,7 +91,7 @@ export async function reverse(point: LatLng): Promise<Place> {
 }
 
 async function googleAutocomplete(query: string, near: LatLng): Promise<Place[]> {
-  const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+  const res = await mapFetch("https://places.googleapis.com/v1/places:autocomplete", {
     method: "POST",
     signal: AbortSignal.timeout(5000),
     headers: { "Content-Type": "application/json", "X-Goog-Api-Key": env.googleMapsKey },
@@ -135,7 +140,7 @@ type PhotonFeature = {
 
 async function photonSearch(query: string, near: LatLng): Promise<Place[]> {
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${near.lat}&lon=${near.lng}&limit=10&location_bias_scale=0.3`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(5000), headers: UA });
+  const res = await mapFetch(url, { signal: AbortSignal.timeout(5000), headers: UA });
   if (!res.ok) return [];
   const data = (await res.json()) as { features?: PhotonFeature[] };
   // Primero lo que está en tu ciudad (a menos de 25 km), respetando el orden de relevancia.

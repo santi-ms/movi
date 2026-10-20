@@ -131,3 +131,7 @@ Codex, 19/10/2026, R-039/B-028 bloque 1: API de operación ampliada con revisió
 ### Codex R-042 — Bloque 4 simulado
 
 017 en movi_test, estados/reversas MP y conciliación listos con mocks, 50 unitarias/tsc y pruebas HTTP concurrentes. Ninguna llamada real ni dinero movido. Snapshot de cierre conserva checksum tras contracargo; ajuste posterior solo manual. Sandbox y política parcial pendientes; sigue bloque 5.
+
+### Codex R-043 — Bloque 5 listo con proveedores simulados
+
+018 en movi_test; cuotas distribuidas, timeout/caché/circuito mapas, costos sin precios inventados, estados/consulta/callback SMS y protección de gasto. 52 unitarias/tsc y providers, OTP/consistencia/conductor verificados. No SMS/Google reales ni scheduler. Política de proveedor de mapas comercial pendiente; bloque 6 continúa.

@@ -18,6 +18,7 @@ const childEnv = { ...process.env, ...vars };
 assertIntegrationTarget(childEnv, protectedUrls, target);
 const scripts: Record<string, string> = { passenger: "scripts/smoke.ts", driver: "scripts/smoke-driver.ts", migrate: "db/migrate.ts", 'driver-ui': 'scripts/driver-ui-fixture.ts', otp: 'scripts/test-otp.ts', sessions: 'scripts/test-session-bridge.ts', consistency: 'scripts/test-consistency.ts', operator: 'scripts/prepare-operator.ts', migrations: 'scripts/test-migrations.ts', schema: 'scripts/audit-schema.ts', privacy: 'scripts/test-privacy-http.ts', social: 'scripts/test-social.ts' };
 scripts.review = 'scripts/test-review-rides.ts';
+scripts.providers = 'scripts/test-providers.ts';
 scripts.payments = 'scripts/test-payments.ts';
 scripts.push = 'scripts/test-push.ts';
 scripts.tariffs = 'scripts/test-tariffs.ts';

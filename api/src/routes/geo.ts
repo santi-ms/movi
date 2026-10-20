@@ -1,3 +1,4 @@
+import {providerQuota,clientIp} from '../services/usage.js';
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db.js";
@@ -12,6 +13,7 @@ import { nearbyCars } from "../services/rides.js";
 const point = z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) });
 
 export const geo = new Hono<AppEnv>();
+geo.use('/places/*',optionalAuth,async(c,next)=>{await providerQuota('maps',clientIp(n=>c.req.header(n)),c.get('user')?.id);await next();});
 
 geo.get("/places/autocomplete", async (c) => {
   const q = parse(point.extend({ q: z.string().trim().min(2).max(120) }), c.req.query());
