@@ -1,4 +1,6 @@
 import { config } from '@/config';
+import { appHeaders } from '@/lib/app-info';
+import { net } from '@/store/app-status';
 import { useSession } from '@/store/session';
 
 import type {
@@ -36,25 +38,45 @@ export type SocialBody = { provider: SocialProvider; idToken: string; nonce?: st
 /** Identidad ya vinculada: entra directo. Si no, falta verificar el celular con SMS (`phone_required`) y se manda el `linkToken` junto al código. */
 export type SocialResult<S> = ({ status: 'signed_in' } & S) | { status: 'phone_required'; linkToken: string; profile: SocialProfile };
 
+/** Tiempo máximo de una consulta: con mala señal una conexión colgada no tiene que dejar la pantalla esperando para siempre. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
+  let data: { error?: { code: string; message: string } } = {};
   try {
     res = await fetch(`${config.apiUrl}${path}`, {
       method,
+      signal: controller.signal,
       headers: {
         Accept: 'application/json',
+        ...appHeaders,
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+    // Leer el cuerpo también entra en el tiempo máximo; una respuesta correcta con el cuerpo cortado no es un éxito.
+    try {
+      data = (await res.json()) as typeof data;
+    } catch {
+      if (res.ok) throw new Error('cuerpo ilegible');
+    }
   } catch {
+    net.unreachable();
     throw new ApiError(0, 'network', 'Sin conexión. Revisá tu señal e intentá de nuevo.');
+  } finally {
+    clearTimeout(timeout);
   }
-
-  const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string } };
+  net.reachable();
   if (!res.ok) {
-    if (res.status === 401 && token && useSession.getState().token === token) useSession.getState().signOut();
+    if (res.status === 401 && token && useSession.getState().token === token) {
+      useSession.getState().signOut();
+      net.sessionExpired('rider');
+    }
+    if (res.status === 426) net.upgradeRequired();
     throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
   }
   return data as T;

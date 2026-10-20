@@ -1,5 +1,7 @@
 import { config } from '@/config';
+import { appHeaders } from '@/lib/app-info';
 import { ApiError, type SocialBody, type SocialResult } from '@/lib/api';
+import { net } from '@/store/app-status';
 import { useSession } from '@/driver/store/session';
 
 import type { Account, BlockedRider, ChatMessage, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
@@ -16,18 +18,25 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
+        ...appHeaders,
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     // Leer el cuerpo también entra en el timeout; nunca aceptar HTML/JSON roto como éxito.
-    if (res.status === 401 && token && useSession.getState().token === token) useSession.getState().signOut();
+    if (res.status === 401 && token && useSession.getState().token === token) {
+      useSession.getState().signOut();
+      net.sessionExpired('driver');
+    }
     const data = (await res.json()) as { error?: { code: string; message: string } };
+    net.reachable();
+    if (res.status === 426) net.upgradeRequired();
     if (!res.ok) throw new ApiError(res.status, data.error?.code ?? 'unknown', data.error?.message ?? 'Algo salió mal. Probá de nuevo.');
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
+    net.unreachable();
     throw new ApiError(0, 'network', 'Sin conexión. Revisá tu señal e intentá de nuevo.');
   } finally {
     clearTimeout(timeout);

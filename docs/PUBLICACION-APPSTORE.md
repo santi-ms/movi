@@ -44,8 +44,8 @@
 - Cancelación con cargo, si se quiere cobrar (hoy es sin cargo).
 
 **Importantes, después del piloto:**
-- Aviso de versión obligatoria para forzar la actualización.
-- Mejor manejo de mala conexión y de sesión vencida.
+- ~~Aviso de versión obligatoria para forzar la actualización.~~ **Hecho en el código el 20/10/2026 ([R-055](REGISTRO.md), [ACTUALIZACION](ACTUALIZACION.md)); falta desplegar y la build.**
+- ~~Mejor manejo de mala conexión y de sesión vencida.~~ **Hecho en el código el 20/10/2026 ([R-055](REGISTRO.md)); falta la prueba en un iPhone.**
 - Recuperación de cuenta.
 - Bloqueo o suspensión de pasajeros desde operación (hoy solo se gestionan conductores).
 - Factura o comprobante fiscal si corresponde (AFIP), a consultar con un contador.

@@ -15,17 +15,22 @@ import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ToastHost } from '@/components/ui/Toast';
+import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
+import { toast, ToastHost } from '@/components/ui/Toast';
+import { UpdateRequired } from '@/components/UpdateRequired';
 // El conductor define su tarea de ubicación en segundo plano al cargar el módulo:
 // iOS puede despertar la app sin pantallas montadas.
-import '@/driver/lib/tracking';
+import { setBackgroundTracking } from '@/driver/lib/tracking';
 import { usePrefs as useDriverPrefs } from '@/driver/store/prefs';
 import { useSession as useDriverSession } from '@/driver/store/session';
 import { api, ApiError } from '@/lib/api';
+import { useAppHealth } from '@/lib/connection';
 import { setupNotificationHandler, useNotificationRouting, usePushRegistration } from '@/lib/push';
 import { api as driverApi } from '@/driver/lib/api';
 import { usePrefs } from '@/store/prefs';
+import { useAppStatus } from '@/store/app-status';
 import { useSession } from '@/store/session';
+import { useTrip } from '@/store/trip';
 import { ThemeProvider, useTheme } from '@/theme';
 
 setupNotificationHandler();
@@ -38,9 +43,13 @@ focusManager.setEventListener((handleFocus) => {
   return () => sub.remove();
 });
 
+// `networkMode: 'always'`: no se pausan las consultas porque el navegador diga que no hay red (en el teléfono ese aviso no existe y en la web
+// no es confiable). Si falla, la consulta falla de verdad y la capa de conexión (lib/connection.ts) decide si hay que avisar.
 const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
       staleTime: 20_000,
       retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
     },
@@ -55,6 +64,17 @@ function AppStack() {
   usePushRegistration(riderToken, api.registerPushDevice);
   usePushRegistration(driverToken, driverApi.registerPushDevice);
   useNotificationRouting(Boolean(riderToken || driverToken));
+  // Versión mínima, conexión y sesión vencida (docs/ACTUALIZACION.md)
+  useAppHealth(queryClient);
+  const sessionExpired = useAppStatus((s) => s.sessionExpired);
+  useEffect(() => {
+    if (!sessionExpired) return;
+    useAppStatus.getState().ackSessionExpired();
+    queryClient.clear();
+    if (sessionExpired === 'rider') useTrip.getState().reset();
+    else void setBackgroundTracking(false).catch(() => {});
+    toast.info('Tu sesión venció', 'Ingresá de nuevo para seguir.');
+  }, [sessionExpired]);
   return (
     <>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
@@ -86,7 +106,9 @@ function AppStack() {
           />
         ))}
       </Stack>
+      <ConnectionBanner />
       <ToastHost />
+      <UpdateRequired />
     </>
   );
 }

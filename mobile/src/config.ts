@@ -20,6 +20,8 @@ export const config = {
   termsUrl: httpsOnly(process.env.EXPO_PUBLIC_TERMS_URL),
   privacyUrl: httpsOnly(process.env.EXPO_PUBLIC_PRIVACY_URL),
   emergencyNumber: '911',
+  /** Enlace para actualizar si la API no lo manda (App Store o TestFlight). Vacío = se pide buscar la app. */
+  appStoreUrl: httpsOnly(process.env.EXPO_PUBLIC_APP_STORE_URL),
   googleMapsOnIos: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS === "true",
   /** Avisos push: apagados hasta tener el proyecto de Expo y la clave de APNs (docs/PUSH.md). */
   pushEnabled: process.env.EXPO_PUBLIC_PUSH_ENABLED === 'true',

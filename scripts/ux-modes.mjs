@@ -27,6 +27,10 @@
 //   block
 //          bloquear usuarios (R-054) en los dos modos: bloquear desde el detalle de un viaje, ver y desbloquear desde la cuenta, y el efecto
 //          de punta a punta (con el bloqueo el conductor conectado no recibe el pedido; al desbloquear sí). Cuentas sintéticas 11 0000 0080-0087.
+//   connection
+//          mala conexión, actualización obligatoria y sesión vencida (R-055): pantalla "Actualizá MOVI" por configuración o por 426, aviso de
+//          sin conexión que se va solo (y que una consulta colgada no enciende), sesión vencida del pasajero y del conductor, pantalla chica y
+//          oscura. Cuentas sintéticas 11 0000 0080-0087 al azar.
 //   welcome
 //          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
 //          pregunta con qué modo entrar, "Volver" y "Ver precios sin cuenta". No necesita cuenta ni la API.
@@ -1410,6 +1414,209 @@ async function phaseBlock() {
 }
 
 /**
+ * Mala conexión, actualización obligatoria y sesión vencida (R-055), en la vista web contra la API local:
+ *   A. la configuración pública exige una versión mayor: pantalla "Actualizá MOVI" que tapa la app y se va al corregirse;
+ *   B. un 426 sin la configuración: la pantalla aparece igual, con el texto general;
+ *   C. sin conexión: aviso arriba, y desaparece solo al volver; una consulta colgada NO lo enciende;
+ *   D. sesión vencida del pasajero y del conductor: la app avisa, cierra la sesión y no deja la pantalla rota;
+ *   E. pantalla chica y modo oscuro de la pantalla de actualización.
+ * Las respuestas 426 y la configuración se simulan; la regla real de la API se prueba en api/scripts/test-app-version.ts.
+ * Cuentas sintéticas 11 0000 0080-0087 al azar, eliminadas al final por API.
+ */
+async function phaseConnection() {
+  const pick = Math.floor(Math.random() * 8);
+  const phones = [`11 0000 008${pick}`, `11 0000 008${(pick + 1) % 8}`, `11 0000 008${(pick + 2) % 8}`];
+  const tokens = { rider: null, driverAsRider: null, driver: null };
+  const del = async (path, token) => (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ status: 'error' }))).status;
+  const verify = async (phone) => {
+    const otp = await call('POST', '/v1/auth/otp/start', { phone });
+    return (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+  };
+  const seed = async (h, session, key, mode) => {
+    await h.context.addInitScript(([s, k, prefs]) => {
+      if (localStorage.getItem('seeded')) return;
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem(k, s);
+      localStorage.setItem('movi.prefs', prefs);
+    }, [
+      JSON.stringify({ state: session, version: 0 }), key,
+      JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [], ...(mode ? { mode } : {}) }, version: 0 }),
+    ]);
+  };
+  const config = (json, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(json) });
+  const banner = (page) => page.getByTestId('connection-banner');
+  try {
+    tokens.rider = await verify(phones[0]);
+    const user = (await call('PATCH', '/v1/me', { firstName: 'Conexión' }, tokens.rider)).user;
+    tokens.driverAsRider = await verify(phones[1]);
+    await call('PATCH', '/v1/me', { firstName: 'Chofer' }, tokens.driverAsRider);
+    tokens.driver = (await call('POST', '/v1/driver/auth/from-passenger', {}, tokens.driverAsRider)).token;
+    await call('PUT', '/v1/driver/profile', { firstName: 'Chofer', lastName: 'Conexión', rideType: 'auto', vehicle: { make: 'Fiat', model: 'Cronos', color: 'Gris', colorHex: '#9CA3AF', plate: 'AC456DE' } }, tokens.driver);
+    const me = await call('GET', '/v1/driver/me', undefined, tokens.driver);
+    // Sesiones que ya no sirven (lo que pasa cuando una sesión vence o se revoca): se abren aparte y se cierran por API.
+    const expiredRider = await verify(phones[2]);
+    await call('DELETE', '/v1/me', undefined, expiredRider); // cuenta eliminada: su sesión deja de servir
+    const expiredDriver = (await call('POST', '/v1/driver/auth/from-passenger', {}, tokens.driverAsRider)).token;
+    await call('POST', '/v1/driver/auth/logout', {}, expiredDriver);
+    const riderSession = { token: tokens.rider, user };
+
+    // A. La configuración pública exige una versión mayor
+    {
+      const h = await open();
+      const { page } = h;
+      try {
+        await h.context.route('**/v1/app/config', (route) => route.fulfill(config({ minVersion: '9.0.0', latestVersion: '9.0.0', storeUrl: 'https://apps.apple.com/ar/app/id1' })));
+        await seed(h, riderSession, 'movi.session');
+        await page.goto(`${BASE}/home`);
+        await h.wait('Actualizá MOVI', 40000);
+        h.check((await page.getByText(/Necesitás la 9\.0\.0/).count()) > 0, 'dice qué versión hace falta');
+        h.check((await page.getByRole('button', { name: /Actualizar ahora/ }).count()) > 0, 'ofrece el botón para actualizar');
+        const covers = await page.evaluate(() => { const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return Boolean(el?.closest('[data-testid="update-required"]')); });
+        h.check(covers, 'la pantalla tapa la app: lo que está abajo no se puede tocar');
+        await h.shot('conn-1-actualizar', 400);
+        await h.tap(page.getByRole('button', { name: 'Ya actualicé' }));
+        await page.waitForTimeout(1200);
+        h.check((await page.getByText('Actualizá MOVI').filter({ visible: true }).count()) > 0, 'si la exigencia sigue, "Ya actualicé" no la saca');
+        await h.context.unroute('**/v1/app/config');
+        await h.context.route('**/v1/app/config', (route) => route.fulfill(config({ minVersion: null, latestVersion: null, storeUrl: null })));
+        await h.tap(page.getByRole('button', { name: 'Ya actualicé' }));
+        await page.getByText('Actualizá MOVI').first().waitFor({ state: 'hidden', timeout: 15000 });
+        h.check(true, 'cuando la exigencia se quita, "Ya actualicé" devuelve la app');
+      } catch (e) {
+        problems.push(`connection A: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-A', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+
+    // B. Un 426 sin la configuración
+    {
+      const h = await open();
+      const { page } = h;
+      try {
+        await h.context.route('**/v1/app/config', (route) => route.fulfill(config({ error: { code: 'internal', message: 'x' } }, 500)));
+        await h.context.route('**/v1/me', (route) => route.fulfill(config({ error: { code: 'upgrade_required', message: 'Hay una versión nueva de MOVI. Actualizá la app para seguir usándola.' } }, 426)));
+        await seed(h, riderSession, 'movi.session');
+        await page.goto(`${BASE}/home`);
+        await h.wait('Actualizá MOVI', 40000);
+        h.check((await page.getByText(/ya no se puede usar/).count()) > 0, 'sin la configuración muestra el texto general');
+        h.check((await page.getByText(/Buscá MOVI en la App Store/).count()) > 0, 'sin enlace pide buscar la app en la tienda');
+        await h.shot('conn-2-actualizar-sin-configuracion', 400);
+      } catch (e) {
+        problems.push(`connection B: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-B', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+
+    // C. Sin conexión, y una consulta colgada
+    {
+      const h = await open();
+      const { page } = h;
+      try {
+        await seed(h, riderSession, 'movi.session');
+        await page.goto(`${BASE}/home`);
+        await h.wait('¿A dónde vamos?', 40000);
+        await page.waitForTimeout(2000);
+        h.check((await banner(page).count()) === 0, 'con conexión no hay aviso');
+        await h.context.setOffline(true);
+        await banner(page).waitFor({ timeout: 25000 });
+        h.check((await banner(page).innerText()).includes('Sin conexión'), 'sin conexión aparece el aviso');
+        await h.shot('conn-3-sin-conexion', 400);
+        await h.context.setOffline(false);
+        await banner(page).waitFor({ state: 'hidden', timeout: 25000 });
+        h.check(true, 'al volver la conexión el aviso se va solo');
+      } catch (e) {
+        problems.push(`connection C: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-C', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+    {
+      const h = await open();
+      const { page } = h;
+      try {
+        let hung = 0;
+        await h.context.route('**/v1/me', () => { hung++; }); // la consulta no responde nunca
+        await seed(h, riderSession, 'movi.session');
+        await page.goto(`${BASE}/home`);
+        await h.wait('¿A dónde vamos?', 40000);
+        await page.waitForTimeout(19000); // la consulta se corta a los 15 s
+        h.check(hung >= 1, 'la consulta colgada se hizo');
+        h.check((await banner(page).count()) === 0, 'una consulta colgada con el resto funcionando no enciende "sin conexión"');
+        h.check((await page.getByText('¿A dónde vamos?').filter({ visible: true }).count()) > 0, 'y la app sigue usable');
+      } catch (e) {
+        problems.push(`connection C2: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-C2', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+
+    // D. Sesión vencida: pasajero y conductor
+    {
+      const h = await open();
+      const { page } = h;
+      try {
+        await seed(h, { token: expiredRider, user }, 'movi.session');
+        await page.goto(`${BASE}/home`);
+        await h.wait('Tu sesión venció', 40000);
+        await h.shot('conn-4-sesion-vencida-pasajero', 300);
+        await page.waitForTimeout(500);
+        h.check(!(await h.store('movi.session'))?.token, 'la sesión vencida del pasajero se cerró');
+        await h.tap(page.getByLabel('Tu cuenta'));
+        await h.wait('Entrá con tu celular', 20000);
+        h.check(true, 'queda como invitado y puede volver a ingresar');
+      } catch (e) {
+        problems.push(`connection D pasajero: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-D1', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+    {
+      const h = await open();
+      const { page } = h;
+      try {
+        await seed(h, { token: expiredDriver, account: me.account, driver: me.driver }, 'movi-conductor.session', 'driver');
+        await page.goto(`${BASE}/driver/home`);
+        await h.wait('Tu sesión venció', 40000);
+        await page.waitForTimeout(1500);
+        h.check(!(await h.store('movi-conductor.session'))?.token, 'la sesión vencida del conductor se cerró');
+        h.check(!h.path().startsWith('/driver/home'), `el conductor sale de su pantalla y vuelve al ingreso (${h.path()})`);
+        await h.shot('conn-5-sesion-vencida-conductor', 400);
+      } catch (e) {
+        problems.push(`connection D conductor: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-D2', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+
+    // E. Pantalla chica y modo oscuro
+    {
+      const h = await open({ viewport: { width: 320, height: 568 }, scheme: 'dark' });
+      const { page } = h;
+      try {
+        await h.context.route('**/v1/app/config', (route) => route.fulfill(config({ minVersion: '9.0.0', latestVersion: '9.0.0', storeUrl: 'https://apps.apple.com/ar/app/id1' })));
+        await seed(h, riderSession, 'movi.session');
+        await page.goto(`${BASE}/home`);
+        await h.wait('Actualizá MOVI', 40000);
+        await page.waitForTimeout(500);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        h.check(over <= 1, `pantalla de actualización a 320x568 sin desborde horizontal (${over}px)`);
+        const box = await page.getByRole('button', { name: /Actualizar ahora/ }).first().boundingBox();
+        h.check(Boolean(box) && box.y + box.height <= 568, 'el botón queda dentro de la pantalla chica');
+        await h.shot('conn-6-actualizar-chico-oscuro', 300);
+      } catch (e) {
+        problems.push(`connection E: ${e.message.split('\n')[0]}`);
+        await h.shot('conn-error-E', 100).catch(() => {});
+      }
+      await h.browser.close();
+    }
+  } finally {
+    log('limpieza connection: conductor', await del('/v1/driver/me', tokens.driver).catch((e) => e.message), '| pasajeros', await del('/v1/me', tokens.rider).catch((e) => e.message), await del('/v1/me', tokens.driverAsRider).catch((e) => e.message));
+  }
+}
+
+/**
  * Ingreso con Google y Apple (R-036), con la app web en modo de prueba (EXPO_PUBLIC_SOCIAL_TEST=1: configuración
  * `app-web-ux-social`, puerto 8086; pasar APP_URL). Los botones devuelven un token que deja puesto el guion y las
  * respuestas de /v1/auth/social se simulan: acá se prueba la interfaz y lo que la app le manda a la API. La verificación
@@ -1673,6 +1880,7 @@ async function phaseSocial() {
 const run = {
   report: phaseReport,
   block: phaseBlock,
+  connection: phaseConnection,
   social: phaseSocial,
   welcome: phaseWelcome,
   'demo-aviso': phaseDemoNotice,
@@ -1698,4 +1906,4 @@ log(problems.length ? `PROBLEMAS (${problems.length}):` : 'SIN PROBLEMAS');
 for (const p of problems) log('  -', p);
 // El 400 del PIN incorrecto es esperado: es la prueba negativa.
 // Esperados: el 400 del PIN incorrecto, los 409 de api-errors y los cortes de red provocados a propósito.
-process.exitCode = problems.some((p) => !/400 \(Bad Request\)|409 \(Conflict\)|ERR_FAILED/.test(p) && !(PHASES.includes('social') && p.includes('401 (Unauthorized)'))) ? 1 : 0;
+process.exitCode = problems.some((p) => !/400 \(Bad Request\)|409 \(Conflict\)|ERR_FAILED/.test(p) && !(PHASES.includes('social') && p.includes('401 (Unauthorized)')) && !(PHASES.includes('connection') && /401 \(Unauthorized\)|426|500 \(Internal|ERR_INTERNET_DISCONNECTED/.test(p))) ? 1 : 0;
