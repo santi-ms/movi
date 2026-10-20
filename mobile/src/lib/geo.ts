@@ -60,6 +60,34 @@ export function remainingPath(path: LatLng[], from: LatLng): LatLng[] {
   return [from, ...path.slice(best + 1)];
 }
 
+/**
+ * Acerca el punto a la calle: lo lleva al punto más cercano de la ruta si está a menos de `maxM` metros.
+ * El GPS puede caer dentro de una manzana o un edificio (adentro de una casa, rebotes entre construcciones) y el auto
+ * se dibujaría arriba de un edificio; la ruta sale del mapa de calles, así que el punto queda sobre la calle.
+ * Más lejos que eso (por ejemplo, el conductor se salió de la ruta) se devuelve el punto original.
+ */
+export function snapToPath<T extends LatLng>(point: T | null, path: LatLng[], maxM = 60): T | null {
+  if (!point || path.length < 2) return point;
+  const mPerDegLat = 110_540;
+  const mPerDegLng = 111_320 * Math.cos((point.lat * Math.PI) / 180);
+  const toXY = (p: LatLng) => ({ x: (p.lng - point.lng) * mPerDegLng, y: (p.lat - point.lat) * mPerDegLat });
+  let best: { x: number; y: number; d: number } | null = null;
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = toXY(path[i]!);
+    const b = toXY(path[i + 1]!);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / len2));
+    const x = a.x + t * dx;
+    const y = a.y + t * dy;
+    const d = Math.hypot(x, y);
+    if (!best || d < best.d) best = { x, y, d };
+  }
+  if (!best || best.d > maxM) return point;
+  return { ...point, lat: point.lat + best.y / mPerDegLat, lng: point.lng + best.x / mPerDegLng };
+}
+
 export const toMapCoord = (p: LatLng) => ({ latitude: p.lat, longitude: p.lng });
 
 /** Normaliza una ruta a un cuadro WxH (para miniaturas en SVG del historial). */
