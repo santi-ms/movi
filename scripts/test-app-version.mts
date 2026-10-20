@@ -1,7 +1,7 @@
 // Prueba de la parte pura de la versión mínima y del estado de conexión de la app. Se corre con: cd api && npx tsx ../scripts/test-app-version.mts
 import assert from 'node:assert/strict';
 import { isOlder, parseVersion } from '../mobile/src/lib/app-version.ts';
-import { net, useAppStatus } from '../mobile/src/store/app-status.ts';
+import { net, setConnectionProbe, useAppStatus } from '../mobile/src/store/app-status.ts';
 
 let checks = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); checks++; };
@@ -32,6 +32,17 @@ ok(get().offline && notified === 1, 'sin conexión se marca una sola vez');
 net.reachable();
 ok(!get().offline && notified === 2, 'al responder la API vuelve la conexión');
 off();
+
+// Con la comprobación registrada, una consulta fallida no marca sin conexión por sí sola: decide la comprobación
+let probes = 0;
+setConnectionProbe(() => { probes++; });
+net.unreachable();
+ok(probes === 1 && !get().offline, 'una consulta fallida pide comprobar y no marca sin conexión sola');
+get().setOffline(true);
+ok(get().offline, 'la comprobación fallida marca sin conexión');
+net.reachable();
+ok(!get().offline, 'cualquier respuesta de la API quita el aviso');
+setConnectionProbe(null);
 
 // Actualización obligatoria: 426 sin datos primero, la configuración completa después, y un nuevo 426 no pierde lo ya sabido
 net.upgradeRequired();
