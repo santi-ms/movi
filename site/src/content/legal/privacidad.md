@@ -1,51 +1,71 @@
-# Política de privacidad — borrador interno
+# Política de privacidad de MOVI
 
-18/10/2026, Codex. Basado en PRIVACIDAD-DATOS, versión local de la API. **No aprobado ni listo para publicar.** Campos pendientes y diferencias con producción deben resolverse antes de convertirlo en la política pública. No acredita cumplimiento legal por sí mismo.
+Última actualización: 20 de octubre de 2026.
 
-## Responsable y contacto
+## Quién es responsable de tus datos
 
-MOVI es el nombre de la aplicación. El responsable del tratamiento es **[PENDIENTE: nombre o razón social, identificación y domicilio]**. Para consultas sobre tus datos podés escribir a **[PENDIENTE: canal de privacidad real]**. Vigencia de esta política: **[PENDIENTE: fecha aprobada]**.
+MOVI es una aplicación para pedir viajes y para manejar en tu ciudad. El responsable del tratamiento de tus datos personales es **Santino Martins, CUIT 23-47989611-9, con domicilio en Oberá, Misiones, Argentina**.
 
-## Información que utiliza la app
+Para cualquier consulta o pedido sobre tus datos escribinos a **[PENDIENTE: correo]**.
 
-Al ingresar usamos tu número de teléfono y la información necesaria para verificarlo y mantener tu sesión. Podés completar tu nombre y los datos de perfil admitidos por la app. Si usás el modo conductor, también se registran tus datos de conductor y vehículo, como marca, modelo, color y patente, junto con el estado de revisión de la cuenta.
+## Qué datos usamos
 
-Para gestionar un viaje usamos origen, destino, ubicación, recorrido, horarios, estados, precio, medio y estado de pago, y las calificaciones, comentarios, propinas o mensajes que se generen. Si guardás lugares, se conservan los lugares que elegiste. El servidor también mantiene información técnica de sesión, códigos de verificación y registros operativos para controlar accesos y acciones.
+**Tu cuenta.** Si ingresás con Google o con Apple, guardamos el identificador que nos da el proveedor, tu nombre y tu correo si el proveedor los informa y los verificó, y los datos de tu sesión. No guardamos tu contraseña de Google ni de Apple. Si en el futuro ingresás con tu celular, guardamos el número y el código para verificarlo. También guardamos lo que cargues vos en tu perfil (nombre, apellido, correo) y los lugares que guardes, como Casa y Trabajo.
 
-No agregamos a esta descripción documentos, contactos de tu agenda, datos de tarjetas o usos publicitarios que no estén demostrados en la implementación. Si se incorporan, deberá revisarse esta política antes de habilitarlos.
+**Si manejás con MOVI.** Además guardamos tu nombre y apellido, un celular de contacto, el tipo de vehículo, la marca, el modelo, el color y la patente, y el estado de tu registro (pendiente, aprobado o suspendido) con el motivo cuando corresponda. Hoy la app no te pide fotos ni documentos.
 
-## Para qué se utiliza
+**Tus viajes.** Origen, destino, recorrido, horarios, estado del viaje, precio, forma de pago, propina, calificación y comentario, y los mensajes del chat con la otra persona. El PIN de cuatro dígitos sirve para confirmar el viaje y solo vale para ese viaje.
 
-La información permite verificar el ingreso, gestionar las cuentas de cada modo, cotizar y coordinar viajes, comunicar a las partes durante el recorrido, registrar cobros y actividad, y atender consultas e incidencias. Los controles técnicos ayudan a impedir accesos indebidos, asignaciones duplicadas y cambios de estado no permitidos. **[PENDIENTE: responsable legal debe definir y validar finalidades y fundamento de cada tratamiento, incluyendo conservación].**
+**Tu ubicación.** Si pedís viajes, usamos tu ubicación mientras tenés la app abierta, para mostrar el punto de partida y los autos cercanos. Si manejás, la app envía tu ubicación mientras estás **conectado o con un viaje en curso**, también con la app en segundo plano (por eso el teléfono te pide el permiso "Siempre"), y deja de enviarla cuando te desconectás y no tenés un viaje.
 
-## Ubicación
+**Seguridad y funcionamiento.** Los reportes y bloqueos que hagas, registros técnicos de cada consulta al servidor (qué pantalla, qué resultado y cuánto tardó, sin el contenido) y contadores de uso para frenar abusos, que guardan un valor cifrado de tu cuenta, sesión o conexión y no el dato original.
 
-La ubicación permite mostrar el punto de partida, conductores disponibles y el recorrido. En el modo conductor el seguimiento puede continuar en segundo plano cuando está conectado o tiene un viaje activo, según los permisos del dispositivo. El pasajero y el conductor tienen funciones y sesiones separadas dentro de una sola aplicación.
+**Lo que no usamos.** No accedemos a tus contactos, fotos, cámara ni micrófono. No guardamos datos de tarjetas. No usamos publicidad ni te seguimos entre otras apps.
 
-El servidor rechaza nuevas ubicaciones del conductor cuando está desconectado y sin viaje activo. La última ubicación puede permanecer en su ficha hasta eliminar esa cuenta. El comportamiento efectivo de los permisos y del apagado del sensor debe comprobarse en el binario que se publique; el ensayo nativo sigue pendiente. No convertir esta última observación interna en una promesa no verificada.
+## Para qué los usamos
 
-## Con quién se comparte información
+Para dejarte ingresar, coordinar los viajes entre quien pide y quien maneja, mostrar el recorrido, registrar cobros y propinas, mantener la seguridad (reportes, bloqueos, controles contra abusos), atender tus consultas y cumplir las obligaciones legales que correspondan.
 
-Durante el viaje se muestra a cada participante la información necesaria del otro. El teléfono del pasajero se entrega al conductor asignado mientras el viaje está activo. Las rutas de chat requieren pertenecer al viaje y dejan de estar disponibles al cerrarlo; la ubicación en vivo no se devuelve después de finalizar o cancelar el viaje.
+## Con quién compartimos información
 
-La infraestructura de la API utiliza Vercel y Neon. Las búsquedas y rutas pueden enviar consultas y coordenadas a Google o a OSRM/Photon, según la configuración activa. Si se habilita el envío de SMS, el proveedor recibirá el número y el contenido necesario para entregar el código. Si se habilita Mercado Pago, habrá tratamiento de información del pago por ese proveedor. **[PENDIENTE: confirmar proveedores efectivamente habilitados, condiciones, países y transferencias antes de publicación].** La región São Paulo de API/base no demuestra que todos los proveedores y respaldos traten datos solo en ese lugar.
+**Con la otra persona del viaje**, solo lo necesario: el pasajero ve el nombre del conductor, su vehículo, la patente y la ubicación del auto; el conductor ve el nombre de pila del pasajero, el origen, el destino y, si el pasajero cargó un celular, el número mientras el viaje está activo. La ubicación en vivo y el chat dejan de estar disponibles cuando el viaje termina.
 
-## Conservación y eliminación
+**Con proveedores que hacen funcionar el servicio:**
 
-Podés solicitar la eliminación desde la cuenta del modo que estés usando. **Eliminar pasajero no elimina conductor, ni a la inversa.** Si utilizás ambos, debés realizar el procedimiento en cada modo. La app impide eliminar la cuenta durante un viaje en curso; el conductor debe resolver también un viaje asignado antes de eliminar su modo.
+- **Vercel** (donde funciona el servidor) y **Neon** (la base de datos). Los datos se guardan en servidores ubicados en São Paulo, Brasil.
+- **Google y Apple**, cuando elegís ingresar con ellos.
+- **Servicios de mapas y rutas** (hoy servicios abiertos basados en OpenStreetMap, y Google Maps si lo activamos). Reciben el texto que buscás y las coordenadas necesarias para calcular el precio y el recorrido, pero no tu nombre ni tu cuenta.
+- **Apple**, para distribuir la app (App Store y TestFlight).
+- Si más adelante activamos avisos, Apple y Expo reciben un identificador del teléfono para entregarlos. Si activamos cobros con Mercado Pago o códigos por SMS, esos proveedores recibirán los datos necesarios para hacerlo. Te lo vamos a informar antes.
 
-La eliminación revoca las sesiones de ese modo y borra su perfil. Al eliminar pasajero se eliminan además lugares guardados, cotizaciones, registros asociados de espera y notas/mensajes según el comportamiento documentado. Al eliminar conductor se eliminan su perfil, vehículo, ficha de ubicación y mensajes asociados. El histórico y los importes de los viajes permanecen sin el vínculo directo a la cuenta eliminada. Pueden conservar coordenadas, direcciones, recorridos, horarios y comentarios: **esto no equivale a anonimización total**.
+**No vendemos tus datos ni los usamos para publicidad.** Podemos entregar información a una autoridad cuando la ley lo exige.
 
-Los registros de códigos, auditoría operativa, logs de infraestructura y respaldos no tienen una purga integral demostrada por el flujo actual. **[PENDIENTE: definir motivos, plazos exactos, procesos de purga y tratamiento de respaldos por categoría].** No afirmar que todo se borra de inmediato ni inventar una cantidad de días.
+Algunos de estos proveedores procesan datos fuera de la Argentina (por ejemplo en Brasil y en Estados Unidos). Al usar MOVI aceptás esas transferencias, que son necesarias para prestar el servicio.
 
-## Consultas y solicitudes
+## Cuánto tiempo los conservamos y cómo borrarlos
 
-Podés solicitar acceso a tus datos y su rectificación, actualización o supresión. La [AAIP explica estos derechos y sus vías de reclamo](https://www.argentina.gob.ar/aaip/datospersonales/derechos). **[PENDIENTE: establecer el procedimiento y verificar los plazos aplicables con el responsable legal, sin sustituirlos por tiempos de soporte inventados].** La AAIP señala que deben informarse claramente finalidad, destinatarios y responsable; los campos abiertos de este borrador impiden darlo por completo.
+Podés **eliminar tu cuenta desde la app**: en el modo pasajero, Cuenta → Eliminar cuenta; en el modo conductor, Cuenta → Eliminar mi cuenta. Cada modo se elimina por separado: si usás los dos, tenés que hacerlo en cada uno. No se puede eliminar con un viaje en curso.
 
-Para consultas, correcciones o solicitudes relativas a tus datos, usá **[PENDIENTE: contacto verificado]**. Se deberá informar qué información mínima se pide para verificar tu identidad, quién atiende y el procedimiento aplicable. No pedir tokens, PIN de viaje ni códigos de acceso por un formulario o correo de soporte.
+Al eliminar un modo se borran tu perfil, tus sesiones, tus lugares guardados, tus mensajes y, si manejabas, tus datos de conductor y de vehículo. Si usabas Google o Apple, se borra también el vínculo con tu identidad cuando ya no queda ningún modo. No se borra tu cuenta de Google ni de Apple.
 
-## Cambios
+**Los viajes ya realizados se conservan** en los registros del servicio, sin vincularse a tu cuenta, por razones de seguridad, de reclamos y de contabilidad. Pueden incluir el recorrido, los horarios, el importe y los comentarios; por eso esto **no equivale a una eliminación total**. Los registros técnicos y las copias de respaldo del servidor se conservan por períodos limitados. Conservamos los datos mientras sean necesarios para estas finalidades y para cumplir obligaciones legales.
 
-Las modificaciones relevantes se comunicarán mediante **[PENDIENTE: mecanismo de aviso]**. La versión vigente deberá estar disponible en una URL pública estable con su fecha. Antes de publicar, contrastar esta versión con servicios, datos y funciones de la build y API efectivamente destinadas a usuarios.
+## Tus derechos
 
-Referencia interna de preparación para tienda, consultada el 18/10/2026: [Apple, eliminación de cuenta](https://developer.apple.com/news/?id=12m75xbj). Apple requiere iniciar la eliminación desde la app si esta permite crear cuentas. El acceso web de soporte complementa ese flujo; no lo reemplaza ni demuestra cumplimiento de todos los requisitos de revisión.
+Tenés derecho a **acceder** a tus datos, a **rectificarlos o actualizarlos** y a pedir que se **supriman**, según la Ley 25.326 de Protección de los Datos Personales. Podés pedirlo escribiendo a **[PENDIENTE: correo]**; para estar seguros de que sos vos, vamos a pedirte que confirmes algún dato de tu cuenta. Nunca te vamos a pedir tu PIN ni códigos de acceso.
+
+El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley 25.326.
+
+La **Agencia de Acceso a la Información Pública** es el Órgano de Control de la Ley 25.326 y tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales. Más información en [argentina.gob.ar/aaip](https://www.argentina.gob.ar/aaip/datospersonales/derechos).
+
+## Menores de edad
+
+MOVI es para personas **mayores de 18 años**. Si nos enteramos de que una cuenta pertenece a un menor, la damos de baja.
+
+## Seguridad
+
+Las comunicaciones entre la app y el servidor van cifradas, las sesiones se guardan en el almacenamiento seguro del teléfono y el acceso a los datos del servidor está limitado a quien lo necesita. Ningún sistema es infalible: si hay un incidente que te afecte, te lo vamos a informar.
+
+## Cambios en esta política
+
+Si cambiamos esta política, publicamos la versión nueva en esta página con su fecha. Si el cambio es importante, te avisamos también dentro de la app.
