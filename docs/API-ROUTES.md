@@ -86,6 +86,10 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/ops/tariffs` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
 | GET | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
 | POST | `/v1/ops/coverage` | Tarifas y cobertura solo admin; auditor�a | `api/src/routes/operations-tariffs.ts` |
+| POST | `/v1/push/devices` | Pasajero, dispositivo propio | `api/src/routes/push.ts` |
+| DELETE | `/v1/push/devices/:deviceId` | Pasajero, dispositivo propio | `api/src/routes/push.ts` |
+| POST | `/v1/driver/push/devices` | Conductor, dispositivo propio | `api/src/routes/push.ts` |
+| DELETE | `/v1/driver/push/devices/:deviceId` | Conductor, dispositivo propio | `api/src/routes/push.ts` |
 | POST | `/v1/ops/auth/social` | Apagado; alta social solo pruebas locales autorizadas | `api/src/routes/operations-auth.ts` |
 | POST | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
 | GET | `/v1/driver/documents` | Conductor autenticado y propiedad | `api/src/routes/private-documents.ts` |
