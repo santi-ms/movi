@@ -46,7 +46,7 @@ function OptionRow({ option, selected, onPress, index, now, compact }: { option:
   const arrival = eta ? clock(new Date(now + eta * 60_000)) : null;
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * 60).springify().damping(18)} layout={LinearTransition.springify().damping(20)}>
+    <Animated.View entering={FadeInDown.delay(index * 60).springify().stiffness(220).damping(30)} layout={LinearTransition.springify().stiffness(220).damping(30)}>
       <PressableScale
         onPress={onPress}
         feedback="select"
@@ -112,7 +112,7 @@ export function OptionsPanel(p: Props) {
       </View>
 
       {p.needsOrigin ? (
-        <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.originGate}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.originGate}>
           <View style={[styles.originCard, { backgroundColor: t.infoSoft }]}>
             <Illustration name="location-unavailable" width={64} />
             <View style={styles.flex}>
@@ -127,7 +127,7 @@ export function OptionsPanel(p: Props) {
       ) : (
         <>
 
-      <Animated.View layout={LinearTransition.springify()} style={styles.options}>
+      <Animated.View layout={LinearTransition.springify().stiffness(220).damping(30)} style={styles.options}>
         {p.loading && !p.quote
           ? [0, 1, 2].map((i) => (
               <View key={i} style={styles.skeletonRow}>

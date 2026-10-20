@@ -46,7 +46,7 @@ export default function Permissions() {
           <Navigation size={42} color={brand.ink} fill={brand.ink} strokeWidth={1.6} />
         </View>
       </View>
-      <Animated.View entering={FadeInDown.delay(120).springify()} style={styles.copy}>
+      <Animated.View entering={FadeInDown.delay(120).springify().stiffness(220).damping(30)} style={styles.copy}>
         <Text variant="title1" align="center" accessibilityRole="header">
           Activá tu ubicación
         </Text>
@@ -54,7 +54,7 @@ export default function Permissions() {
           Así te encontramos el conductor más cercano y no tenés que escribir desde dónde salís. Solo la usamos mientras usás MOVI.
         </Text>
       </Animated.View>
-      <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.actions}>
+      <Animated.View entering={FadeInDown.delay(200).springify().stiffness(220).damping(30)} style={styles.actions}>
         <Button title="Permitir ubicación" onPress={allow} testID="permissions-allow" />
         <Button title="Ahora no" variant="ghost" onPress={done} />
       </Animated.View>

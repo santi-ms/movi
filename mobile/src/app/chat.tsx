@@ -93,7 +93,7 @@ export default function ChatScreen() {
         renderItem={({ item }) => {
           const mine = item.sender === 'rider';
           return (
-            <Animated.View entering={FadeInUp.springify().damping(18)} style={[styles.bubbleRow, mine && styles.mineRow]}>
+            <Animated.View entering={FadeInUp.springify().stiffness(220).damping(30)} style={[styles.bubbleRow, mine && styles.mineRow]}>
               <View
                 style={[
                   styles.bubble,
@@ -113,7 +113,7 @@ export default function ChatScreen() {
         }}
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickRow} contentContainerStyle={styles.quick} keyboardShouldPersistTaps="handled">
+      <ScrollView horizontal alwaysBounceHorizontal={false} showsHorizontalScrollIndicator={false} style={styles.quickRow} contentContainerStyle={styles.quick} keyboardShouldPersistTaps="handled">
         {QUICK.map((q) => (
           <PressableScale key={q} onPress={() => submit(q)} style={[styles.quickChip, { borderColor: t.borderStrong }]}>
             <Text variant="subhead" weight="semibold">

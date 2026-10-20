@@ -118,7 +118,7 @@ export default function CodeScreen() {
       </View>
 
       <View style={styles.body}>
-        <Animated.View entering={FadeInDown.springify()} style={styles.titles}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.titles}>
           <Text variant="title1" accessibilityRole="header">
             Ingresá el código
           </Text>
@@ -140,7 +140,7 @@ export default function CodeScreen() {
                     { backgroundColor: t.bgSubtle, borderColor: error ? t.danger : active ? t.text : 'transparent' },
                   ]}>
                   {char ? (
-                    <Animated.View entering={ZoomIn.springify().damping(12)}>
+                    <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30)}>
                       <Text variant="title1" tabular>
                         {char}
                       </Text>
@@ -177,7 +177,7 @@ export default function CodeScreen() {
         ) : null}
 
         {devCode ? (
-          <Animated.View entering={FadeInDown.delay(200).springify()}>
+          <Animated.View entering={FadeInDown.delay(200).springify().stiffness(220).damping(30)}>
             <PressableScale onPress={() => onChange(devCode)} style={[styles.dev, { backgroundColor: t.accentSoft }]}>
               <FlaskConical size={18} color={t.text} />
               <View style={styles.devText}>

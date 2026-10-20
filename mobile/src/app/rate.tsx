@@ -79,10 +79,10 @@ export default function RateScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: t.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8, paddingBottom: 24 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8, paddingBottom: 24 }]} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <Celebrate />
-          <Animated.View entering={FadeInDown.delay(500).springify()} style={styles.heroText}>
+          <Animated.View entering={FadeInDown.delay(500).springify().stiffness(220).damping(30)} style={styles.heroText}>
             <Text variant="title1" align="center" accessibilityRole="header">
               ¡Llegaste!
             </Text>
@@ -92,7 +92,7 @@ export default function RateScreen() {
           </Animated.View>
         </View>
 
-        <Animated.View entering={FadeInDown.delay(620).springify()}>
+        <Animated.View entering={FadeInDown.delay(620).springify().stiffness(220).damping(30)}>
           <Card style={styles.card}>
             {ride ? (
               <>
@@ -134,7 +134,7 @@ export default function RateScreen() {
           </Card>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(720).springify()} layout={LinearTransition.springify()} style={styles.rateBlock}>
+        <Animated.View entering={FadeInDown.delay(720).springify().stiffness(220).damping(30)} layout={LinearTransition.springify().stiffness(220).damping(30)} style={styles.rateBlock}>
           {d ? <Avatar firstName={d.firstName} lastName={d.lastName} size={64} /> : null}
           <Text variant="title3" align="center">
             ¿Cómo estuvo tu viaje{d ? ` con ${d.firstName}` : ''}?

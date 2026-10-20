@@ -60,6 +60,19 @@ export default function Home() {
 
   const loc = useCurrentLocation();
   const origin = useOrigin(loc.coords);
+
+  // Si el mapa se abre sin que se haya decidido el permiso (por ejemplo, al volver del modo conductor, que no pasa por
+  // "Activá tu ubicación"), se pide acá una sola vez. En la web lo decide el navegador cuando hace falta.
+  const askedLocation = usePrefs((s) => s.askedLocation);
+  const markLocationAsked = usePrefs((s) => s.markLocationAsked);
+  const askLocationOnce = useEffectEvent(async () => {
+    markLocationAsked();
+    await Location.requestForegroundPermissionsAsync().catch(() => null);
+    loc.refresh();
+  });
+  useEffect(() => {
+    if (Platform.OS !== 'web' && !askedLocation && loc.permission === 'undetermined') askLocationOnce();
+  }, [askedLocation, loc.permission]);
   const { ride, receivedAt } = useLiveRide();
   const activeRide = ride && ACTIVE.includes(ride.status) ? ride : null;
 

@@ -79,7 +79,7 @@ export function Screen({ title, subtitle, children, back = 'back', onBack, right
       </View>
 
       {scroll ? (
-        <Animated.ScrollView
+        <Animated.ScrollView alwaysBounceVertical={false}
           onScroll={onScroll}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"

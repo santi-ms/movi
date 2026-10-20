@@ -87,7 +87,7 @@ export function MapSheet({ children, visibleHeight, onHeightChange, collapsible 
   return (
     <GestureDetector gesture={pan}>
       <Animated.View
-        layout={Platform.OS === 'web' ? undefined : LinearTransition.springify().damping(motion.sheet.damping).stiffness(motion.sheet.stiffness)}
+        layout={Platform.OS === 'web' ? undefined : LinearTransition.springify().stiffness(220).damping(30).damping(motion.sheet.damping).stiffness(motion.sheet.stiffness)}
         onLayout={onLayout}
         style={[
           styles.sheet,
