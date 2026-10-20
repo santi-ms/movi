@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {sql,call,passenger,driver,ride,cleanup} from './lib/qa.js';
+import {drainPush,drainPushReceipts,type PushMessage} from '../src/services/push.js';
+try{
+ const u=await passenger(),d=await driver(),deviceId=randomUUID(),dt=randomUUID(),token='ExpoPushToken['+randomUUID().replaceAll('-','')+']';
+ assert.equal((await call('/v1/push/devices','',{deviceId,token})).status,401);
+ assert.equal((await call('/v1/push/devices',u.token,{deviceId,token:'bad'})).status,400);
+ assert.equal((await call('/v1/push/devices',u.token,{deviceId,token})).status,200);
+ assert.equal((await call('/v1/driver/push/devices',d.token,{deviceId:dt,token})).status,200);
+ const [p]=await sql`select token_cipher from push_devices where device_id=${deviceId}`;assert.ok(!String(p!.token_cipher).includes(token));
+ const r=await ride(u.id,d.driverId,'accepted');await sql`update rides set status='arrived' where id=${r}`;
+ const sent:PushMessage[]=[];const mock={send:async(m:PushMessage)=>{sent.push(m);return 'ok' as const}};
+ await Promise.all([drainPush(mock),drainPush(mock)]);assert.equal(sent.length,2);assert.equal(new Set(sent.map(m=>m.deliveryId)).size,2);assert.ok(!JSON.stringify(sent.map(m=>m.body)).includes('QA'));
+ await drainPush(mock);assert.equal(sent.length,2);
+ const [baseline]=await sql`select count(*)::int n from push_outbox where event_id in(select id from ride_events where ride_id=${r})`;
+ await assert.rejects(sql.transaction(q=>[q`insert into ride_messages(ride_id,sender,body) values(${r},'rider','QA mensaje privado')`,q`select 1/0`]));
+ const [afterRollback]=await sql`select count(*)::int n from push_outbox where event_id in(select id from ride_events where ride_id=${r})`;assert.equal(afterRollback!.n,baseline!.n);
+ await sql`update rides set status='in_progress' where id=${r}`;await drainPush({send:async()=> 'retry'});
+ const [retry]=await sql`select count(*)::int n from push_outbox where state='pending' and attempts=1 and next_attempt_at>clock_timestamp()`;assert.ok(Number(retry!.n)>=2);
+ await sql`update push_outbox set next_attempt_at=now() where device_id in(select id from push_devices where device_id=any(${[deviceId,dt]}::uuid[])) and state='pending'`;
+ const invalid=await drainPush({send:async()=> 'invalid'});assert.equal(invalid.invalid,2);
+ assert.equal((await call('/v1/push/devices',u.token,{deviceId,token:token.replace('Expo','Exponent')})).status,200);
+ await sql`insert into ride_messages(ride_id,sender,body) values(${r},'driver','QA mensaje privado')`;
+ await drainPush({send:async()=>({ticketId:'mock-ticket'})});
+ await sql`update push_outbox set next_attempt_at=now() where device_id in(select id from push_devices where device_id=${deviceId}) and state='accepted'`;
+ assert.equal((await drainPushReceipts({send:async()=> 'ok',receipt:async()=> 'invalid'})).checked,1);
+ assert.equal((await call('/v1/push/devices',u.token,{deviceId,token})).status,200);
+ await sql`update rides set status='completed',completed_at=now(),final_price=1200 where id=${r}`;
+ await sql`update push_outbox set expires_at=now()-interval '1 second' where device_id in(select id from push_devices where device_id=${deviceId}) and state='pending'`;
+ const before=sent.length;await drainPush(mock);assert.equal(sent.length,before);
+ assert.equal((await call('/v1/auth/logout',u.token)).status,200);assert.equal((await sql`select id from push_devices where device_id=${deviceId}`).length,0);
+ assert.equal((await call('/v1/driver/push/devices/'+dt,d.token,undefined,'DELETE')).status,200);
+ console.log('PUSH PASS: authentication, rotation/encryption, dual modes, transactional outbox, parallel claims, retry, invalidation, expiry and logout');
+}finally{await cleanup();}

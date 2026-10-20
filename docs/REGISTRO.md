@@ -376,3 +376,7 @@ Regresión existente verde: otp 7, sesiones entre modos 6, privacidad HTTP 7, sc
 ## R-040 — Bloque 2, tarifas y cobertura versionadas — Codex, 19/10/2026
 
 Migración 014 aplicada solo en movi_test; 36 tarifas iniciales copiadas exactamente de ride_types, cobertura inicial de cities. Versiones futuras por admin con auditoría, política de cancelación sin cargo y snapshot inmutable quote→ride; fuera de cobertura conserva strict/open explícitos. Evidencia: npm test 48 y tsc verdes; suite tariffs HTTP pasa roles, cargo rechazado, dos altas simultáneas 201/409, límite exacto de vigencia y copia inmutable; 6.004 casos de monotonía/redondeo en un test. No producción, UI ni nuevos precios. Siguiente: outbox push.
+
+## R-041 — Bloque 3, push transaccional — Codex, 19/10/2026
+
+015–016 solo movi_test: registro/cifrado/rotación/baja por modo/dispositivo/sesión, triggers de eventos y limpieza, outbox con dedup/TTL/leases/reintentos y recibos. Proveedor Expo detrás de interfaz, ninguna llamada real ni scheduler activado. Evidencia: 49 unitarias y tsc; suite push con HTTP 401/400/200, tokens separados, dos workers sin doble claim, rollback conjunto, reintentos, expiración, token inválido inmediato y en recibo, logout/baja. Límite documentado: entrega externa puede repetir tras crash; deliveryId estable para cliente, no se promete llegada nativa. Siguiente R-042 pagos simulados.
