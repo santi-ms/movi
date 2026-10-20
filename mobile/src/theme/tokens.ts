@@ -150,8 +150,8 @@ export type TypeVariant = keyof typeof type;
 
 /** Curvas de animación compartidas: todo el producto se mueve igual. */
 export const motion = {
-  snappy: { damping: 22, stiffness: 260, mass: 0.9 },
-  gentle: { damping: 20, stiffness: 160, mass: 1 },
-  bouncy: { damping: 11, stiffness: 220, mass: 0.8 },
+  snappy: { damping: 30, stiffness: 260, mass: 0.9 },
+  gentle: { damping: 24, stiffness: 160, mass: 1 },
+  bouncy: { damping: 20, stiffness: 220, mass: 0.8 },
   sheet: { damping: 26, stiffness: 230, mass: 1 },
 } as const;

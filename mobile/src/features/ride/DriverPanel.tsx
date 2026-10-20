@@ -58,7 +58,7 @@ export function DriverPanel({ ride, receivedAt, unread, onCancel }: { ride: Ride
   const narrow = useWindowDimensions().width < 360;
 
   return (
-    <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.body}>
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.body}>
       <View style={styles.statusRow}>
         <View style={styles.flex} accessibilityLiveRegion="polite">
           {arrived ? (
@@ -80,7 +80,7 @@ export function DriverPanel({ ride, receivedAt, unread, onCancel }: { ride: Ride
           </Text>
         </View>
         {ride.pin ? (
-          <Animated.View entering={ZoomIn.springify().delay(200)} style={[styles.pin, { backgroundColor: brand.yellow }]} accessibilityLabel={`PIN de seguridad ${ride.pin.split('').join(' ')}. Decíselo al conductor al subir.`}>
+          <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30).delay(200)} style={[styles.pin, { backgroundColor: brand.yellow }]} accessibilityLabel={`PIN de seguridad ${ride.pin.split('').join(' ')}. Decíselo al conductor al subir.`}>
             <Text variant="overline" color={brand.ink} style={styles.pinLabel}>
               PIN
             </Text>
@@ -94,7 +94,7 @@ export function DriverPanel({ ride, receivedAt, unread, onCancel }: { ride: Ride
       <Divider />
 
       <View style={styles.driverRow}>
-        <Animated.View entering={ZoomIn.springify().damping(12).delay(80)}>
+        <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30).delay(80)}>
           <Avatar firstName={d.firstName} lastName={d.lastName} size={56} />
           <View style={[styles.rating, { backgroundColor: t.bgElevated, borderColor: t.border }]}>
             <Star size={11} color={brand.yellowDeep} fill={brand.yellow} />

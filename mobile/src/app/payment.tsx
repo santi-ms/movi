@@ -47,7 +47,7 @@ export default function PaymentSheet() {
                 </Text>
               </View>
               {selected ? (
-                <Animated.View entering={ZoomIn.springify()} style={[styles.check, { backgroundColor: t.primary }]}>
+                <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30)} style={[styles.check, { backgroundColor: t.primary }]}>
                   <Check size={14} color={t.onPrimary} strokeWidth={3} />
                 </Animated.View>
               ) : null}

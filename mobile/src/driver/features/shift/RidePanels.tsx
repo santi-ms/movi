@@ -61,7 +61,7 @@ export function PickupPanel({
 }) {
   const left = ride.approachDistanceM !== null ? ride.approachDistanceM * (1 - (ride.progress ?? 0)) : null;
   return (
-    <Animated.View entering={FadeInDown.springify().damping(18)} style={panelStyles.body}>
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={panelStyles.body}>
       <View style={panelStyles.head} accessibilityLiveRegion="polite">
         <Text variant="overline" color="textTertiary">
           Andá a buscar a {ride.rider.firstName}
@@ -121,7 +121,7 @@ export function WaitingPanel({
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   return (
-    <Animated.View entering={FadeInDown.springify().damping(18)} style={panelStyles.body}>
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={panelStyles.body}>
       <View style={panelStyles.row}>
         <View style={panelStyles.flex}>
           <Text variant="overline" color="textTertiary">
@@ -200,7 +200,7 @@ export function TripPanel({
   const eta = ride.etaS ?? ride.durationS;
 
   return (
-    <Animated.View entering={FadeInDown.springify().damping(18)} style={panelStyles.body}>
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={panelStyles.body}>
       <View style={panelStyles.head} accessibilityLiveRegion="polite">
         <Text variant="overline" color="textTertiary" numberOfLines={1}>
           En viaje a {ride.destination.title}
@@ -247,9 +247,9 @@ export function CollectPanel({ ride, collecting, onCollect }: { ride: DriverRide
   const t = useTheme();
   const [confirming, setConfirming] = useState(false);
   return (
-    <Animated.View entering={FadeInDown.springify().damping(16)} style={panelStyles.body} accessibilityLiveRegion="polite">
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={panelStyles.body} accessibilityLiveRegion="polite">
       <View style={styles.collectHead}>
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.cashIcon, { backgroundColor: t.successSoft }]}>
+        <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30)} style={[styles.cashIcon, { backgroundColor: t.successSoft }]}>
           <Banknote size={30} color={t.success} strokeWidth={2.2} />
         </Animated.View>
         <Text variant="overline" color="textTertiary">

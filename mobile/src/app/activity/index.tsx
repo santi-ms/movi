@@ -23,7 +23,7 @@ function RideRow({ ride, index }: { ride: RideSummary; index: number }) {
   const t = useTheme();
   const done = ride.status === 'completed';
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 40).springify().damping(18)}>
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 40).springify().stiffness(220).damping(30)}>
       <PressableScale
         onPress={() => router.push({ pathname: '/activity/[id]', params: { id: ride.id } })}
         scaleTo={0.985}
@@ -125,7 +125,7 @@ export default function Activity() {
             </View>
           ) : q.isError ? (
             // Sin datos por un error: no decir "todavía no viajaste" cuando no lo sabemos.
-            <Animated.View entering={FadeInDown.springify()} style={styles.empty} accessibilityLiveRegion="polite">
+            <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.empty} accessibilityLiveRegion="polite">
               <Illustration name="offline" width={96} />
               <Text variant="title3">No pudimos cargar tus viajes</Text>
               <Text variant="subhead" color="textSecondary" align="center">
@@ -134,7 +134,7 @@ export default function Activity() {
               <Button title="Reintentar" size="md" icon={RotateCw} onPress={() => q.refetch()} loading={q.isRefetching} style={{ marginTop: 8, alignSelf: 'stretch' }} />
             </Animated.View>
           ) : (
-            <Animated.View entering={FadeInDown.springify()} style={styles.empty}>
+            <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.empty}>
               <Illustration name="empty-history" width={150} />
               <Text variant="title3">Todavía no viajaste</Text>
               <Text variant="subhead" color="textSecondary" align="center">

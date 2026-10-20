@@ -26,7 +26,7 @@ import { brand, radius, useTheme } from '@/theme';
 
 function Group({ title, children, delay = 0 }: { title?: string; children: React.ReactNode; delay?: number }) {
   return (
-    <Animated.View entering={FadeInDown.delay(delay).springify().damping(18)} style={styles.group}>
+    <Animated.View entering={FadeInDown.delay(delay).springify().stiffness(220).damping(30)} style={styles.group}>
       {title ? (
         <Text variant="overline" color="textTertiary" style={styles.groupTitle}>
           {title}
@@ -93,7 +93,7 @@ export default function Account() {
   return (
     <Screen back="close" contentGap={8}>
       {user ? (
-        <Animated.View entering={FadeInDown.springify()} style={styles.profile}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.profile}>
           <Avatar firstName={user.firstName} lastName={user.lastName} size={76} ring={brand.yellow} />
           <View style={styles.flex}>
             <Text variant="title2" numberOfLines={1} accessibilityRole="header">
@@ -111,7 +111,7 @@ export default function Account() {
           </View>
         </Animated.View>
       ) : (
-        <Animated.View entering={FadeInDown.springify()} style={[styles.guest, { backgroundColor: brand.yellow }]}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={[styles.guest, { backgroundColor: brand.yellow }]}>
           <Text variant="title3" color={brand.ink}>
             Entrá con tu celular
           </Text>

@@ -58,13 +58,13 @@ export default function Methods() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.top}>
           <IconButton icon={ChevronLeft} label="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} size={44} />
         </View>
 
         <View style={styles.main}>
-          <Animated.View entering={FadeInDown.springify()} style={styles.titles} accessibilityLiveRegion="polite">
+          <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.titles} accessibilityLiveRegion="polite">
             <Text variant="display" color={brand.ink} accessibilityRole="header">
               ¿Cómo querés{'\n'}ingresar?
             </Text>
@@ -73,7 +73,7 @@ export default function Methods() {
             </Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.options}>
+          <Animated.View entering={FadeInDown.delay(80).springify().stiffness(220).damping(30)} style={styles.options}>
             <SocialButtons mode={driver ? 'driver' : 'rider'} from={from} />
             {showPhone ? (
               <MethodButton label="Continuar con mi celular" tone="outline" icon={<Smartphone size={20} color={brand.ink} strokeWidth={2.3} />} testID="methods-phone" onPress={() => withPhone()} />

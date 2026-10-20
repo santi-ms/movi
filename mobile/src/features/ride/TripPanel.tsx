@@ -36,7 +36,7 @@ export function TripPanel({ ride, receivedAt, unread }: { ride: Ride; receivedAt
   const arrival = clock(new Date(now + left * 1000));
 
   return (
-    <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.body}>
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.body}>
       <View style={styles.head} accessibilityLiveRegion="polite">
         <Text variant="overline" color="textTertiary">
           En viaje a {ride.destination.title}

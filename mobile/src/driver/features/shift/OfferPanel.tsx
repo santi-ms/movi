@@ -54,7 +54,7 @@ export function OfferPanel({ offer, receivedAt, accepting, rejecting, onAccept, 
   const busy = accepting || rejecting;
 
   return (
-    <Animated.View entering={FadeInDown.springify().damping(16)} style={panelStyles.body} accessibilityLiveRegion="assertive">
+    <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={panelStyles.body} accessibilityLiveRegion="assertive">
       <View style={panelStyles.row}>
         <View style={panelStyles.flex}>
           <Text variant="overline" color="textTertiary" accessibilityRole="header">
@@ -65,7 +65,7 @@ export function OfferPanel({ offer, receivedAt, accepting, rejecting, onAccept, 
           </Text>
         </View>
         <Animated.View
-          entering={ZoomIn.springify()}
+          entering={ZoomIn.springify().stiffness(220).damping(30)}
           style={[styles.timer, { borderColor: urgent ? t.danger : t.text }]}
           accessibilityLabel={`Quedan ${seconds} segundos para aceptar`}>
           <Text variant="title2" tabular color={urgent ? 'danger' : 'text'}>

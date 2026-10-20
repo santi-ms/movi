@@ -40,7 +40,7 @@ export default function NameScreen() {
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top + 54 }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.body}>
-        <Animated.View entering={FadeInDown.springify()} style={styles.titles}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.titles}>
           <Text style={styles.wave}>👋</Text>
           <Text variant="title1" accessibilityRole="header">
             ¿Cómo te llamás?
@@ -49,7 +49,7 @@ export default function NameScreen() {
             Así te saluda tu conductor cuando llega.
           </Text>
         </Animated.View>
-        <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.fields}>
+        <Animated.View entering={FadeInDown.delay(80).springify().stiffness(220).damping(30)} style={styles.fields}>
           <TextField
             label="Nombre"
             value={first}
