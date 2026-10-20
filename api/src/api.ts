@@ -22,6 +22,8 @@ import {documentDownloads} from './routes/private-documents.js';
 import {operationsAuth} from './routes/operations-auth.js';
 import {pushDrain} from './middleware/push-drain.js';
 import {blocks} from './routes/blocks.js';
+import {appConfig} from './routes/app-config.js';
+import {appVersionGate} from './middleware/app-version.js';
 
 assertEnv();
 
@@ -37,8 +39,9 @@ app.use(async (c, next) => {
     route: c.req.routePath, status: c.res.status, durationMs: Date.now() - started }));
 });
 app.use(requestSecurity);
-app.use(cors({origin:origin=>originAllowed(origin)?origin:'',allowHeaders:['Authorization','Content-Type'],allowMethods:['GET','POST','PUT','PATCH','DELETE'],exposeHeaders:['X-Request-ID','Retry-After']}));
+app.use(cors({origin:origin=>originAllowed(origin)?origin:'',allowHeaders:['Authorization','Content-Type','X-MOVI-App-Version','X-MOVI-Platform'],allowMethods:['GET','POST','PUT','PATCH','DELETE'],exposeHeaders:['X-Request-ID','Retry-After']}));
 app.use(requestBudget);
+app.use('/v1/*', appVersionGate);
 app.use('/v1/rides/*', pushDrain);
 app.use('/v1/driver/*', pushDrain);
 
@@ -57,6 +60,7 @@ app.route("/v1", geo);
 app.route("/v1/quotes", quotes);
 app.route("/v1/rides", rides);
 app.route("/v1/blocks", blocks);
+app.route("/v1/app", appConfig);
 app.route("/v1/webhooks", webhooks);
 // App MOVI Conductor. El ingreso va primero: el resto de /v1/driver exige sesión de conductor.
 app.route("/v1/driver/auth", driverAuth);

@@ -15,8 +15,8 @@ globalThis.fetch=async(input,init)=>{
  if(url.hostname.endsWith('.neon.tech')||url.hostname==='127.0.0.1')return realFetch(input,init);
  throw Error('External provider forbidden in QA');
 };
-export async function call(path:string,token='',body?:unknown,method='POST'){
- const r=await app.request(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:method==='GET'||method==='HEAD'?undefined:JSON.stringify(body??{})});
+export async function call(path:string,token='',body?:unknown,method='POST',headers:Record<string,string>={}){
+ const r=await app.request(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{}),...headers},body:method==='GET'||method==='HEAD'?undefined:JSON.stringify(body??{})});
  return {status:r.status,body:r.headers.get('content-type')?.includes('application/json')?await r.json() as any:await r.text(),headers:r.headers};
 }
 export async function operator(role:'viewer'|'reviewer'|'admin'){

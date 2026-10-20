@@ -42,6 +42,7 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/rides/:id/pay/mercadopago` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | GET | `/v1/blocks` | Pasajero; solo quien bloqueó | `api/src/routes/blocks.ts` |
 | DELETE | `/v1/blocks/:id` | Pasajero; solo quien bloqueó | `api/src/routes/blocks.ts` |
+| GET | `/v1/app/config` | Público; sin sesión | `api/src/routes/app-config.ts` |
 | POST | `/v1/driver/reapply` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/me` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | PUT | `/v1/driver/profile` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
