@@ -9,7 +9,7 @@ try{
  const inventory=readFileSync('../docs/API-ROUTES.md','utf8');const routes=[...inventory.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)`/gm)];
  for(const [,method,template] of routes){
   const isBridge=template==='/v1/driver/auth/from-passenger'||template==='/v1/auth/from-driver';
-  const protectedRoute=isBridge||template!.startsWith('/v1/ops/')&&!template!.startsWith('/v1/ops/auth/')||template!.startsWith('/v1/me')||template!.startsWith('/v1/rides')||template!.startsWith('/v1/push/')||template!.startsWith('/v1/driver/')&&!template!.startsWith('/v1/driver/auth/')||template!.endsWith('/logout');
+  const protectedRoute=isBridge||template!.startsWith('/v1/ops/')&&!template!.startsWith('/v1/ops/auth/')||template!.startsWith('/v1/me')||template!.startsWith('/v1/rides')||template!.startsWith('/v1/push/')||template!.startsWith('/v1/blocks')||template!.startsWith('/v1/driver/')&&!template!.startsWith('/v1/driver/auth/')||template!.endsWith('/logout');
   if(!protectedRoute){
    const path=template!.replace(/:[a-zA-Z]+/g,id);
    const r=await call(path,'',{},method);assert.ok(r.status<500||[501,503].includes(r.status),method+' '+template+' public hostile/empty body');publicChecked++;continue;

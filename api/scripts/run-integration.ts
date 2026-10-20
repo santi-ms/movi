@@ -31,6 +31,7 @@ scripts.operations = 'scripts/test-operations.ts';
 scripts['ops-login'] = 'scripts/test-ops-login.ts';
 scripts.reports = 'scripts/test-reports.ts';
 scripts['push-delivery'] = 'scripts/test-push-delivery.ts';
+scripts.blocks = 'scripts/test-blocks.ts';
 scripts['review-cleanup'] = 'scripts/cleanup-review-fixtures.ts';
 const script = scripts[process.argv[2] ?? ""];
 if (!script) throw new Error("Elegí passenger, driver, migrate, driver-ui o social");

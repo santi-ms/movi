@@ -17,23 +17,25 @@ export const OFFER_TTL_S = 20;
 export const REAL_SEARCH_TIMEOUT_S = 120;
 
 /** ¿Hay algún conductor real libre cerca? Excluye a los que ya vieron este pedido. */
-export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: string | null = null) {
+export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: string | null = null, riderId: string | null = null) {
   const rows = (await db()`
     select 1 from available_drivers a
     where a.ride_type = ${rideType}
       and (not a.is_review or ${env.mode === 'demo' && !env.demoReviewRides})
       and geo_distance_m(a.last_lat, a.last_lng, ${at.lat}, ${at.lng}) <= ${DISPATCH_RADIUS_M}
       and not exists (select 1 from ride_offers o where o.ride_id = ${rideId}::uuid and o.driver_id = a.id)
+      and not exists (select 1 from user_blocks b where b.rider_id = ${riderId}::uuid and b.driver_id = a.id)
     limit 1
   `) as unknown[];
   return rows.length > 0;
 }
 
 /** Conductores reales libres alrededor de un punto (para el mapa del pasajero). */
-export async function nearbyRealDrivers(center: LatLng) {
+export async function nearbyRealDrivers(center: LatLng, riderId: string | null = null) {
   const rows = (await db()`
     select a.id, a.ride_type, a.last_lat, a.last_lng, a.last_heading,d.last_speed from available_drivers a join drivers d on d.id=a.id
     where (not is_review or ${env.mode === 'demo' && !env.demoReviewRides}) and geo_distance_m(a.last_lat, a.last_lng, ${center.lat}, ${center.lng}) <= 4000
+      and not exists (select 1 from user_blocks b where b.rider_id = ${riderId}::uuid and b.driver_id = a.id)
     limit 20
   `) as { id: string; ride_type: string; last_lat: number; last_lng: number; last_heading: number | null; last_speed:number|null }[];
   return Promise.all(rows.map(async r=>({id:r.id,rideType:r.ride_type,...await displayLocation({lat:r.last_lat,lng:r.last_lng},r.last_heading,r.last_speed)})));
@@ -54,6 +56,7 @@ export async function currentOrNewOffer(driverId: string): Promise<OfferRef | nu
       join drivers d on d.id = r.offer_driver_id join driver_accounts a on a.driver_id = d.id
       where r.offer_driver_id = ${driverId} and r.status = 'searching' and r.offer_expires_at > clock_timestamp()
         and r.review_driver_account_id is null
+        and not exists(select 1 from user_blocks b where b.rider_id = r.rider_id and b.driver_id = d.id)
         and d.is_online and a.status = 'approved' and (not a.is_review or ${env.mode === 'demo'})
         and d.location_at > clock_timestamp() - interval '45 seconds'
         and d.app_seen_at > clock_timestamp() - interval '30 seconds'
@@ -68,7 +71,9 @@ export async function currentOrNewOffer(driverId: string): Promise<OfferRef | nu
         and (r.offer_expires_at is null or r.offer_expires_at <= clock_timestamp())
         and geo_distance_m(r.origin_lat, r.origin_lng, me.last_lat, me.last_lng) <= ${DISPATCH_RADIUS_M}
         and not exists(select 1 from ride_offers o where o.ride_id = r.id and o.driver_id = me.id)
+        and not exists(select 1 from user_blocks b where b.rider_id = r.rider_id and b.driver_id = me.id)
         and not exists(select 1 from available_drivers a where a.id <> me.id and a.ride_type = r.ride_type
+          and not exists(select 1 from user_blocks b where b.rider_id = r.rider_id and b.driver_id = a.id)
           and (not a.is_review or ${env.mode === 'demo' && !env.demoReviewRides})
           and (geo_distance_m(r.origin_lat,r.origin_lng,a.last_lat,a.last_lng), a.id)
             < (geo_distance_m(r.origin_lat,r.origin_lng,me.last_lat,me.last_lng), me.id)

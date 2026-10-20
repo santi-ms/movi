@@ -21,6 +21,7 @@ import { operations } from './routes/operations.js';
 import {documentDownloads} from './routes/private-documents.js';
 import {operationsAuth} from './routes/operations-auth.js';
 import {pushDrain} from './middleware/push-drain.js';
+import {blocks} from './routes/blocks.js';
 
 assertEnv();
 
@@ -55,6 +56,7 @@ app.route("/v1/me", me);
 app.route("/v1", geo);
 app.route("/v1/quotes", quotes);
 app.route("/v1/rides", rides);
+app.route("/v1/blocks", blocks);
 app.route("/v1/webhooks", webhooks);
 // App MOVI Conductor. El ingreso va primero: el resto de /v1/driver exige sesión de conductor.
 app.route("/v1/driver/auth", driverAuth);

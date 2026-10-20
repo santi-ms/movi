@@ -33,11 +33,15 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | GET | `/v1/rides/active` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | GET | `/v1/rides` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | GET | `/v1/rides/:id` | Pasajero y propiedad | `api/src/routes/rides.ts` |
+| POST | `/v1/rides/:id/report` | Pasajero y propiedad | `api/src/routes/rides.ts` |
+| POST | `/v1/rides/:id/block` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | POST | `/v1/rides/:id/cancel` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | POST | `/v1/rides/:id/rate` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | GET | `/v1/rides/:id/messages` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | POST | `/v1/rides/:id/messages` | Pasajero y propiedad | `api/src/routes/rides.ts` |
 | POST | `/v1/rides/:id/pay/mercadopago` | Pasajero y propiedad | `api/src/routes/rides.ts` |
+| GET | `/v1/blocks` | Pasajero; solo quien bloqueó | `api/src/routes/blocks.ts` |
+| DELETE | `/v1/blocks/:id` | Pasajero; solo quien bloqueó | `api/src/routes/blocks.ts` |
 | POST | `/v1/driver/reapply` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/me` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | PUT | `/v1/driver/profile` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
@@ -53,6 +57,10 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | POST | `/v1/driver/rides/:id/start` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | POST | `/v1/driver/rides/:id/complete` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | POST | `/v1/driver/rides/:id/cash` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
+| POST | `/v1/driver/rides/:id/report` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
+| POST | `/v1/driver/rides/:id/block` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
+| GET | `/v1/driver/blocks` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
+| DELETE | `/v1/driver/blocks/:id` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | POST | `/v1/driver/rides/:id/cancel` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/rides/:id/messages` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | POST | `/v1/driver/rides/:id/messages` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
