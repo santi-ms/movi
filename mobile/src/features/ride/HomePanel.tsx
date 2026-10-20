@@ -87,7 +87,7 @@ export function HomePanel(p: Props) {
       </View>
 
       {p.locationOff ? (
-        <Animated.View entering={FadeInDown.springify()} style={[styles.coverage, { backgroundColor: t.infoSoft }]} accessibilityLiveRegion="polite">
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={[styles.coverage, { backgroundColor: t.infoSoft }]} accessibilityLiveRegion="polite">
           <LocateOff size={20} color={t.info} strokeWidth={2.3} />
           <View style={styles.flex}>
             <Text variant="subhead" weight="bold">
@@ -102,7 +102,7 @@ export function HomePanel(p: Props) {
       ) : null}
 
       {p.city && !p.city.covered ? (
-        <Animated.View entering={FadeInDown.springify()} style={[styles.coverage, { backgroundColor: t.accentSoft }]}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={[styles.coverage, { backgroundColor: t.accentSoft }]}>
           <View style={styles.flex}>
             <Text variant="subhead" weight="bold">
               Todavía no llegamos a tu zona
@@ -148,9 +148,9 @@ export function HomePanel(p: Props) {
         <Text variant="overline" color="textTertiary" style={styles.sectionTitle}>
           Viajá como quieras
         </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.types}>
+        <ScrollView horizontal alwaysBounceHorizontal={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.types}>
           {TYPES.map((type, i) => (
-            <Animated.View key={type.id} entering={FadeInDown.delay(i * 50).springify()}>
+            <Animated.View key={type.id} entering={FadeInDown.delay(i * 50).springify().stiffness(220).damping(30)}>
               <PressableScale onPress={() => p.onChooseType(type.id)} style={[styles.type, { backgroundColor: t.bgSubtle }]} accessibilityLabel={`Pedir ${type.name}`}>
                 <VehicleArt type={type.id} width={64} />
                 <Text variant="footnote" weight="bold">

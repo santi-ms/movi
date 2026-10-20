@@ -14,7 +14,7 @@ import { openLegal, support } from '@/lib/support';
 import { usePrefs } from '@/store/prefs';
 import { brand, gutter, motion } from '@/theme';
 
-const enter = (i: number) => FadeInDown.delay(120 + i * 80).springify().damping(motion.gentle.damping).stiffness(motion.gentle.stiffness);
+const enter = (i: number) => FadeInDown.delay(120 + i * 80).springify().stiffness(220).damping(30).damping(motion.gentle.damping).stiffness(motion.gentle.stiffness);
 
 /** Una opción grande: ícono, título, una línea de explicación y la flecha. */
 function Choice({ icon: Icon, title, description, onPress, testID }: { icon: LucideIcon; title: string; description: string; onPress: () => void; testID: string }) {
@@ -53,10 +53,11 @@ export default function Welcome() {
     <View style={styles.root}>
       <StatusBar style="dark" />
       <ScrollView
+        alwaysBounceVertical={false}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
-        <Animated.View entering={FadeInDown.springify()} style={styles.header}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.header}>
           <Wordmark size={30} />
         </Animated.View>
 

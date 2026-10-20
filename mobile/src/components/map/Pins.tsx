@@ -14,7 +14,7 @@ export function StopPin({ coordinate, kind }: { coordinate: LatLng; kind: 'origi
   const t = useTheme();
   return (
     <MapMarker coordinate={coordinate} zIndex={5} size={{ width: 24, height: 24 }}>
-      <Animated.View entering={ZoomIn.springify().damping(14)} style={[styles.pinOuter, { backgroundColor: t.primary }, elevation(2, t), kind === 'destination' && styles.square]}>
+      <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30)} style={[styles.pinOuter, { backgroundColor: t.primary }, elevation(2, t), kind === 'destination' && styles.square]}>
         <View style={[styles.pinInner, { backgroundColor: t.onPrimary }, kind === 'destination' && styles.squareInner]} />
       </Animated.View>
     </MapMarker>
@@ -28,7 +28,7 @@ export function PinLabel({ coordinate, title, detail }: { coordinate: LatLng; ti
   const width = Math.min(220, 26 + title.length * 7.4 + (detail ? 50 : 0)) * scale;
   return (
     <MapMarker coordinate={coordinate} anchor={{ x: 0.5, y: 1.35 }} size={{ width, height: 36 * scale }} zIndex={6}>
-      <Animated.View entering={ZoomIn.springify().damping(15).delay(120)} style={[styles.label, { backgroundColor: t.bgElevated }, elevation(2, t)]}>
+      <Animated.View entering={ZoomIn.springify().stiffness(220).damping(30).delay(120)} style={[styles.label, { backgroundColor: t.bgElevated }, elevation(2, t)]}>
         {detail ? (
           <View style={[styles.labelChip, { backgroundColor: t.primary }]}>
             <Text variant="caption" weight="extrabold" color="onPrimary">

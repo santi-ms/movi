@@ -54,7 +54,7 @@ export function Celebrate({ size = 108 }: { size?: number }) {
   useEffect(() => {
     ring.set(withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }));
     check.set(withDelay(380, withTiming(1, { duration: 360, easing: Easing.out(Easing.cubic) })));
-    pop.set(withSpring(1, { damping: 9, stiffness: 180 }));
+    pop.set(withSpring(1, { damping: 14, stiffness: 180 }));
     burst.set(withDelay(420, withTiming(1, { duration: 1100, easing: Easing.out(Easing.quad) })));
   }, [ring, check, pop, burst]);
 

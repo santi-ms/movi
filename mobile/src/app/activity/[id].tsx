@@ -56,7 +56,7 @@ export default function RideDetail() {
 
   return (
     <Screen title={ride.destination.title} subtitle={`${longDate(ride.requestedAt)} · ${clock(ride.requestedAt)}`} contentGap={16}>
-      <Animated.View entering={FadeInDown.springify()} style={[styles.hero, { backgroundColor: t.bgSubtle }]}>
+      <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={[styles.hero, { backgroundColor: t.bgSubtle }]}>
         <RouteSketch polyline={ride.polyline} size={180} faded={!completed} />
       </Animated.View>
 

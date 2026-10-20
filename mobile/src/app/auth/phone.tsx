@@ -60,7 +60,7 @@ export default function PhoneScreen() {
       </View>
 
       <View style={styles.body}>
-        <Animated.View entering={FadeInDown.springify()} style={styles.titles}>
+        <Animated.View entering={FadeInDown.springify().stiffness(220).damping(30)} style={styles.titles}>
           <Text variant="title1" accessibilityRole="header">
             {link ? 'Falta verificar tu celular' : '¿Cuál es tu celular?'}
           </Text>
@@ -73,7 +73,7 @@ export default function PhoneScreen() {
           </Text>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.field}>
+        <Animated.View entering={FadeInDown.delay(80).springify().stiffness(220).damping(30)} style={styles.field}>
           <View style={[styles.prefix, { backgroundColor: t.bgSubtle }]}>
             <Text style={styles.flag}>🇦🇷</Text>
             <Text variant="headline">+54 9</Text>
