@@ -1,12 +1,14 @@
 # Revisión de Apple: notas, permisos e inventario de datos (IOS-04, preparación)
 
-Claude Code, 18/10/2026. **Borrador** para completar cuando existan la ficha en App Store Connect, las URLs legales y la cuenta de revisión. Sale de lo que hace la app hoy (código de `mobile/` en el commit `d32ebb2`); no es asesoramiento legal ni garantiza la aprobación. Los requisitos de Apple cambian: contrastar cada punto con App Store Connect antes de enviar. Relacionado: [IOS](IOS.md), [ACCESO-TESTERS](ACCESO-TESTERS.md), [UX](UX.md).
+Base de Claude Code del 18/10/2026; actualización autorizada de Codex R-045 del 19/10/2026. **Borrador** para contrastar con la build y API concretas del envío; ficha y primer TestFlight ya existen según ESTADO, URLs legales públicas y acceso de revisión siguen pendientes. No es aprobación legal ni garantía de tienda. Los requisitos de Apple cambian: contrastar cada punto con App Store Connect antes de enviar. Relacionado: [IOS](IOS.md), [ACCESO-TESTERS](ACCESO-TESTERS.md), [UX](UX.md).
 
 ## La app en una frase (para la ficha)
 
 MOVI conecta a pasajeros con conductores locales en ciudades chicas de Argentina. Es **una sola app con dos modos**: pedir viajes (pasajero) y manejar (conductor), elegidos desde Cuenta. Pago en efectivo o Mercado Pago (fuera de la app). Hoy la cobertura de la ficha de prueba es Oberá, Misiones.
 
-## Notas para el revisor (texto para pegar en "App Review Information → Notes")
+## Notas históricas de demo (no pegar en el envío actual)
+
+R-045: este bloque anterior dependía de un demo que está pausado. Usar las notas vigentes en TIENDA-FICHA y completar un acceso reproducible aprobado; no enviar códigos ni promesas de simulación productiva.
 
 ```text
 MOVI is a ride-hailing app for small cities in Argentina. It is ONE app with TWO modes: Passenger (default) and Driver (Account > "Manejá con MOVI"). Everything is in Spanish (Argentina).
@@ -44,46 +46,50 @@ Textos reales de `mobile/app.config.ts` (R-010 quitó los permisos que no se usa
 
 La app declara `UIBackgroundModes` `location` y `fetch` para todo el binario, pero el seguimiento en segundo plano arranca solo al conectarse como conductor (`mobile/src/driver/lib/tracking.ts`) y se apaga al desconectarse o terminar sesión.
 
-## Inventario de datos (para "App Privacy")
+## Inventario de datos (para "App Privacy", actualizado R-045)
 
-Borrador a confirmar con Codex (API-05, retención) y con quien decida lo legal (LEG-01). Todo se envía a la API propia de MOVI. Para calcular rutas y sugerir lugares, la API envía coordenadas y consultas a proveedores de mapas (Google, OSRM o Photon, según la configuración), y el pago con Mercado Pago ocurre en su página web. Detalle técnico de borrado, retención y proveedores: [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md).
+Borrador técnico, sin aprobación legal ni envío a App Store Connect. Tomar la build/servicios habilitados como alcance: social sin celular está en 009; push/documentos/liquidación/purga 010–019 solo existen en backend local de QA. No marcar una función como recopilada en la beta por haberla probado con datos sintéticos. La documentación de [Apple App Privacy](https://developer.apple.com/app-store/app-privacy-details/) pide incluir lo recogido por los socios/SDK de la build, no solo por la API propia. Revisar terceros efectivos antes de enviar.
 
-| Dato | Categoría de Apple | ¿Vinculado a la persona? | ¿Seguimiento? | Finalidad | Modo |
-| --- | --- | --- | --- | --- | --- |
-| Celular | Contact Info: Phone Number | Sí | No | Funcionamiento de la app (ingreso, contacto con el conductor o pasajero) | Los dos |
-| Nombre y apellido | Contact Info: Name | Sí | No | Funcionamiento de la app (saludo, identificar al conductor) | Los dos |
-| Email (opcional) | Contact Info: Email Address | Sí | No | Funcionamiento de la app | Pasajero |
-| Ubicación precisa (origen del pedido, posición en tiempo real) | Location: Precise Location | Sí | No | Funcionamiento de la app (buscar conductor, mostrar el auto, seguimiento del viaje) | Los dos; en segundo plano solo conductor |
-| Destinos, recorridos y lugares guardados (casa, trabajo) | Location (Precise) y User Content | Sí | No | Funcionamiento de la app | Pasajero |
-| Mensajes del chat del viaje | User Content: Other User Content | Sí | No | Funcionamiento de la app | Los dos |
-| Calificación, comentario y propina | User Content: Other User Content | Sí | No | Funcionamiento de la app | Pasajero |
-| Historial de viajes, importes y forma de pago elegida | Purchases/Financial Info (a confirmar) | Sí | No | Funcionamiento de la app | Los dos |
-| Identificador de cuenta y modelo del teléfono (se envía al ingresar) | Identifiers: User ID; Device model no es un identificador publicitario | Sí | No | Funcionamiento de la app y seguridad de la sesión | Los dos |
-| Datos del conductor: vehículo (marca, modelo, color, patente) | Other Data | Sí | No | Funcionamiento de la app | Conductor |
+| Dato | Categoría propuesta de Apple | ¿Vinculado? / tracking | Finalidad / alcance |
+| --- | --- | --- | --- |
+| Nombre/perfil | Contact Info: Name | Sí / no publicitario implementado | App Functionality, dos modos |
+| Correo verificado de Google/Apple y correo opcional de perfil | Contact Info: Email Address | Sí / no | Identidad/servicio; relay Apple posible; edición de perfil no acredita verificación nueva |
+| Subject Google/Apple y UUID de cuenta | Identifiers: User ID | Sí / no | Ingreso y seguridad; no se guarda idToken bruto. Puede registrarse sin celular |
+| Teléfono verificado opcional y contacto no verificado del conductor | Contact Info: Phone Number | Sí / no | Acceso SMS si se activa y contacto/revisión; no confundir contactPhone con identidad verificada |
+| GPS, origen/destino/rutas/lugares | Location: Precise Location; Contact Info: Physical Address cuando sea dirección guardada | Sí / no | Servicio de transporte, background solo conductor según permisos; proveedores reciben coordenadas/consultas |
+| Mensajes del viaje | User Content: Emails or Text Messages (mensajería dentro de la app) | Sí / no | Comunicación de servicio, solo viaje activo accesible; revisar categoría exacta en cuestionario |
+| Comentarios/calificación | User Content: Other User Content | Sí / no | Servicio y resolución de incidencias |
+| Viajes, precios, forma de pago/propina | Purchases: Purchase History y Other Financial Info según dato/cuestionario | Sí / no | Historial/cobro; no PAN/CVV. MP real no activado por este encargo |
+| Vehículo/patente/contacto de conductor | Other Data Types y contacto según campo | Sí / no | Registro/revisión, no afirmar identidad verificada solo por aprobación manual |
+| UUID instalación/token Expo (solo al integrar push) | Identifiers: Device ID | Sí / no | Avisos funcionales; cifrado, separado por modo, baja al logout/borrado. No marketing ni IDFA |
+| Archivos de identidad/licencia/vehículo/seguro (solo al integrar documentos) | User Content: Photos or Videos si imagen; Other User Content/Other Data Types según archivo/campos | Sí / no | Revisión privada. Mock QA no implica recopilación pública; no inferir permiso cámara ni análisis biométrico. Validar categoría final con Apple según contenido real |
+| Cierres/comisión/saldo/ajustes (al habilitar operación) | Financial Info: Other Financial Info | Sí / no | Cálculo/reporte de conductor, no transferencia ni deuda legal confirmada |
+| Datos de soporte/incidentes/notas | User Content: Customer Support y Other User Content según flujo | Sí / no | Atención/revisión, sin canal 24/7 confirmado |
+| Diagnóstico API/seguridad (latencia, errores, contadores HMAC) | Diagnostics: Performance Data/Other Diagnostic Data; identificar vínculo conservador si se conserva | Según registro / no | Seguridad y funcionamiento; logs agregados sin body/token/ubicación. Hosting puede conservar IP: confirmar prácticas del encargado |
 
-**Cómo se borra:** cada modo tiene su cuenta y se elimina por separado; los viajes e importes ya hechos se conservan sin vínculo a la cuenta, pero sus coordenadas, direcciones y horarios pueden seguir siendo datos personales (no afirmar anonimización total), y los respaldos y registros del hosting no se purgan de forma demostrada ([PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md), LEG-01).
+**Borrado:** independiente por modo. Identidad social compartida persiste mientras exista el otro modo; se elimina tras borrar el último. Logout/borrado limpia tokens del modo, documentos simulados se eliminan con cuenta; cierres y viajes conservados no equivalen a anonimización total. Purga configurable está apagada en producción; no anunciar sus días como compromiso legal. [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md).
 
-**No recopila:** analítica, publicidad, informes de fallos de terceros, contactos, fotos, cámara, micrófono, salud, historial de navegación. No usa el identificador publicitario (IDFA) ni App Tracking Transparency. Apple recibe los informes de fallos de TestFlight/App Store por su cuenta; eso no lo agrega la app.
+**Tracking/ATT:** backend no implementa publicidad, IDFA, venta a brokers ni combinación publicitaria entre servicios; proveedores de login/mapas/pago/push son uso funcional. Propuesta No al tracking requiere contrastar SDKs y configuración real del binario, no solo este inventario. No declarar «sin terceros» ni «ningún diagnóstico»: hay proveedores y registros operativos. Cámara/micrófono/agenda/fototeca no se incorporan por estos endpoints; una futura UI de documentos requiere revisar permisos de su implementación. TestFlight tiene sus propios informes, no equivalen a instalar analítica de terceros en MOVI.
 
-Almacenamiento en el teléfono: token de sesión en el llavero (`expo-secure-store`) y preferencias en el almacenamiento de la app.
+Almacenamiento local y comportamiento de permisos: confirmar en la build de Claude (sesiones en SecureStore, preferencias de app). Primer ingreso real en iPhone/TestFlight registrado por Claude; recorrido completo de conductor, push nativo y nueva UI de documentos no quedan certificados por ese ingreso.
 
 ## Pendientes de la ficha
 
 | Elemento | Quién | Estado |
 | --- | --- | --- |
 | Nombre público único y subtítulo | Santino (con Codex) | Nombre creado el 19/10/2026: `MOVI: Viajes en tu ciudad` (genérico a propósito hasta confirmar qué categorías y ciudades se habilitan); subtítulo pendiente (idea: "Precio cerrado antes de subir", 29 caracteres); el nombre bajo el ícono sigue siendo MOVI |
-| Descripción, palabras clave y texto promocional | Codex redacta, Santino aprueba | Pendiente |
-| URL de política de privacidad y URL de soporte | Santino (LEG-01, NEG-03) | **Bloquea el envío**; sin ellas la app no muestra enlaces legales. Se publicarán en el sitio (`site/`, WEB-01, B-017) cuando se compre el dominio y se aprueben los textos |
+| Descripción, palabras clave y texto promocional | Codex redacta, Santino aprueba | Borrador entregado en [TIENDA-FICHA](TIENDA-FICHA.md), R-045 |
+| URL de política de privacidad y URL de soporte | Santino (LEG-01, NEG-03) | **Bloquea el envío**; sin ellas la app no muestra enlaces legales. Dominio moviapp.ar registrado según ESTADO; publicar esas páginas sin protección solo tras aprobar textos y contacto |
 | Categoría y cuestionario de edad | Santino | Pendiente (sugerencia a evaluar: Viajes) |
 | Capturas de pantalla | Arte: Codex; capturas reales: Claude | Pendiente; confirmar los tamaños vigentes en App Store Connect |
-| Cuenta de revisión de los dos modos | Codex (existe en `movi_test`, solo demo) | Falta un demo HTTPS aislado (ACCESO-TESTERS) |
+| Acceso reproducible de revisión | Santino / Claude | Primera beta usa social en producción; demo pausado. Acceso privado del revisor y viaje demostrable siguen pendientes; no usar credenciales de Santino ni habilitar simulación pública |
 | Condición de comerciante para la UE | Santino | Aviso de App Store Connect; revisar si hace falta al limitar la disponibilidad a Argentina |
 | Contrato de licencia actualizado | Santino | Aceptado el 18/10/2026; App Store Connect todavía lo reclamaba al crear la app |
 
 ## Riesgos de rechazo conocidos
 
-1. **No poder ingresar** (2.1): sin proveedor SMS el ingreso devuelve 501. Hace falta la cuenta de revisión en un entorno demo accesible por HTTPS.
-2. **Modo conductor sin pedidos** (2.1): para ver oferta, PIN y cobro, el revisor necesita que el demo le ofrezca un pedido sintético al conductor de revisión al conectarse. Hoy el demo simula conductores para el pasajero, pero no pasajeros para el conductor ([BUZON](BUZON.md), B-010).
+1. **Acceso del revisor** (2.1): la beta entra por Google/Apple sin SMS según R-038; falta preparar acceso reproducible del revisor. SMS devuelve 501 y demo separado está en pausa. No inventar cuenta ni código productivo.
+2. **Modo conductor sin pedidos** (2.1): para ver oferta, PIN y cobro, el revisor necesita que el demo le ofrezca un pedido sintético al conductor de revisión al conectarse. Backend B-010 ya implementa el pedido privado en movi_test, pero no está desplegado como acceso de revisión ([BUZON](BUZON.md), B-010).
 3. **Cobertura**: fuera de Oberá no se puede cotizar; las notas lo explican y la app permite elegir el origen a mano.
 4. **Política de privacidad** (5.1.1): requiere URL en la ficha y enlace dentro de la app (LEG-01).
 5. **Textos de desarrollo visibles** en Ayuda y privacidad del conductor ("Debe configurarse antes del lanzamiento", [UX](UX.md)): reescribir cuando existan soporte y URLs.
@@ -91,5 +97,5 @@ Almacenamiento en el teléfono: token de sesión en el llavero (`expo-secure-sto
 7. **Eliminación de cuenta** (5.1.1(v)): existe en los dos modos.
 8. **Pagos** (3.1.1/3.1.3(e)): servicio físico pagado fuera de la app; sin compras dentro de la app.
    **Proveedores de mapas** en "App Privacy": las coordenadas que la API envía a Google, OSRM o Photon se contrastan con [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md) antes de responder el cuestionario; no afirmar "sin terceros".
-9. **Ingreso con cuenta externa** (4.8): con Google la app ofrece también "Continuar con Apple" (botón nativo) y el código por SMS; el botón de Apple solo funciona si el App ID tiene "Sign in with Apple" ([LOGIN](LOGIN.md), R-036). La cuenta de revisión sigue siendo la de demo con celular y código; en el entorno demo, Apple y Google piden igual verificar un celular autorizado.
-10. **Sin evidencia nativa todavía:** nada de esto se probó en un iPhone ni en revisión real.
+9. **Ingreso con cuenta externa** (4.8): con Google la app ofrece también "Continuar con Apple" (botón nativo) y el código por SMS; el botón de Apple solo funciona si el App ID tiene "Sign in with Apple" ([LOGIN](LOGIN.md), R-036). Primera beta usa social sin celular; el demo exige teléfono autorizado si se decide retomarlo. Completar el acceso del revisor sin copiar identidad personal de Santino.
+10. **Evidencia nativa parcial:** Claude registró primera build TestFlight e ingreso real en iPhone; eso no verifica recorrido integral, background, pagos/push ni revisión de Apple.
