@@ -31,7 +31,7 @@ El Bundle ID, nombre, esquema y el modo de ubicación salen del proyecto Xcode q
 | `CERTIFICATE_PRIVATE_KEY` | Codemagic → grupo de variables **`default`** | Clave privada del certificado de distribución, **en base64** (la misma de Piki) | **Sí** |
 | `APP_STORE_CONNECT_*` | Las inyecta la integración `piki_asc` | — | Sí, no se copian |
 | `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_SUPPORT_WHATSAPP`, `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` | **No definidas a propósito.** Agregarlas en `vars` solo cuando estén confirmadas (LEG-01, NEG-03) | Sin ellas la app no muestra contacto ni enlaces legales | No |
-| `IOS_GOOGLE_MAPS_API_KEY` + `EXPO_PUBLIC_GOOGLE_MAPS_IOS="true"` | No definidas: iOS usa Apple Maps | Activar con INT-02, con una clave restringida por bundle ID | La clave sí: no se versiona; va a un grupo de Codemagic |
+| `IOS_GOOGLE_MAPS_API_KEY` (enciende Google Maps en iPhone por sí sola) | No definidas: iOS usa Apple Maps | Activar con INT-02, con una clave restringida por bundle ID | La clave sí: no se versiona; va a un grupo de Codemagic |
 
 Reglas:
 

@@ -8,10 +8,18 @@ export type RideTypeId = 'moto' | 'auto' | 'remis' | 'xl';
 
 export type PaymentMethod = 'cash' | 'mercadopago';
 
-export type AccountStatus = 'pending' | 'approved' | 'suspended';
+export type AccountStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
+/** Motivo con el que operación decidió sobre la cuenta (códigos cerrados de la API). */
+export type ReviewDecision = { code: string; text: string | null; at: string | null };
 
 /** `demo`: solo en el entorno demo y para la cuenta de revisión (pedido y ubicación simulados). */
-export type Account = { id: string; phone: string | null; status: AccountStatus; createdAt: string; demo?: boolean };
+export type Account = { id: string; phone: string | null; status: AccountStatus; createdAt: string; demo?: boolean; reviewDecision?: ReviewDecision };
+
+export type DocumentKind = 'identity' | 'license' | 'vehicle' | 'insurance';
+
+/** Documento ya cargado: la API devuelve solo metadatos, nunca el contenido ni dónde se guarda. */
+export type DriverDocument = { id: string; kind: DocumentKind; mime: string; size_bytes: number; created_at: string };
 
 export type Vehicle = { make: string; model: string; color: string; colorHex: string; plate: string };
 

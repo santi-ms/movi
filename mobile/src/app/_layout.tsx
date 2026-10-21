@@ -7,7 +7,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/figtree';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
 import { toast, ToastHost } from '@/components/ui/Toast';
+import { AppCrash } from '@/components/AppCrash';
 import { UpdateRequired } from '@/components/UpdateRequired';
 // El conductor define su tarea de ubicación en segundo plano al cargar el módulo:
 // iOS puede despertar la app sin pantallas montadas.
@@ -25,6 +26,7 @@ import { usePrefs as useDriverPrefs } from '@/driver/store/prefs';
 import { useSession as useDriverSession } from '@/driver/store/session';
 import { api, ApiError } from '@/lib/api';
 import { useAppHealth } from '@/lib/connection';
+import { installErrorReporting, reportError, setCurrentRoute } from '@/lib/error-report';
 import { setupNotificationHandler, useNotificationRouting, usePushRegistration } from '@/lib/push';
 import { api as driverApi } from '@/driver/lib/api';
 import { usePrefs } from '@/store/prefs';
@@ -34,6 +36,7 @@ import { useTrip } from '@/store/trip';
 import { ThemeProvider, useTheme } from '@/theme';
 
 setupNotificationHandler();
+installErrorReporting();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 350, fade: true });
 
@@ -58,6 +61,8 @@ const queryClient = new QueryClient({
 
 function AppStack() {
   const t = useTheme();
+  const pathname = usePathname();
+  useEffect(() => setCurrentRoute(pathname), [pathname]);
   const riderToken = useSession((s) => s.token);
   const driverToken = useDriverSession((s) => s.token);
   // Cada modo registra el teléfono con su propia sesión; al tocar un aviso se abre la pantalla que corresponde.
@@ -111,6 +116,12 @@ function AppStack() {
       <UpdateRequired />
     </>
   );
+}
+
+/** Si se rompe el dibujo de una pantalla: se avisa a la API y se ofrece reintentar en vez de dejar la app en blanco. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error, 'render_error', true), [error]);
+  return <AppCrash retry={() => void retry()} />;
 }
 
 export default function RootLayout() {

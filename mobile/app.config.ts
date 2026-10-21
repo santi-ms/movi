@@ -86,6 +86,15 @@ const build = ({ config }: ConfigContext): ExpoConfig => ({
     // Solo guarda el token en el llavero: sin Face ID (no se usa autenticación biométrica).
     ['expo-secure-store', { faceIDPermission: false }],
     'expo-web-browser',
+    // Documentos del conductor (DNI, licencia, seguro): foto con la cámara o desde la galería. Sin micrófono.
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'MOVI usa la cámara para que saques una foto de tus documentos cuando te registrás como conductor.',
+        photosPermission: 'MOVI accede a tus fotos solo para que elijas la imagen de un documento cuando te registrás como conductor.',
+        microphonePermission: false,
+      },
+    ],
     ...(appleSignIn ? ['expo-apple-authentication'] : []),
     ...(push ? [['expo-notifications', { mode: 'production' }] as [string, Record<string, unknown>]] : []),
     [
@@ -126,6 +135,8 @@ const build = ({ config }: ConfigContext): ExpoConfig => ({
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? null,
+    // Google Maps en iPhone solo si hay clave: así no puede quedar una variable sin la otra (sin clave, Google no arranca).
+    googleMapsOnIos: Boolean(iosMapsKey),
     ...(push && process.env.EXPO_PUBLIC_EAS_PROJECT_ID ? { eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID } } : {}),
   },
   experiments: {

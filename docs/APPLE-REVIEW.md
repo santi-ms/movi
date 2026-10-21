@@ -27,7 +27,7 @@ PAYMENTS. Rides are a real-world service paid in cash or through Mercado Pago in
 
 ACCOUNT DELETION. Account > "Eliminar cuenta" in Passenger mode, and Account > "Eliminar mi cuenta" in Driver mode. The two accounts are separate (deleting one does not delete the other), and completed trips are kept in the service records without a link to the deleted account.
 
-PRIVACY. No third-party analytics, advertising or tracking SDKs; no App Tracking Transparency prompt is needed. The app does not use the camera, microphone, contacts or photos.
+PRIVACY. No third-party analytics, advertising or tracking SDKs; no App Tracking Transparency prompt is needed. The app does not use the microphone or contacts. The camera and the photo library are used only in Driver mode, when the driver chooses to upload an identity or vehicle document (ID, license, vehicle card, insurance); nothing is read from the library without the driver picking it.
 
 Contact: [name, email and phone of the person who answers App Review].
 ```
@@ -62,10 +62,11 @@ Borrador técnico, sin aprobación legal ni envío a App Store Connect. Tomar la
 | Viajes, precios, forma de pago/propina | Purchases: Purchase History y Other Financial Info según dato/cuestionario | Sí / no | Historial/cobro; no PAN/CVV. MP real no activado por este encargo |
 | Vehículo/patente/contacto de conductor | Other Data Types y contacto según campo | Sí / no | Registro/revisión, no afirmar identidad verificada solo por aprobación manual |
 | UUID instalación/token Expo (solo al integrar push) | Identifiers: Device ID | Sí / no | Avisos funcionales; cifrado, separado por modo, baja al logout/borrado. No marketing ni IDFA |
-| Archivos de identidad/licencia/vehículo/seguro (solo al integrar documentos) | User Content: Photos or Videos si imagen; Other User Content/Other Data Types según archivo/campos | Sí / no | Revisión privada. Mock QA no implica recopilación pública; no inferir permiso cámara ni análisis biométrico. Validar categoría final con Apple según contenido real |
+| Fotos o PDF de DNI, licencia, cédula del vehículo y seguro (modo conductor, R-065) | User Content: Photos or Videos (las imágenes); los PDF, Other User Content | Sí (a la cuenta del conductor) / no | Verificar la cuenta del conductor (funcionalidad de la app). Cifrados en Neon, vistos solo por operación con auditoría, borrados al eliminar la cuenta. Confirmar la categoría contra el cuestionario vigente de App Store Connect; no es asesoramiento legal. |
 | Cierres/comisión/saldo/ajustes (al habilitar operación) | Financial Info: Other Financial Info | Sí / no | Cálculo/reporte de conductor, no transferencia ni deuda legal confirmada |
 | Datos de soporte/incidentes/notas | User Content: Customer Support y Other User Content según flujo | Sí / no | Atención/revisión, sin canal 24/7 confirmado |
 | Diagnóstico API/seguridad (latencia, errores, contadores HMAC) | Diagnostics: Performance Data/Other Diagnostic Data; identificar vínculo conservador si se conserva | Según registro / no | Seguridad y funcionamiento; logs agregados sin body/token/ubicación. Hosting puede conservar IP: confirmar prácticas del encargado |
+| Reportes de error de la app (R-066) | Diagnostics: Other Diagnostic Data | No (no llevan usuario, cuenta ni identificador del dispositivo) / no | Funcionamiento y corrección de fallas. Mensaje, pila, pantalla sin ids, modo, plataforma y versión; 30 días. Los cuelgues nativos los reporta Apple en App Store Connect, no la app. |
 
 **Borrado:** independiente por modo. Identidad social compartida persiste mientras exista el otro modo; se elimina tras borrar el último. Logout/borrado limpia tokens del modo, documentos simulados se eliminan con cuenta; cierres y viajes conservados no equivalen a anonimización total. Purga configurable está apagada en producción; no anunciar sus días como compromiso legal. [PRIVACIDAD-DATOS](PRIVACIDAD-DATOS.md).
 

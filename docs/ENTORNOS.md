@@ -36,6 +36,10 @@ COVERAGE_MODE=open
 
 Para `.env.development.local`, usar el mismo destino y MOVI_ENV=development. No copiar claves reales de proveedores al entorno de ensayo.
 
+## Documentos cifrados y reportes de error (R-065, R-066)
+
+Los documentos de conductores se guardan cifrados en Neon con una clave **derivada de `SECRET_KEY`**: no hay una variable más que cargar. Cambiar `SECRET_KEY` los vuelve ilegibles (igual que los tokens de Mercado Pago), así que no se rota sin un plan. Detalle en [DOCUMENTOS-CONDUCTOR](DOCUMENTOS-CONDUCTOR.md).
+
 ## Comandos
 
 Desde api:
@@ -47,6 +51,7 @@ npm test
 npm run db:migrate
 npm run smoke
 npm run smoke:driver
+npx tsx scripts/run-integration.ts documents      # documentos cifrados y reportes de error (R-065/R-066)
 ```
 
 `npm test` no conecta a Neon. Migración y smoke cargan exclusivamente `.env.test.local`, comparan rama/host/nombre de base y rechazan producción/Vercel y el host compartido de `.env`/`.env.production`. También hay guardas al ejecutar los smoke directamente. Las pruebas generan cuentas sintéticas; no usar personas ni cobros reales.

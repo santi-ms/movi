@@ -10,6 +10,7 @@ import {operationsPayments} from './operations-payments.js';
 import {operationsTariffs} from './operations-tariffs.js';
 import {operationsFinance} from './operations-finance.js';
 import {operationDocuments} from './private-documents.js';
+import {operationClientErrors} from './client-errors.js';
 import {decisionSchema,decideDriver} from '../services/driver-review.js';
 
 type Actor = { id: string; role: 'viewer' | 'reviewer' | 'admin'; sessionId: string };
@@ -39,6 +40,7 @@ operations.route('/',operationsTariffs);
 operations.route('/',operationsPayments);
 operations.route('/',operationsMaintenance);
 operations.route('/',operationDocuments);
+operations.route('/',operationClientErrors);
 // Legacy status route kept compatible; maps its free-text reason to the closed code "other".
 operations.patch('/drivers/:id/status',async c=>{
  const id=parse(z.uuid(),c.req.param('id'));

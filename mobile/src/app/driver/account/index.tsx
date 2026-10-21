@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Ban, Car, CreditCard, CircleHelp, History, LogOut, Navigation, Trash2, Wallet } from 'lucide-react-native';
+import { Ban, Car, CreditCard, CircleHelp, FileText, History, LogOut, Navigation, Trash2, Wallet } from 'lucide-react-native';
 import { Switch, View } from 'react-native';
 import { errorMessage } from '@/driver/components/Feedback';
 import { Button } from '@/components/ui/Button';
 import { Card, Divider, ListRow } from '@/components/ui/ListRow';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
+import { useDocuments } from '@/driver/features/documents/hooks';
 import { api, ApiError } from '@/driver/lib/api';
 import { leaveDriverMode } from '@/driver/lib/mode';
 import { setBackgroundTracking } from '@/driver/lib/tracking';
@@ -21,6 +22,7 @@ export default function Account() {
   const account = useSession((s) => s.account)!;
   const driver = useSession((s) => s.driver);
   const prefs = usePrefs();
+  const docs = useDocuments();
   const app = useAppPrefs();
   // Pasar al modo pasajero: antes se desconecta de los pedidos. Con un viaje activo o un cobro
   // pendiente no se puede, para no dejar a un pasajero sin conductor ni un cobro sin cerrar.
@@ -37,6 +39,7 @@ export default function Account() {
   return <Screen title="Tu cuenta" subtitle={[driver ? `${driver.firstName} ${driver.lastName}` : '', account.phone ? prettyPhone(account.phone) : driver?.contactPhone ? prettyPhone(driver.contactPhone) : ''].filter(Boolean).join(' · ')} contentGap={24}>
     <Card style={{ paddingHorizontal: 16 }}>
       <ListRow icon={Car} title="Datos y vehículo" subtitle={driver?.vehicle.plate ?? 'Completá tu registro'} onPress={() => router.push('/driver/signup')} />
+      {driver ? <><Divider /><ListRow icon={FileText} title="Documentos" subtitle={docs.query.data ? (docs.complete ? 'Completos' : `${docs.done} de ${docs.total} cargados`) : 'DNI, licencia, cédula y seguro'} onPress={() => router.push('/driver/documents')} /></> : null}
       {account.status === 'approved' && driver ? <><Divider /><ListRow icon={Wallet} title="Importes del día" onPress={() => router.push('/driver/earnings')} /><Divider /><ListRow icon={History} title="Historial de viajes" onPress={() => router.push('/driver/history')} /><Divider /><ListRow icon={Ban} title="Pasajeros bloqueados" subtitle="Personas que no querés volver a llevar" onPress={() => router.push('/driver/account/blocked')} /><Divider /><ListRow icon={CreditCard} title="Cobros con Mercado Pago" subtitle="Conectá tu cuenta para recibir pagos desde la app" onPress={() => router.push('/driver/account/mercadopago')} /></> : null}
       <Divider /><ListRow icon={Navigation} title="Pedir viajes como pasajero" subtitle={leave.isPending ? 'Cambiando de modo…' : 'Pasar al modo pasajero'} onPress={() => leave.mutate()} />
     </Card>

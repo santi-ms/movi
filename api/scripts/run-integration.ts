@@ -35,6 +35,7 @@ scripts.blocks = 'scripts/test-blocks.ts';
 scripts.appversion = 'scripts/test-app-version.ts';
 scripts.mpsplit = 'scripts/test-mp-split.ts';
 scripts['review-cleanup'] = 'scripts/cleanup-review-fixtures.ts';
+scripts.documents = 'scripts/test-documents.ts';
 const script = scripts[process.argv[2] ?? ""];
 if (!script) throw new Error("Elegí passenger, driver, migrate, driver-ui o social");
 console.log(`Entorno aislado: ${target.branchId}. Ejecutando ${script}.`);

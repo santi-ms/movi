@@ -22,6 +22,8 @@ const groups = [
   ['private-documents','/v1/driver','Conductor autenticado y propiedad','driverDocuments'],
   ['private-documents','/v1/ops','Documentos privados solo reviewer/admin, vista auditada','operationDocuments'],
   ['private-documents','/v1/private-documents','URL firmada de 60 s, sesión operativa vigente y rol','documentDownloads'],
+  ['client-errors','/v1/client-errors','Público; sin sesión, con topes por IP, por error repetido y globales (202 aunque se pase un tope)','clientErrors'],
+  ['client-errors','/v1/ops','Operación: cualquier rol, incluido solo lectura','operationClientErrors'],
   ['webhooks', '/v1/webhooks', 'Firma de proveedor y validación de recurso/importe; sandbox real pendiente'],
 ];
 const rows = [];

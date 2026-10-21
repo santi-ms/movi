@@ -5,6 +5,7 @@ import { get, onSignedOut, post, store, type Role } from './api';
 import { Login } from './Login';
 import './styles.css';
 import { Spinner, Toaster } from './ui';
+import { AppErrors } from './views/AppErrors';
 import { Audit } from './views/Audit';
 import { Drivers } from './views/Drivers';
 import { Incidents } from './views/Incidents';
@@ -23,6 +24,7 @@ const routes: Route[] = [
   { path: '/viajes', label: 'Viajes', render: (role) => <Rides role={role} /> },
   { path: '/incidentes', label: 'Incidentes', render: (role) => <Incidents role={role} /> },
   { path: '/metricas', label: 'Métricas', render: () => <Metrics /> },
+  { path: '/errores', label: 'Errores de la app', render: () => <AppErrors /> },
   { path: '/liquidacion', label: 'Liquidación', admin: true, render: () => <Settlements /> },
   { path: '/auditoria', label: 'Auditoría', admin: true, render: () => <Audit /> },
 ];
