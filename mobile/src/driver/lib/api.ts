@@ -4,14 +4,14 @@ import { ApiError, type SocialBody, type SocialResult } from '@/lib/api';
 import { net } from '@/store/app-status';
 import { useSession } from '@/driver/store/session';
 
-import type { Account, BlockedRider, ChatMessage, MpStatus, Driver, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
+import type { Account, BlockedRider, ChatMessage, MpStatus, Driver, DriverDocument, DocumentKind, DriverRide, DriverState, Earnings, Fix, ProfileInput, HistoryPage } from './types';
 
 // Mismo error que la API del pasajero: así `instanceof ApiError` vale en toda la app.
 export { ApiError };
 
-async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, token = useSession.getState().token, timeoutMs = 15_000): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${config.apiUrl}${path}`, {
       method,
@@ -70,6 +70,14 @@ export const api = {
   me: () => request<{ account: Account; driver: Driver | null }>('GET', '/v1/driver/me'),
   saveProfile: (input: ProfileInput) => request<{ account: Account; driver: Driver }>('PUT', '/v1/driver/profile', input),
   deleteMe: () => request<{ ok: true }>('DELETE', '/v1/driver/me'),
+  /** Cuenta rechazada que corrigió sus datos o documentos: vuelve a la cola de revisión. */
+  reapply: () => request<{ ok: true; status: 'pending' }>('POST', '/v1/driver/reapply'),
+
+  documents: () => request<{ items: DriverDocument[] }>('GET', '/v1/driver/documents'),
+  /** Hasta ~3 MB en base64: con datos móviles puede tardar, por eso el tiempo de espera es mayor. */
+  uploadDocument: (input: { kind: DocumentKind; mime: string; dataBase64: string }) =>
+    request<DriverDocument>('POST', '/v1/driver/documents', input, undefined, 90_000),
+  deleteDocument: (id: string) => request<{ ok: true }>('DELETE', `/v1/driver/documents/${id}`),
 
   state: () => request<{ state: DriverState }>('GET', '/v1/driver/state'),
   goOnline: (f: Fix) => request<{ state: DriverState }>('POST', '/v1/driver/online', fixBody(f)),

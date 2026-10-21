@@ -22,7 +22,10 @@ export const config = {
   emergencyNumber: '911',
   /** Enlace para actualizar si la API no lo manda (App Store o TestFlight). Vacío = se pide buscar la app. */
   appStoreUrl: httpsOnly(process.env.EXPO_PUBLIC_APP_STORE_URL),
-  googleMapsOnIos: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS === "true",
+  /** Se enciende solo cuando la build tiene IOS_GOOGLE_MAPS_API_KEY (lo resuelve app.config.ts). Sin clave, iOS usa Apple Maps. */
+  googleMapsOnIos: Constants.expoConfig?.extra?.googleMapsOnIos === true,
+  /** Avisar a la API cuando la app se rompe (lib/error-report.ts). Encendido en las builds; en desarrollo, solo con EXPO_PUBLIC_REPORT_ERRORS=true. */
+  reportErrors: process.env.EXPO_PUBLIC_REPORT_ERRORS ? process.env.EXPO_PUBLIC_REPORT_ERRORS === "true" : !__DEV__,
   /** Avisos push: apagados hasta tener el proyecto de Expo y la clave de APNs (docs/PUSH.md). */
   pushEnabled: process.env.EXPO_PUBLIC_PUSH_ENABLED === 'true',
   easProjectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() ?? '',

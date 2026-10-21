@@ -46,6 +46,6 @@ documentDownloads.get('/:id',async c=>{
  if(b.expires<now||b.expires>now+60||!safeEqual(b.signature,hmac(`${id}:${b.session}:${b.expires}`)))throw unauthorized();
  const [doc]=await db()`select d.storage_key,d.mime from driver_documents d join operation_sessions s on s.id=${b.session} join operation_accounts a on a.id=s.account_id
    where d.id=${id} and d.deleted_at is null and s.revoked_at is null and s.expires_at>clock_timestamp() and a.disabled_at is null and a.role in ('reviewer','admin')`;
- if(!doc)throw notFound('Documento no encontrado');const obj=await privateStorage().get(doc.storage_key as string);if(!obj)throw notFound('El documento de prueba venció; volvé a cargarlo.');
+ if(!doc)throw notFound('Documento no encontrado');const obj=await privateStorage().get(doc.storage_key as string);if(!obj)throw notFound('El documento ya no está disponible; pedile al conductor que lo vuelva a cargar.');
  c.header('Content-Type',obj.mime);c.header('Cache-Control','no-store');c.header('X-Content-Type-Options','nosniff');c.header('Content-Disposition','attachment; filename="document"');return c.body(new Uint8Array(obj.data));
 });

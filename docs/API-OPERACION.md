@@ -32,7 +32,9 @@ Estados destino approved/rejected/suspended. Códigos cerrados approved, documen
 
 `GET /v1/driver/me` devuelve `account.status:"rejected"` y, si hubo decisión, `reviewDecision:{code,text,at}`. Conductor rechazado recibe 403 driver_rejected al operar. Puede corregir perfil y llamar `POST /v1/driver/reapply {}`: 200 `{ok:true,status:"pending"}`, audita repostulación sin aprobar. Repetición/no perfil/no rechazo: 409 reapply_unavailable. La decisión anterior permanece como antecedente hasta la próxima decisión; el historial operativo queda en auditoría.
 
-## Documentos privados, solo almacenamiento de prueba
+## Documentos privados
+
+**R-065, 21/10/2026:** los archivos se guardan **cifrados en Neon** (`private_objects`, migración 022; clave derivada de `SECRET_KEY`, sin variable nueva; [DOCUMENTOS-CONDUCTOR](DOCUMENTOS-CONDUCTOR.md)) y se borran con la cuenta; un archivo alterado o cambiado por otro responde 500 `document_corrupt`. La memoria de prueba que describe lo que sigue se retiró; en el entorno demo la subida responde 503. Las rutas no cambiaron.
 
 `POST /v1/driver/documents {kind,mime,dataBase64}`: identity/license/vehicle/insurance, application/pdf/image/png/image/jpeg; valida firma de archivo, hasta 5 MB y diez documentos concurrentemente. 201 `{id,kind,mime,size_bytes,created_at}`. `GET /v1/driver/documents` lista los propios; `DELETE /v1/driver/documents/:id` elimina el propio (404 ajeno). No aceptar nombre público ni URL arbitraria de proveedor.
 
@@ -71,3 +73,7 @@ Snapshot `{version:1,currency:"ARS",items:[{rideId,fareCents,tipCents,paidCents,
 ## Propuesta de acceso real (histórico)
 
 `POST /v1/ops/auth/social {provider,idToken,nonce?}` está apagado (503 ops_login_disabled). Solo MOVI_ENV=test local y OPS_TEST_BOOTSTRAP=true, OPS_TEST_IDENTITIES con lista exacta provider/subject/role; usa verificación de firma/audiencia/emisor de R-038. Provisión/sesión 1 h y auditoría; denegado 403. La bandera se rechaza en producción/Vercel: no habilitar quitando una guarda. No inferir rol desde correo o token del cliente. Propuesta y puertas de habilitación real en OPERACION.md.
+
+## Errores de la app (R-066)
+
+`GET /v1/ops/client-errors?days=1..30` (7 por defecto), Bearer operativo de **cualquier rol**, incluido solo lectura. `{days, items:[{fingerprint, kind, mode, platform, message, stack, appVersion, route, count, fatal, firstAt, lastAt}]}`, agrupado por error, del más reciente al más viejo, hasta 50. `days` fuera de rango 400; sin sesión operativa 401. Respuesta `Cache-Control: no-store`. Detalle y privacidad en [ERRORES](ERRORES.md).

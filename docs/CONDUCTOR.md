@@ -53,3 +53,7 @@ Fixture manual, únicamente movi_test: registrar **Prueba Interfaz**, teléfono 
 - Se observaron avisos de desarrollo de Reanimated al renderizar la jornada heredada. No se silenciaron; diagnóstico de rendimiento/animación en UX-03/QA-04.
 
 Próxima etapa autónoma: API-01 a API-06 y QA-01, empezando por transiciones, propiedad, OTP y asignación concurrente, luego fin/cobro/propinas y privacidad. No habilitar operación ni publicación de tiendas con este hito.
+
+## Documentos y registro rechazado (R-065, 21/10/2026)
+
+"Registro recibido" muestra cuántos de los cuatro documentos están cargados (DNI, licencia, cédula o título del vehículo y seguro) y lleva a la pantalla de carga (`/driver/documents`, también desde Tu cuenta → Documentos). Si operación rechaza la cuenta, la pantalla dice "Tu registro necesita cambios", muestra el motivo (códigos de la API: documentos incompletos, identidad sin verificar, vehículo no apto, conducta u otro, más el texto del revisor) y ofrece **Volver a postularme**, **Subir documentos** y **Corregir mis datos**. Guía, límites y pruebas: [DOCUMENTOS-CONDUCTOR](DOCUMENTOS-CONDUCTOR.md). No se probó en un iPhone.

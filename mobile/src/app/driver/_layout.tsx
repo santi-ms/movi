@@ -70,6 +70,7 @@ export default function DriverLayout() {
       <Stack.Protected guard={Boolean(token)}>
         <Stack.Screen name="account" />
         <Stack.Screen name="signup" />
+        <Stack.Screen name="documents" />
         <Stack.Screen name="pending" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Protected guard={approved}>
           <Stack.Screen name="home" options={{ animation: 'fade', gestureEnabled: false }} />

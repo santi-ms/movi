@@ -23,6 +23,7 @@ import {operationsAuth} from './routes/operations-auth.js';
 import {pushDrain} from './middleware/push-drain.js';
 import {blocks} from './routes/blocks.js';
 import {appConfig} from './routes/app-config.js';
+import {clientErrors} from './routes/client-errors.js';
 import {mpPublic,driverMp} from './routes/mp.js';
 import {appVersionGate} from './middleware/app-version.js';
 
@@ -62,6 +63,7 @@ app.route("/v1/quotes", quotes);
 app.route("/v1/rides", rides);
 app.route("/v1/blocks", blocks);
 app.route("/v1/app", appConfig);
+app.route("/v1/client-errors", clientErrors);
 app.route("/v1/mp", mpPublic);
 app.route("/v1/webhooks", webhooks);
 // App MOVI Conductor. El ingreso va primero: el resto de /v1/driver exige sesión de conductor.
