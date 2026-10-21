@@ -14,7 +14,7 @@ Abrí el viaje desde el **historial** (en el modo pasajero, el ícono del reloj 
 
 ## Tengo una duda con un cobro
 
-Hoy los viajes se pagan **en efectivo** al conductor. Si el importe no coincide con el que viste al pedir, escribinos con el identificador del viaje y lo revisamos.
+Los viajes se pagan **en efectivo** al conductor o **con Mercado Pago**. Si el importe no coincide con el que viste al pedir, o pagaste con Mercado Pago y el viaje no figura como pagado, escribinos con el identificador del viaje (y el comprobante de Mercado Pago, si lo tenés) y lo revisamos.
 
 ## Quiero eliminar mi cuenta
 

@@ -12,7 +12,7 @@ Para cualquier consulta o pedido sobre tus datos escribinos a **soporte@moviapp.
 
 **Tu cuenta.** Si ingresás con Google o con Apple, guardamos el identificador que nos da el proveedor, tu nombre y tu correo si el proveedor los informa y los verificó, y los datos de tu sesión. No guardamos tu contraseña de Google ni de Apple. Si en el futuro ingresás con tu celular, guardamos el número y el código para verificarlo. También guardamos lo que cargues vos en tu perfil (nombre, apellido, correo) y los lugares que guardes, como Casa y Trabajo.
 
-**Si manejás con MOVI.** Además guardamos tu nombre y apellido, un celular de contacto, el tipo de vehículo, la marca, el modelo, el color y la patente, y el estado de tu registro (pendiente, aprobado o suspendido) con el motivo cuando corresponda. Hoy la app no te pide fotos ni documentos.
+**Si manejás con MOVI.** Además guardamos tu nombre y apellido, un celular de contacto, el tipo de vehículo, la marca, el modelo, el color y la patente, y el estado de tu registro (pendiente, aprobado o suspendido) con el motivo cuando corresponda. Si querés recibir pagos con Mercado Pago, conectás tu cuenta de Mercado Pago a MOVI: guardamos un identificador de esa cuenta y las credenciales de acceso, **cifradas**, solo para cobrar tus viajes; las borramos cuando desconectás la cuenta o eliminás tu cuenta de MOVI. Hoy la app no te pide fotos ni documentos.
 
 **Tus viajes.** Origen, destino, recorrido, horarios, estado del viaje, precio, forma de pago, propina, calificación y comentario, y los mensajes del chat con la otra persona. El PIN de cuatro dígitos sirve para confirmar el viaje y solo vale para ese viaje.
 
@@ -36,7 +36,8 @@ Para dejarte ingresar, coordinar los viajes entre quien pide y quien maneja, mos
 - **Google y Apple**, cuando elegís ingresar con ellos.
 - **Servicios de mapas y rutas** (hoy servicios abiertos basados en OpenStreetMap, y Google Maps si lo activamos). Reciben el texto que buscás y las coordenadas necesarias para calcular el precio y el recorrido, pero no tu nombre ni tu cuenta.
 - **Apple**, para distribuir la app (App Store y TestFlight).
-- Si más adelante activamos avisos, Apple y Expo reciben un identificador del teléfono para entregarlos. Si activamos cobros con Mercado Pago o códigos por SMS, esos proveedores recibirán los datos necesarios para hacerlo. Te lo vamos a informar antes.
+- **Mercado Pago**, si pagás o cobrás con Mercado Pago: recibe el importe del viaje y una referencia para poder acreditar el pago. El pago se hace en su sitio, donde Mercado Pago tiene su propia política de privacidad; MOVI no recibe ni guarda los datos de tu tarjeta.
+- Si más adelante activamos avisos, Apple y Expo reciben un identificador del teléfono para entregarlos. Si activamos códigos por SMS, el proveedor recibirá el número para enviarlos. Te lo vamos a informar antes.
 
 **No vendemos tus datos ni los usamos para publicidad.** Podemos entregar información a una autoridad cuando la ley lo exige.
 
