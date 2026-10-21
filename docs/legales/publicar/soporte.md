@@ -1,6 +1,6 @@
 # ¿Necesitás ayuda con MOVI?
 
-Escribinos a **[PENDIENTE: correo]**. Te respondemos lo antes posible.
+Escribinos a **soporte@moviapp.ar**. Te respondemos lo antes posible.
 
 Para ayudarte más rápido contanos si usás el modo **pasajero** o el modo **conductor**, qué pasó y, si es por un viaje, el **identificador del viaje** (lo ves en el detalle del viaje). **Nunca te vamos a pedir tu PIN, tu código de acceso ni tus contraseñas, y no hace falta que los mandes.**
 

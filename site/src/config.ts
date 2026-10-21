@@ -7,6 +7,6 @@ export const storeLinks = {
 };
 
 /** Correo de soporte. Se completa cuando exista el dominio (NEG-03, LEG-01). Vacío = no se muestra. */
-export const supportEmail = '';
+export const supportEmail = 'soporte@moviapp.ar';
 
 export const siteName = 'MOVI';

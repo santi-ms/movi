@@ -20,7 +20,15 @@ const walk = (dir) => {
 };
 walk(dist);
 // El prototipo en Vercel lleva un encabezado noindex en vercel.json: hay que sacarlo al publicar
-if (existsSync('vercel.json') && /noindex/i.test(readFileSync('vercel.json', 'utf8'))) problems.push('vercel.json: el encabezado X-Robots-Tag noindex del prototipo sigue puesto');
+// El resto del prototipo puede llevar noindex, pero nunca las tres páginas legales
+if (existsSync('vercel.json')) {
+  const headers = JSON.parse(readFileSync('vercel.json', 'utf8')).headers ?? [];
+  for (const h of headers) {
+    if (!/noindex/i.test(JSON.stringify(h.headers))) continue;
+    const source = new RegExp('^' + h.source + '$');
+    for (const path of ['/privacidad', '/terminos', '/soporte']) if (source.test(path)) problems.push('vercel.json: el encabezado noindex alcanza a ' + path);
+  }
+}
 if (problems.length) {
   console.error('NO SE PUEDE PUBLICAR:\n - ' + problems.join('\n - '));
   process.exit(1);
