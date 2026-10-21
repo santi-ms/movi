@@ -4,7 +4,7 @@
 
 ## Qué es MOVI y quién lo ofrece
 
-MOVI es una aplicación que permite pedir un viaje y ofrecer viajes desde una misma app, con dos modos: **pasajero** y **conductor**. La ofrece **Santino Martins, CUIT 23-47989611-9, con domicilio en Oberá, Misiones, Argentina**. Para consultas escribinos a **[PENDIENTE: correo]**.
+MOVI es una aplicación que permite pedir un viaje y ofrecer viajes desde una misma app, con dos modos: **pasajero** y **conductor**. La ofrece **Santino Martins, CUIT 23-47989611-9, con domicilio en Posadas, Misiones, Argentina**. Para consultas escribinos a **soporte@moviapp.ar**.
 
 MOVI facilita el encuentro entre pasajeros y conductores. El viaje se realiza entre ellos, y cada conductor es responsable de manejar con seguridad y de contar con la licencia, el seguro y las habilitaciones que exige la ley del lugar donde opera.
 
@@ -22,7 +22,7 @@ Cuando llega el conductor, **verificá que la patente y el vehículo coincidan c
 
 ## Pago y propinas
 
-Hoy el viaje se paga **en efectivo al conductor** al terminar. La propina es voluntaria y va **íntegra al conductor**. Por ahora MOVI **no cobra comisión** a los conductores ni cargos adicionales a los pasajeros. Si más adelante se habilitan pagos electrónicos o una comisión, se informará en la app antes de que empiecen a regir.
+Hoy el viaje se paga **en efectivo al conductor** al terminar. La propina es voluntaria y va **íntegra al conductor**. MOVI cobra a los **conductores** una **comisión** sobre cada viaje completado; los **pasajeros no pagan cargos adicionales** al precio que ven al pedir. El porcentaje, la forma y la frecuencia de pago de la comisión se informan en la app y en estos términos antes de que empiece a regir, y no se aplican a viajes anteriores. Si más adelante se habilitan pagos electrónicos, también se informará antes.
 
 ## Cómo tenés que usar la app
 
@@ -46,6 +46,6 @@ Cómo usamos tus datos y cómo eliminar tu cuenta se explica en la [Política de
 
 Si cambiamos estos términos, publicamos la versión nueva en esta página con su fecha y, si el cambio es importante, te avisamos en la app. Seguir usando MOVI después del aviso significa que aceptás los cambios.
 
-Estos términos se rigen por las leyes de la República Argentina. Para cualquier controversia son competentes los tribunales ordinarios de la ciudad de Oberá, Misiones, sin perjuicio del derecho que tenés como consumidor de acudir a los tribunales de tu domicilio.
+Estos términos se rigen por las leyes de la República Argentina. Para cualquier controversia son competentes los tribunales ordinarios de Posadas, Misiones, sin perjuicio del derecho que tenés como consumidor de acudir a los tribunales de tu domicilio.
 
-Contacto: **[PENDIENTE: correo]**.
+Contacto: **soporte@moviapp.ar**.

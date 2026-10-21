@@ -167,6 +167,10 @@ workflows:
         BUNDLE_ID: "ar.movi.app"
         XCODE_NAME: "MOVI"
         EXPO_PUBLIC_API_URL: "https://movi-kodo-lab.vercel.app"
+        # Soporte y textos legales dentro de la app (públicos, no son secretos; docs/legales/publicar)
+        EXPO_PUBLIC_SUPPORT_EMAIL: "soporte@moviapp.ar"
+        EXPO_PUBLIC_PRIVACY_URL: "https://moviapp.ar/privacidad"
+        EXPO_PUBLIC_TERMS_URL: "https://moviapp.ar/terminos"
         # Activa "Continuar con Google": ID de cliente de OAuth para iOS (público, no es un secreto; ver docs/LOGIN.md).
         # El mismo ID va en GOOGLE_CLIENT_IDS de la API (Vercel, producción).
         EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "255422300332-0nlggq2gneakpp0pho8nq76nb4hi9nn1.apps.googleusercontent.com"

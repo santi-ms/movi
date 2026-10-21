@@ -4,9 +4,9 @@
 
 ## Quién es responsable de tus datos
 
-MOVI es una aplicación para pedir viajes y para manejar en tu ciudad. El responsable del tratamiento de tus datos personales es **Santino Martins, CUIT 23-47989611-9, con domicilio en Oberá, Misiones, Argentina**.
+MOVI es una aplicación para pedir viajes y para manejar en tu ciudad. El responsable del tratamiento de tus datos personales es **Santino Martins, CUIT 23-47989611-9, con domicilio en Posadas, Misiones, Argentina**.
 
-Para cualquier consulta o pedido sobre tus datos escribinos a **[PENDIENTE: correo]**.
+Para cualquier consulta o pedido sobre tus datos escribinos a **soporte@moviapp.ar**.
 
 ## Qué datos usamos
 
@@ -52,7 +52,7 @@ Al eliminar un modo se borran tu perfil, tus sesiones, tus lugares guardados, tu
 
 ## Tus derechos
 
-Tenés derecho a **acceder** a tus datos, a **rectificarlos o actualizarlos** y a pedir que se **supriman**, según la Ley 25.326 de Protección de los Datos Personales. Podés pedirlo escribiendo a **[PENDIENTE: correo]**; para estar seguros de que sos vos, vamos a pedirte que confirmes algún dato de tu cuenta. Nunca te vamos a pedir tu PIN ni códigos de acceso.
+Tenés derecho a **acceder** a tus datos, a **rectificarlos o actualizarlos** y a pedir que se **supriman**, según la Ley 25.326 de Protección de los Datos Personales. Podés pedirlo escribiendo a **soporte@moviapp.ar**; para estar seguros de que sos vos, vamos a pedirte que confirmes algún dato de tu cuenta. Nunca te vamos a pedir tu PIN ni códigos de acceso.
 
 El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley 25.326.
 
