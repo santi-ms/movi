@@ -17,7 +17,7 @@ export const OFFER_TTL_S = 20;
 export const REAL_SEARCH_TIMEOUT_S = 120;
 
 /** ¿Hay algún conductor real libre cerca? Excluye a los que ya vieron este pedido. */
-export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: string | null = null, riderId: string | null = null) {
+export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: string | null = null, riderId: string | null = null, paymentMethod: string | null = null) {
   const rows = (await db()`
     select 1 from available_drivers a
     where a.ride_type = ${rideType}
@@ -25,6 +25,8 @@ export async function hasAvailableDriver(rideType: string, at: LatLng, rideId: s
       and geo_distance_m(a.last_lat, a.last_lng, ${at.lat}, ${at.lng}) <= ${DISPATCH_RADIUS_M}
       and not exists (select 1 from ride_offers o where o.ride_id = ${rideId}::uuid and o.driver_id = a.id)
       and not exists (select 1 from user_blocks b where b.rider_id = ${riderId}::uuid and b.driver_id = a.id)
+      and (${paymentMethod}::text is distinct from 'mercadopago' or ${!(env.mpAppId && env.mpClientSecret)}::boolean
+        or exists (select 1 from driver_mp_accounts mp join driver_accounts mpa on mpa.id = mp.driver_account_id where mpa.driver_id = a.id))
     limit 1
   `) as unknown[];
   return rows.length > 0;
@@ -72,8 +74,10 @@ export async function currentOrNewOffer(driverId: string): Promise<OfferRef | nu
         and geo_distance_m(r.origin_lat, r.origin_lng, me.last_lat, me.last_lng) <= ${DISPATCH_RADIUS_M}
         and not exists(select 1 from ride_offers o where o.ride_id = r.id and o.driver_id = me.id)
         and not exists(select 1 from user_blocks b where b.rider_id = r.rider_id and b.driver_id = me.id)
+        and (r.payment_method <> 'mercadopago' or ${!(env.mpAppId && env.mpClientSecret)}::boolean or exists (select 1 from driver_mp_accounts mp join driver_accounts mpa on mpa.id = mp.driver_account_id where mpa.driver_id = me.id))
         and not exists(select 1 from available_drivers a where a.id <> me.id and a.ride_type = r.ride_type
           and not exists(select 1 from user_blocks b where b.rider_id = r.rider_id and b.driver_id = a.id)
+          and (r.payment_method <> 'mercadopago' or ${!(env.mpAppId && env.mpClientSecret)}::boolean or exists (select 1 from driver_mp_accounts mp join driver_accounts mpa on mpa.id = mp.driver_account_id where mpa.driver_id = a.id))
           and (not a.is_review or ${env.mode === 'demo' && !env.demoReviewRides})
           and (geo_distance_m(r.origin_lat,r.origin_lng,a.last_lat,a.last_lng), a.id)
             < (geo_distance_m(r.origin_lat,r.origin_lng,me.last_lat,me.last_lng), me.id)

@@ -43,6 +43,10 @@ Generado con `node scripts/document-api.mjs`. Fuente: rutas actuales del código
 | GET | `/v1/blocks` | Pasajero; solo quien bloqueó | `api/src/routes/blocks.ts` |
 | DELETE | `/v1/blocks/:id` | Pasajero; solo quien bloqueó | `api/src/routes/blocks.ts` |
 | GET | `/v1/app/config` | Público; sin sesión | `api/src/routes/app-config.ts` |
+| GET | `/v1/mp/oauth/callback` | Público; el state atado a la cuenta del conductor autoriza | `api/src/routes/mp.ts` |
+| GET | `/v1/driver/mp/status` | Conductor autenticado | `api/src/routes/mp.ts` |
+| POST | `/v1/driver/mp/oauth/url` | Conductor autenticado | `api/src/routes/mp.ts` |
+| DELETE | `/v1/driver/mp` | Conductor autenticado | `api/src/routes/mp.ts` |
 | POST | `/v1/driver/reapply` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | GET | `/v1/driver/me` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
 | PUT | `/v1/driver/profile` | Conductor; acciones operativas exigen aprobación | `api/src/routes/driver.ts` |
