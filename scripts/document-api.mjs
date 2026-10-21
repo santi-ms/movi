@@ -8,7 +8,7 @@ const groups = [
   ['auth', '/v1/auth', 'Público; logout exige pasajero'],
   ['driverAuth', '/v1/driver/auth', 'Público; logout exige conductor'],
   ['me', '/v1/me', 'Pasajero'], ['geo', '/v1', 'Público; waitlist admite sesión'],
-  ['quotes', '/v1/quotes', 'Sesión opcional'], ['rides', '/v1/rides', 'Pasajero y propiedad'], ['blocks', '/v1/blocks', 'Pasajero; solo quien bloqueó'], ['app-config', '/v1/app', 'Público; sin sesión', 'appConfig'],
+  ['quotes', '/v1/quotes', 'Sesión opcional'], ['rides', '/v1/rides', 'Pasajero y propiedad'], ['blocks', '/v1/blocks', 'Pasajero; solo quien bloqueó'], ['app-config', '/v1/app', 'Público; sin sesión', 'appConfig'], ['mp', '/v1/mp', 'Público; el state atado a la cuenta del conductor autoriza', 'mpPublic'], ['mp', '/v1/driver/mp', 'Conductor autenticado', 'driverMp'],
   ['driver', '/v1/driver', 'Conductor; acciones operativas exigen aprobación'],
   ['operations', '/v1/ops', 'Sesión operativa; permisos viewer/reviewer/admin'],
   ['operations-console','/v1/ops','Operación: viewer lee, reviewer decide/soporta, admin revela contactos con motivo','operationsConsole'],

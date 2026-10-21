@@ -106,6 +106,9 @@ export function readEnvironment(source: EnvironmentSource) {
     driverAutoApprove: flag(source.DRIVER_AUTO_APPROVE, !safeMode, "DRIVER_AUTO_APPROVE"),
     mpAccessToken: source.MP_ACCESS_TOKEN ?? "",
     mpWebhookSecret: source.MP_WEBHOOK_SECRET ?? '',
+    // Mercado Pago como Marketplace (reparto entre conductor y MOVI, docs/MERCADOPAGO.md): ID y clave de la aplicación de MOVI
+    mpAppId: source.MP_APP_ID ?? '',
+    mpClientSecret: source.MP_CLIENT_SECRET ?? '',
     publicBaseUrl: source.PUBLIC_BASE_URL ?? "",
     opsTestBootstrap: flag(source.OPS_TEST_BOOTSTRAP, false, 'OPS_TEST_BOOTSTRAP'),
     opsTestIdentities: source.OPS_TEST_IDENTITIES ?? '',
@@ -154,6 +157,10 @@ export function readEnvironment(source: EnvironmentSource) {
   if (config.social.testPublicKey && (safeMode || mode === "demo" || hosted)) throw new Error("SOCIAL_TEST_KEY_B64 no se admite en producción, demo ni Vercel");
   if ((config.reviewDriverPhone || config.reviewDriverCode) && mode !== 'demo') throw new Error('La revisión de conductor solo está disponible en MOVI_ENV=demo');
   if (mode === 'demo' && config.mpAccessToken) throw new Error('Demo no admite MP_ACCESS_TOKEN');
+  if (Boolean(config.mpAppId) !== Boolean(config.mpClientSecret)) throw new Error('MP_APP_ID y MP_CLIENT_SECRET se configuran juntos');
+  if (config.mpAppId && !/^[0-9]{5,20}$/.test(config.mpAppId)) throw new Error('MP_APP_ID debe ser el ID numérico de la aplicación de Mercado Pago');
+  if (config.mpAppId && mode === 'demo') throw new Error('Demo no admite MP_APP_ID');
+  if (config.mpAppId && mode === 'production' && (!config.mpAccessToken || !config.mpWebhookSecret || !config.publicBaseUrl.startsWith('https://'))) throw new Error('MP_APP_ID requiere MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET y un PUBLIC_BASE_URL https');
   if ((config.demoReviewRides || config.reviewRidePin) && mode !== 'demo') throw new Error('Los pedidos de revisión solo están disponibles en demo');
   return config;
 }

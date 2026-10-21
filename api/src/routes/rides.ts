@@ -52,6 +52,9 @@ rides.post("/", async (c) => {
   // Si hay conductores reales libres cerca, el pedido es para ellos (app MOVI Conductor).
   // Si no, y el simulador está activo, uno simulado lo "encuentra" entre 4 y 9 segundos después.
   const origin = { lat: quote.origin_lat as number, lng: quote.origin_lng as number };
+  if (body.paymentMethod === 'mercadopago' && env.mpAppId && env.mpClientSecret && !env.simulatedDrivers && !(await hasAvailableDriver(body.rideType, origin, null, user.id, 'mercadopago'))) {
+    throw conflict('No hay conductores con Mercado Pago cerca ahora. Probá en unos minutos o pagá en efectivo.', 'no_mp_drivers');
+  }
   const real = !env.simulatedDrivers || (await hasAvailableDriver(body.rideType, origin, null, user.id));
   const matchDelayMs = 4000 + Math.floor(Math.random() * 5000);
   try {
