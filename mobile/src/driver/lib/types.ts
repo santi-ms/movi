@@ -145,6 +145,9 @@ export type Earnings = {
 
 export type ChatMessage = { id: string; sender: 'rider' | 'driver' | 'system'; body: string; createdAt: string };
 
+/** Conexión de la cuenta de Mercado Pago del conductor (nunca incluye tokens). */
+export type MpStatus = { configured: boolean; connected: boolean; connectedAt: string | null; account: string | null };
+
 /** Pasajero que el conductor bloqueó: solo el nombre de pila. */
 export type BlockedRider = { id: string; createdAt: string; rider: { firstName: string } };
 

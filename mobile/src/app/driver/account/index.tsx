@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Ban, Car, CircleHelp, History, LogOut, Navigation, Trash2, Wallet } from 'lucide-react-native';
+import { Ban, Car, CreditCard, CircleHelp, History, LogOut, Navigation, Trash2, Wallet } from 'lucide-react-native';
 import { Switch, View } from 'react-native';
 import { errorMessage } from '@/driver/components/Feedback';
 import { Button } from '@/components/ui/Button';
@@ -37,7 +37,7 @@ export default function Account() {
   return <Screen title="Tu cuenta" subtitle={[driver ? `${driver.firstName} ${driver.lastName}` : '', account.phone ? prettyPhone(account.phone) : driver?.contactPhone ? prettyPhone(driver.contactPhone) : ''].filter(Boolean).join(' · ')} contentGap={24}>
     <Card style={{ paddingHorizontal: 16 }}>
       <ListRow icon={Car} title="Datos y vehículo" subtitle={driver?.vehicle.plate ?? 'Completá tu registro'} onPress={() => router.push('/driver/signup')} />
-      {account.status === 'approved' && driver ? <><Divider /><ListRow icon={Wallet} title="Importes del día" onPress={() => router.push('/driver/earnings')} /><Divider /><ListRow icon={History} title="Historial de viajes" onPress={() => router.push('/driver/history')} /><Divider /><ListRow icon={Ban} title="Pasajeros bloqueados" subtitle="Personas que no querés volver a llevar" onPress={() => router.push('/driver/account/blocked')} /></> : null}
+      {account.status === 'approved' && driver ? <><Divider /><ListRow icon={Wallet} title="Importes del día" onPress={() => router.push('/driver/earnings')} /><Divider /><ListRow icon={History} title="Historial de viajes" onPress={() => router.push('/driver/history')} /><Divider /><ListRow icon={Ban} title="Pasajeros bloqueados" subtitle="Personas que no querés volver a llevar" onPress={() => router.push('/driver/account/blocked')} /><Divider /><ListRow icon={CreditCard} title="Cobros con Mercado Pago" subtitle="Conectá tu cuenta para recibir pagos desde la app" onPress={() => router.push('/driver/account/mercadopago')} /></> : null}
       <Divider /><ListRow icon={Navigation} title="Pedir viajes como pasajero" subtitle={leave.isPending ? 'Cambiando de modo…' : 'Pasar al modo pasajero'} onPress={() => leave.mutate()} />
     </Card>
     {leave.error ? <Text color="danger" accessibilityRole="alert">{errorMessage(leave.error)}</Text> : null}

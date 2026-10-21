@@ -22,7 +22,7 @@ Cuando llega el conductor, **verificá que la patente y el vehículo coincidan c
 
 ## Pago y propinas
 
-Hoy el viaje se paga **en efectivo al conductor** al terminar. La propina es voluntaria y va **íntegra al conductor**. MOVI cobra a los **conductores** una **comisión** sobre cada viaje completado; los **pasajeros no pagan cargos adicionales** al precio que ven al pedir. El porcentaje, la forma y la frecuencia de pago de la comisión se informan en la app y en estos términos antes de que empiece a regir, y no se aplican a viajes anteriores. Si más adelante se habilitan pagos electrónicos, también se informará antes.
+El viaje se puede pagar **en efectivo al conductor** al terminar o **con Mercado Pago** desde la app, según lo que elijas al pedir. Con Mercado Pago el pago se hace en el sitio de Mercado Pago y el dinero se acredita en la cuenta de Mercado Pago del conductor, y MOVI recibe en el mismo momento su comisión. Solo se ofrecen los viajes con Mercado Pago a conductores que conectaron su cuenta. La propina es voluntaria y va **íntegra al conductor**. MOVI cobra a los **conductores** una **comisión** sobre la tarifa de cada viaje completado (no sobre la propina); los **pasajeros no pagan cargos adicionales** al precio que ven al pedir. El porcentaje, la forma y la frecuencia de pago de la comisión se informan en la app y en estos términos antes de que empiece a regir, y no se aplican a viajes anteriores. Mercado Pago descuenta además su propio costo de procesamiento a quien cobra, es decir, al conductor, según las condiciones de Mercado Pago.
 
 ## Cómo tenés que usar la app
 

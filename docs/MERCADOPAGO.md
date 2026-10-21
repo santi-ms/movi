@@ -10,16 +10,18 @@
 4. **El webhook** de Mercado Pago confirma el pago (se consulta el pago a la API, no se confía en el cuerpo) y marca el viaje como pagado; el conductor lo ve en su pantalla. La comisión sale de las reglas de comisión que ya existen en el panel (si no hay una regla vigente, la comisión es 0 y queda registrado).
 5. **Mercado Pago le descuenta** su propio costo de procesamiento (alrededor del 6 % más IVA, según el plazo de acreditación) **al conductor**, que es quien cobra. Los términos tienen que decirlo.
 
-## Lo que ya existe en MOVI y lo que falta
+## Estado (implementado el 21/10/2026, [R-062](REGISTRO.md))
 
 | Pieza | Estado |
 | --- | --- |
-| Cobro con Checkout Pro desde la cuenta de MOVI, webhook con firma, estados, reversas y conciliación (R-042) | Hecho y probado con un proveedor simulado; **sin reparto** (el pago entra todo a una sola cuenta) |
-| OAuth del conductor, token cifrado y renovación | **Falta** |
-| Preferencia con el token del conductor y `marketplace_fee` | **Falta** |
-| Viajes con Mercado Pago solo para conductores conectados | **Falta** |
-| Pantallas: conectar/desconectar en el conductor; "Pagar" y regreso en el pasajero; "esperando el pago" en el conductor | **Falta** (el botón de pago del pasajero existe, sin reparto) |
-| Términos (costo de Mercado Pago a cargo del conductor, comisión) | **Falta** |
+| Cobro con Checkout Pro, webhook con firma, estados, reversas y conciliación (R-042) | Hecho; sin `MP_APP_ID` sigue cobrando todo a una sola cuenta |
+| OAuth del conductor, tokens cifrados (AES-GCM) y renovación | **Hecho** y probado con Mercado Pago simulado: `services/mp-marketplace.ts`, `routes/mp.ts`, migración 021 |
+| Preferencia con el token del conductor y `marketplace_fee` | **Hecho**: comisión = regla vigente del panel sobre la tarifa; la propina no lleva comisión |
+| Viajes con Mercado Pago solo para conductores conectados, y aviso inmediato si no hay (`409 no_mp_drivers`) | **Hecho** |
+| Pantalla del conductor "Cobros con Mercado Pago" (conectar, estado, desconectar) y manejo de errores en el pago del pasajero | **Hecho** en el código; sin probar con Mercado Pago real ni en un iPhone |
+| Prueba con Mercado Pago real (sandbox y un pago de verdad) | **Falta**: necesita la aplicación y las credenciales de Santino (abajo) |
+| Liquidación de los viajes pagados con Mercado Pago (la comisión ya se descontó al cobrar: el cálculo del panel no tiene que volver a pedírsela al conductor) | **Falta** (pedido a Codex, [BUZON](BUZON.md) B-037) |
+| Términos y privacidad | Actualizados (costo de Mercado Pago a cargo del conductor, datos que se comparten) |
 
 ## Lo que tiene que hacer Santino (una sola vez)
 

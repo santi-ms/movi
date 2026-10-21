@@ -61,9 +61,13 @@ export default function RateScreen() {
       if (stars > 0) await api.rateRide(rideId, { rating: stars, tags, tip, comment: comment.trim() || undefined });
       const { url } = await api.payWithMercadoPago(rideId);
       await WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
+      // Al cerrar el pago se vuelve a consultar el viaje: Mercado Pago avisa al servidor y el estado puede tardar unos segundos.
+      void queryClient.invalidateQueries({ queryKey: ['ride', rideId] });
+      setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['ride', rideId] }), 4000);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
       if (code === 'mp_not_configured') toast.info('Pagale al conductor', 'Mercado Pago se activa pronto: pagá con QR o transferencia.');
+      else if (code === 'driver_mp_missing' || code === 'driver_mp_expired') toast.info('El conductor no puede cobrar por Mercado Pago', 'Pagale en efectivo o con QR o transferencia, y avisanos si hace falta.');
       else if (code === 'payment_in_progress') toast.info('Ya hay un pago en curso', 'Esperá a que termine en Mercado Pago antes de intentar de nuevo.');
       else if (code === 'payment_uncertain') toast.error('No pudimos confirmar el pago', 'Revisá en tu cuenta de Mercado Pago si se acreditó antes de intentar otra vez.');
       else if (code === 'rating_conflict') toast.error('Ya calificaste este viaje', 'No se puede cambiar la calificación ni la propina.');

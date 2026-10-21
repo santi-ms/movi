@@ -31,6 +31,9 @@
 //          mala conexión, actualización obligatoria y sesión vencida (R-055): pantalla "Actualizá MOVI" por configuración o por 426, aviso de
 //          sin conexión que se va solo (y que una consulta colgada no enciende), sesión vencida del pasajero y del conductor, pantalla chica y
 //          oscura. Cuentas sintéticas 11 0000 0080-0087 al azar.
+//   mercadopago
+//          cobros con Mercado Pago del conductor (R-062): sin el reparto activado (API real) y con el reparto simulado (sin conectar, conectar,
+//          conectada, desconectar y el rechazo con un viaje sin cobrar). Cuentas sintéticas 11 0000 0080-0087 al azar.
 //   welcome
 //          bienvenida de la app (R-035): registro con los dos caminos (viajar / manejar), inicio de sesión que
 //          pregunta con qué modo entrar, "Volver" y "Ver precios sin cuenta". No necesita cuenta ni la API.
@@ -1617,6 +1620,97 @@ async function phaseConnection() {
 }
 
 /**
+ * Cobros con Mercado Pago del conductor (R-062), en la vista web: la pantalla sin el reparto activado (API real), y con el reparto
+ * activado simulado: sin conectar, conectar (abre la autorización de Mercado Pago), conectada, desconectar y el rechazo por un viaje
+ * sin cobrar. Las respuestas de /v1/driver/mp se simulan; la API real se prueba en api/scripts/test-mp-split.ts.
+ * Cuentas sintéticas 11 0000 0080-0087 al azar, eliminadas al final por API.
+ */
+async function phaseMercadoPago() {
+  const pick = Math.floor(Math.random() * 8);
+  const phone = `11 0000 008${pick}`;
+  const del = async (path, token) => (await fetch(`${API}${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ status: 'error' }))).status;
+  const otp = await call('POST', '/v1/auth/otp/start', { phone });
+  const riderToken = (await call('POST', '/v1/auth/otp/verify', { phone: otp.phone, code: otp.devCode })).token;
+  await call('PATCH', '/v1/me', { firstName: 'Cobros' }, riderToken);
+  const driverToken = (await call('POST', '/v1/driver/auth/from-passenger', {}, riderToken)).token;
+  await call('PUT', '/v1/driver/profile', { firstName: 'Cobros', lastName: 'Conductor', rideType: 'auto', vehicle: { make: 'Fiat', model: 'Cronos', color: 'Gris', colorHex: '#9CA3AF', plate: 'AC456DE' } }, driverToken);
+  const me = await call('GET', '/v1/driver/me', undefined, driverToken);
+  const h = await open();
+  const { page } = h;
+  page.on('dialog', (d) => d.accept());
+  const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  try {
+    await h.context.addInitScript(([session, prefs]) => {
+      if (localStorage.getItem('seeded')) return;
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem('movi-conductor.session', session);
+      localStorage.setItem('movi.prefs', prefs);
+    }, [
+      JSON.stringify({ state: { token: driverToken, account: me.account, driver: me.driver }, version: 0 }),
+      JSON.stringify({ state: { seenWelcome: true, askedLocation: true, appearance: 'system', paymentMethod: 'cash', recents: [], mode: 'driver' }, version: 0 }),
+    ]);
+
+    // A. Con la API real (reparto apagado)
+    await page.goto(`${BASE}/driver/account`);
+    await h.wait('Cobros con Mercado Pago', 40000);
+    h.check(true, 'la cuenta del conductor tiene el acceso "Cobros con Mercado Pago"');
+    await h.tap(page.getByText('Cobros con Mercado Pago').first());
+    await h.wait('Todavía no está disponible', 20000);
+    h.check((await page.getByRole('button', { name: /Conectar Mercado Pago/ }).count()) === 0, 'sin el reparto activado no se ofrece conectar');
+    await h.shot('mp-1-no-disponible', 400);
+
+    // B. Con el reparto activado (simulado): sin conectar
+    let state = { configured: true, connected: false, connectedAt: null, account: null };
+    let deleteStatus = 200;
+    await h.context.route('**/v1/driver/mp/status', (route) => route.fulfill(json(state)));
+    await h.context.route('**/v1/driver/mp/oauth/url', (route) => route.fulfill(json({ url: 'https://auth.mercadopago.com.ar/authorization?client_id=1234567890&response_type=code&platform_id=mp&state=prueba' })));
+    await h.context.route('**/v1/driver/mp', (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      if (deleteStatus === 200) state = { configured: true, connected: false, connectedAt: null, account: null };
+      return route.fulfill(deleteStatus === 200 ? json({ ok: true }) : json({ error: { code: 'mp_ride_pending', message: 'Tenés un viaje con Mercado Pago en curso o sin cobrar. Esperá a que termine para desconectar tu cuenta.' } }, 409));
+    });
+    await page.goto(`${BASE}/driver/account/mercadopago`);
+    await h.wait('Cuenta sin conectar', 30000);
+    h.check((await page.getByText(/Mercado Pago descuenta su propio costo/).count()) > 0, 'explica que Mercado Pago descuenta su costo al conductor');
+    h.check((await page.getByText(/La propina es toda tuya/).count()) > 0, 'explica que la propina es del conductor');
+    await h.shot('mp-2-sin-conectar', 400);
+
+    // C. Conectar: abre la autorización de Mercado Pago y al volver el estado cambia
+    // La autorización real no se carga en las pruebas: se atiende acá para ver solo a dónde va la app.
+    await h.context.route('https://auth.mercadopago.com.ar/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Autorización simulada</p>' }));
+    const popup = h.context.waitForEvent('page', { timeout: 15000 }).catch(() => null);
+    await h.tap(page.getByRole('button', { name: /Conectar Mercado Pago/ }));
+    const opened = await popup;
+    h.check(Boolean(opened) && opened.url().startsWith('https://auth.mercadopago.com.ar/authorization'), `se abre la autorización de Mercado Pago (${opened?.url().slice(0, 55) ?? 'no se abrió'})`);
+    if (opened) await opened.close().catch(() => {});
+    state = { configured: true, connected: true, connectedAt: new Date().toISOString(), account: '…7001' };
+    await page.bringToFront();
+    await page.reload();
+    await h.wait('Cuenta conectada', 30000);
+    h.check((await page.getByText(/…7001/).count()) > 0, 'la cuenta conectada muestra los últimos 4 dígitos y nunca un token');
+    await h.shot('mp-3-conectada', 400);
+
+    // D. Desconectar con un viaje sin cobrar: se rechaza y avisa
+    deleteStatus = 409;
+    await h.tap(page.getByRole('button', { name: 'Desconectar' }));
+    await h.wait('No pudimos desconectarlo', 15000);
+    h.check((await page.getByText('Cuenta conectada').filter({ visible: true }).count()) > 0, 'si hay un viaje sin cobrar sigue conectada');
+    await h.shot('mp-4-no-se-puede-desconectar', 400);
+
+    // E. Desconectar cuando se puede
+    deleteStatus = 200;
+    await h.tap(page.getByRole('button', { name: 'Desconectar' }));
+    await h.wait('Cuenta sin conectar', 15000);
+    h.check(true, 'desconectar deja la cuenta sin conectar');
+  } catch (e) {
+    problems.push(`mercadopago: ${e.message.split('\n')[0]}`);
+    await h.shot('mp-error', 100).catch(() => {});
+  }
+  await h.browser.close();
+  log('limpieza mercadopago: conductor', await del('/v1/driver/me', driverToken), '| pasajero', await del('/v1/me', riderToken));
+}
+
+/**
  * Ingreso con Google y Apple (R-036), con la app web en modo de prueba (EXPO_PUBLIC_SOCIAL_TEST=1: configuración
  * `app-web-ux-social`, puerto 8086; pasar APP_URL). Los botones devuelven un token que deja puesto el guion y las
  * respuestas de /v1/auth/social se simulan: acá se prueba la interfaz y lo que la app le manda a la API. La verificación
@@ -1881,6 +1975,7 @@ const run = {
   report: phaseReport,
   block: phaseBlock,
   connection: phaseConnection,
+  mercadopago: phaseMercadoPago,
   social: phaseSocial,
   welcome: phaseWelcome,
   'demo-aviso': phaseDemoNotice,
