@@ -23,6 +23,8 @@
 | 7 | **Cuenta de Apple y titular:** si es de persona o de organización y qué pide Apple para un servicio de transporte; **habilitación municipal/provincial** del servicio | Santino | Riesgo de rechazo y legal | Pendiente |
 | 8 | **Proveedor de mapas** (recomendado antes de usar gente real y de que Apple lo pruebe): hoy se usan servidores públicos de demostración, lentos y que a veces devuelven cero resultados (se vio el 20/10 desde esta máquina); con una clave de Google Maps la API ya lo usa (`GOOGLE_MAPS_API_KEY`) | Santino contrata, Claude carga la clave | Búsqueda de direcciones rota = rechazo por funcionamiento (2.1) | Recomendado |
 
+**Pagos (decidido el 21/10):** se lanza con **Mercado Pago con reparto** además del efectivo ([MERCADOPAGO](MERCADOPAGO.md), [R-061](REGISTRO.md)). Mientras no esté conectado, la opción de Mercado Pago que ve el pasajero falla en producción; por eso hay que terminarlo antes de enviar a revisión.
+
 **Prueba en el iPhone antes de enviar** (con la build de TestFlight, en este orden): ingresar con Google y con Apple; permitir la ubicación; pedir un viaje y seguirlo con un segundo teléfono o el conductor de prueba; PIN, chat, cancelar, calificar y propina; reportar y bloquear en los dos modos; modo conductor completo con el teléfono bloqueado y Waze o Google Maps (batería y ubicación); modo avión (aviso de sin conexión); eliminar la cuenta de prueba; texto grande y VoiceOver.
 
 **Después del envío:** contar con una o dos rondas de rechazo como parte normal; lanzar escalonado en Oberá con soporte atendido; recién después sumar ciudades, categorías, push, SMS y Mercado Pago.
