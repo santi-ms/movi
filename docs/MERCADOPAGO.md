@@ -39,3 +39,10 @@
 - **Comisión:** sale de la regla vigente del panel (porcentaje); sin regla, 0.
 - **Efectivo:** sigue disponible y sin comisión automática (se liquida aparte, como hoy).
 - **Reembolsos y contracargos:** se gestionan desde el panel de Mercado Pago y se concilian en el panel de MOVI; no hay reembolso automático desde la app.
+
+## Configuración de la aplicación en el panel de Mercado Pago (una sola vez)
+
+- **Solución:** Checkout Pro, **API de Preferences** (la única que documenta `marketplace_fee` para el reparto; la API de Orders no documenta un campo equivalente).
+- **Redireccionamiento:** `https://movi-kodo-lab.vercel.app/v1/mp/oauth/callback`.
+- **Webhooks, modo productivo:** URL `https://movi-kodo-lab.vercel.app/v1/webhooks/mercadopago` y los eventos **Pagos (legacy)**, **Contracargos**, **Reclamos**, **Alertas de fraude**, **Vinculación de aplicaciones** y **Órdenes comerciales**. El servidor procesa los pagos (incluidos los reembolsos y contracargos, que llegan como cambios de estado del pago); los demás tipos se responden 200 y quedan en los registros como `mp_webhook_ignored` con su tipo y acción, sin contenido, para no perderlos ni hacer que Mercado Pago los reintente.
+- **Variables en Vercel (proyecto `movi`, Production, sensibles):** `MP_APP_ID` (Client ID), `MP_CLIENT_SECRET`, `MP_ACCESS_TOKEN` (producción) y `MP_WEBHOOK_SECRET` (clave secreta del webhook).

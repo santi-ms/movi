@@ -15,9 +15,16 @@ export const webhooks = new Hono();
 webhooks.post("/mercadopago", async (c) => {
   if (!env.mpAccessToken) return c.json({ ok: true });
   if (!env.mpWebhookSecret) return c.json({ error: { code: 'webhook_not_configured' } }, 503);
-  const body = (await c.req.json().catch(() => ({}))) as { type?: string; data?: { id?: string } };
+  const body = (await c.req.json().catch(() => ({}))) as { type?: string; action?: string; data?: { id?: string } };
   const paymentId = String(body.data?.id ?? c.req.query("data.id") ?? "");
-  if ((body.type ?? c.req.query("type")) !== "payment" || !paymentId) return c.json({ ok: true });
+  if ((body.type ?? c.req.query("type")) !== "payment" || !paymentId) {
+    // Eventos que el panel de Mercado Pago también manda (contracargos, reclamos, fraude, vinculación de aplicaciones, órdenes comerciales):
+    // se responde 200 para que no los reintente y queda constancia del tipo en los registros, sin contenido ni identificadores. No se verifican
+    // ni cambian ningún dato.
+    const safe = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,60}$/.test(v) ? v : 'otro');
+    console.log(JSON.stringify({ event: 'mp_webhook_ignored', type: safe(body.type ?? c.req.query('type')), action: safe(body.action ?? c.req.query('action')) }));
+    return c.json({ ok: true });
+  }
   const queryId = c.req.query('data.id') ?? '';
   if (String(paymentId) !== queryId || !validPaymentSignature(env.mpWebhookSecret, c.req.header('x-signature') ?? '', c.req.header('x-request-id') ?? '', queryId)) {
     return c.json({ error: { code: 'invalid_signature' } }, 401);
