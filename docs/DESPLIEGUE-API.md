@@ -60,9 +60,9 @@ Respaldo `respaldo-antes-migraciones-010-019` en Neon; variables `ALLOW_PUBLIC_M
 
 Ejecutado con aprobación de Santino, detalle y verificación en [R-056](REGISTRO.md): respaldo `respaldo-antes-migracion-020` en Neon, **migración 020 aplicada en producción** (20 migraciones, datos intactos), `push` de 9 commits y despliegue de la API en Vercel. Quedó en producción: (1) reportes desde la app ([R-052](REGISTRO.md)); (2) entrega de push (`middleware/push-drain.ts`, **apagada** con `PUSH_DELIVERY_ENABLED` sin definir, [R-053](REGISTRO.md)); (3) bloquear usuarios ([R-054](REGISTRO.md)); (4) la versión mínima de la app y `GET /v1/app/config` ([R-055](REGISTRO.md), [ACTUALIZACION](ACTUALIZACION.md)), **sin exigir nada** porque `APP_MIN_VERSION` no está definida. **Falta:** una build manual de Codemagic para que la app traiga las pantallas nuevas (hasta entonces las builds instaladas siguen funcionando igual: la API es compatible hacia atrás), y probarlas en un iPhone. Para revertir el código basta volver al despliegue anterior de `movi` en Vercel; la tabla `user_blocks` no molesta al código viejo.
 
-## Pendiente de desplegar: documentos cifrados y reportes de error (R-065, R-066)
+## Desplegado el 21/10/2026: documentos cifrados y reportes de error (R-065, R-066, [R-067](REGISTRO.md))
 
-Listo y probado en `movi_test` (migraciones 022 y 023), **sin desplegar**. Para llevarlo a producción hace falta la aprobación de Santino:
+**Ejecutado con la aprobación de Santino** (rama de respaldo `respaldo-antes-migraciones-022-023`, `br-crimson-mud-b6ck1sac`; migraciones 022 y 023 aplicadas; commit `149d13e` en `main`; la integración de Git sí tomó el push y desplegó `movi`, `movi-site` y `movi-ops`). Lo que sigue son los pasos que se siguieron:
 
 1. Rama de respaldo en Neon (`respaldo-antes-migracion-022`) y migraciones **022** (`private_objects`) y **023** (`client_errors`) en producción; son aditivas, no tocan datos existentes.
 2. No hay variables nuevas: los documentos se cifran con una clave derivada del `SECRET_KEY` que ya está en Vercel.
