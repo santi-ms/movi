@@ -36,3 +36,9 @@ output/
 site/node_modules/
 site/dist/
 site/.astro/
+
+# Herramientas y salidas locales
+coverage/
+*.tsbuildinfo
+.idea/
+Thumbs.db
