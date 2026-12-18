@@ -24,7 +24,7 @@
    - `ALLOW_PUBLIC_MAP_FALLBACK=true` (conserva lo que hace hoy producción hasta contratar un proveedor de mapas).
    - `CORS_ORIGINS=https://ops.moviapp.ar`.
 4. **Migraciones en producción** (`db/migrate.ts`, por la conexión directa al destino revisado): 010 a 019. Verificar el ledger y la auditoría de esquema.
-5. **Subir el código**: integrar `origin/main` en `main` (merge; `ops/` ya está publicado desde `0669b59`), correr las pruebas y empujar. Un solo `push` despliega la API (`movi`), el sitio y el panel, y arranca una build de iOS en Codemagic (hay cambios en `mobile/`).
+5. **Subir el código**: integrar `origin/main` en `main` (merge; `ops/` ya está publicado desde `898e37b`), correr las pruebas y empujar. Un solo `push` despliega la API (`movi`), el sitio y el panel, y arranca una build de iOS en Codemagic (hay cambios en `mobile/`).
 6. **Verificar** (abajo).
 7. **Encender el ingreso de operadores** ([OPERADORES-ALTA](OPERADORES-ALTA.md)): `OPS_GOOGLE_CLIENT_IDS`, `OPS_LOGIN_IDENTITIES`, `OPS_LOGIN_ENABLED=true`; redesplegar; probar con la cuenta de Santino y con otra.
 
@@ -50,9 +50,9 @@ Proveedor de mapas y rutas con clave y contrato (hoy se usan servidores público
 
 ## Despliegue del 20/10/2026 (ejecutado con aprobación de Santino)
 
-Respaldo `respaldo-antes-migraciones-010-019` en Neon; variables `ALLOW_PUBLIC_MAP_FALLBACK=true` y `CORS_ORIGINS=https://ops.moviapp.ar` en el proyecto `movi` (producción); migraciones 010 a 019 aplicadas en producción con `db/migrate.ts` (el código anterior siguió respondiendo con el esquema nuevo: cotización 200); merge de `origin/main` y `push` (`c8cc7bb`). **Verificado:** `/health` 200, proveedores de ingreso igual que antes, cotización con ruta de OSRM y `tariffVersions`, CORS solo para `https://ops.moviapp.ar` (otro origen: 403), operación sin sesión 401, ingreso de operadores apagado 503.
+Respaldo `respaldo-antes-migraciones-010-019` en Neon; variables `ALLOW_PUBLIC_MAP_FALLBACK=true` y `CORS_ORIGINS=https://ops.moviapp.ar` en el proyecto `movi` (producción); migraciones 010 a 019 aplicadas en producción con `db/migrate.ts` (el código anterior siguió respondiendo con el esquema nuevo: cotización 200); merge de `origin/main` y `push` (`e35c21c`). **Verificado:** `/health` 200, proveedores de ingreso igual que antes, cotización con ruta de OSRM y `tariffVersions`, CORS solo para `https://ops.moviapp.ar` (otro origen: 403), operación sin sesión 401, ingreso de operadores apagado 503.
 
-**Incidencia (corregida y verificada el mismo día, commit `23e37a5`):** la búsqueda de direcciones y la dirección de "Tu ubicación" quedaron vacías. Causa: el transporte nuevo de mapas (`map-transport.ts`) corta a los 2 segundos y el geocodificador público (Photon) tarda de 4 a 6 segundos desde hace un tiempo; antes se le daba 5. Efecto: cada pedido tardaba ~4 s en fallar y luego el corte de circuito devolvía vacío 30 s. Arreglo: 6,5 s y sin reintento para Photon, 3,5 s para OSRM. **Lección:** los servidores públicos de mapas son de demostración y no sostienen producción; hace falta un proveedor contratado (decisión pendiente de Santino).
+**Incidencia (corregida y verificada el mismo día, commit `56ffc2b`):** la búsqueda de direcciones y la dirección de "Tu ubicación" quedaron vacías. Causa: el transporte nuevo de mapas (`map-transport.ts`) corta a los 2 segundos y el geocodificador público (Photon) tarda de 4 a 6 segundos desde hace un tiempo; antes se le daba 5. Efecto: cada pedido tardaba ~4 s en fallar y luego el corte de circuito devolvía vacío 30 s. Arreglo: 6,5 s y sin reintento para Photon, 3,5 s para OSRM. **Lección:** los servidores públicos de mapas son de demostración y no sostienen producción; hace falta un proveedor contratado (decisión pendiente de Santino).
 
 **Después del arreglo:** la búsqueda de direcciones y la dirección de "Tu ubicación" volvieron a responder en producción. **Viaje de prueba** con un pasajero de prueba (autorizado por Santino, borrado al terminar): cotización con ruta de OSRM, las **mismas tarifas de antes** (moto $2.700, auto $5.150, remis $6.000, XL $7.600) y versiones de tarifa; pedido (201, buscando), cancelación y borrado del pasajero (200; el token dejó de valer, no quedó usuario ni sesión de prueba); en la base, el viaje quedó con la **tarifa copiada** y su **línea de tiempo** (`requested:searching > changed:canceled`), sin pasajero asociado. No se probó un viaje con conductor: el conductor aprobado estaba desconectado. **Pendiente:** encender el ingreso de operadores ([OPERADORES-ALTA](OPERADORES-ALTA.md)) y probar la entrada al panel.
 
@@ -62,7 +62,7 @@ Ejecutado con aprobación de Santino, detalle y verificación en [R-056](REGISTR
 
 ## Desplegado el 21/10/2026: documentos cifrados y reportes de error (R-065, R-066, [R-067](REGISTRO.md))
 
-**Ejecutado con la aprobación de Santino** (rama de respaldo `respaldo-antes-migraciones-022-023`, `br-crimson-mud-b6ck1sac`; migraciones 022 y 023 aplicadas; commit `149d13e` en `main`; la integración de Git sí tomó el push y desplegó `movi`, `movi-site` y `movi-ops`). Lo que sigue son los pasos que se siguieron:
+**Ejecutado con la aprobación de Santino** (rama de respaldo `respaldo-antes-migraciones-022-023`, `br-crimson-mud-b6ck1sac`; migraciones 022 y 023 aplicadas; commit `5c464c8` en `main`; la integración de Git sí tomó el push y desplegó `movi`, `movi-site` y `movi-ops`). Lo que sigue son los pasos que se siguieron:
 
 1. Rama de respaldo en Neon (`respaldo-antes-migracion-022`) y migraciones **022** (`private_objects`) y **023** (`client_errors`) en producción; son aditivas, no tocan datos existentes.
 2. No hay variables nuevas: los documentos se cifran con una clave derivada del `SECRET_KEY` que ya está en Vercel.

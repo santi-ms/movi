@@ -80,7 +80,7 @@ Un demo futuro se declara MOVI_ENV=demo, exige DEMO_PHONES y restringe inicio/ve
 
 ## B-028, cierre de backend R-049 — 20/10/2026
 
-Codex solo usó rama br-cool-bonus-b6r8tnag y DB movi_test, con la guarda de integration-target; migraciones nuevas 010–019 allí, sin modificar 001–009 ni tocar producción. Producción conocida tiene 001–009 según R-038; verificar destino/Current/ledger tras aprobación futura. La primera beta usa social en producción por decisión de Santino, demo separado en pausa. No crear movi-demo por este documento. Panel local ops/ es de Claude; su login productivo apagado está en 445e32a/R-046 de Claude y no forma parte de una activación de Codex.
+Codex solo usó rama br-cool-bonus-b6r8tnag y DB movi_test, con la guarda de integration-target; migraciones nuevas 010–019 allí, sin modificar 001–009 ni tocar producción. Producción conocida tiene 001–009 según R-038; verificar destino/Current/ledger tras aprobación futura. La primera beta usa social en producción por decisión de Santino, demo separado en pausa. No crear movi-demo por este documento. Panel local ops/ es de Claude; su login productivo apagado está en 4883d41/R-046 de Claude y no forma parte de una activación de Codex.
 
 Configuración nueva documentada sin valores secretos:
 

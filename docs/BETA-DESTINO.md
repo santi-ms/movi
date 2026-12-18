@@ -11,7 +11,7 @@ El alta de Neon puede crear proyecto, rama, base, rol y endpoint iniciales en un
 
 ## Preflight realizado
 
-- Árbol Git limpio al comenzar; referencia inspeccionada `69b06f8`, posterior al ingreso social de R-036. El commit definitivo dependerá de las correcciones y verificaciones posteriores, no se declara desplegado.
+- Árbol Git limpio al comenzar; referencia inspeccionada `da11efc`, posterior al ingreso social de R-036. El commit definitivo dependerá de las correcciones y verificaciones posteriores, no se declara desplegado.
 - Conector de Vercel confirma los proyectos del equipo; `movi-demo` no aparece. Neon no encuentra proyecto con ese nombre. El proyecto operativo existente está en `aws-sa-east-1`; no se modifica.
 - CLI Vercel 54.12.2 instalada. `vercel whoami` devuelve token inválido al comprobar la sesión; el conector funciona para lectura. Tras aprobar destino se comprobará si el conector permite el alta; si no, la CLI necesita reautenticación humana. No copiar tokens a argumentos/documentos ni tratar una sesión expirada como autorización.
 - `api/vercel.json` mantiene `regions: ["gru1"]`. La región efectiva se comprobará en el despliegue, no solo leyendo el archivo.

@@ -8,7 +8,7 @@ Los bloques 1–8 del encargo quedan implementados/documentados en commits local
 
 | Área | Resultado local | Pendiente fuera del encargo técnico |
 | --- | --- | --- |
-| Operación | Roles/auditoría, cola/motivos, soporte/incidentes/métricas y liquidación/CSV | Panel de Claude en ops/ (publicación registrada en 1b1b4bf, no verificada por Codex), login operativo 445e32a de Claude, apagado; identidad/almacenamiento/comisión/publicación reales pendientes |
+| Operación | Roles/auditoría, cola/motivos, soporte/incidentes/métricas y liquidación/CSV | Panel de Claude en ops/ (publicación registrada en f1917ec, no verificada por Codex), login operativo 4883d41 de Claude, apagado; identidad/almacenamiento/comisión/publicación reales pendientes |
 | Tarifas/cobertura | Versiones por vigencia y copia por pedido; precios iniciales conservados, cancelación sin cargo | Decisiones de ciudad/categorías/política comercial |
 | Push/pagos/mapas/SMS | Adaptadores/mocks, outbox/recibos/reversas/conciliación y controles de costo/abuso | Sin proveedor/scheduler/pago/SMS real activados por Codex; integración app/servicios autorizados pendientes |
 | Calidad/privacidad | Matriz vigente 100 rutas, concurrencia/carga/retención, inventario y borradores/ficha de tienda | Retención apagada, legal sin aprobar; QA nativo completo, restauración/alertas reales pendientes |
@@ -22,7 +22,7 @@ Los apartados anteriores a R-038 conservan evidencias de su fecha; sus IDs de de
 
 
 
-BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). Trabajo técnico publicado: commit `cae81b7`. La app Conductor heredada quedó guardada en Git, sin presentar sus pantallas pendientes como terminadas.
+BASE-01/02/03 y ENT-01/02/03 tienen evidencia en [REGISTRO R-003](REGISTRO.md). Trabajo técnico publicado: commit `062e6fe`. La app Conductor heredada quedó guardada en Git, sin presentar sus pantallas pendientes como terminadas.
 
 | Área | Estado comprobado | Límites |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ La app ya usa ese intercambio (R-013): con el celular verificado hace menos de d
 
 INT-01, preparación local: adaptador Twilio reforzado y opciones de beta en ACCESO-TESTERS.md (R-009). Recomendación: demo aislado para la primera revisión; SMS real antes de probar números/operación reales. Santino decide la activación. Producción conserva sus variables y su respuesta 501 sin proveedor.
 
-Codex, continuación local: OTP concurrente corregido y probado en movi_test (R-008); typecheck y 18 pruebas unitarias pasan. Sin push ni cambios de variables/DB productivas. Se retiraron el servidor Expo 8082 y la carpeta vacía driver/. Trabajo siguiente: SMS para testers, verificación de teléfono compartida entre modos y revisión privada de conductor. La app de Claude en b560b83 se conserva intacta.
+Codex, continuación local: OTP concurrente corregido y probado en movi_test (R-008); typecheck y 18 pruebas unitarias pasan. Sin push ni cambios de variables/DB productivas. Se retiraron el servidor Expo 8082 y la carpeta vacía driver/. Trabajo siguiente: SMS para testers, verificación de teléfono compartida entre modos y revisión privada de conductor. La app de Claude en 5a6e1b5 se conserva intacta.
 
 Claude Code, 18/10/2026. MOVI es **una app con dos modos**: el conductor dejó de ser `driver/` (`ar.movi.conductor`) y pasa a `mobile/src/app/driver` y `mobile/src/driver`, con rutas `/driver/...`, sesión y consultas propias y entrada desde `Cuenta → Manejá con MOVI` (D-010). Un solo Bundle ID, un solo workflow de Codemagic y una sola ficha en las tiendas. Detalle, pruebas y límites en [R-007](REGISTRO.md); la API no cambió.
 
@@ -53,8 +53,8 @@ Claude Code, 18/10/2026. UX-01 verificada y UX-02 entregada en web: sin ubicaci�
 
 - GitHub: `santi-ms/movi`, producción `main`, pruebas `codex/integration`.
 - Vercel: KodoLab, proyecto `prj_h24gpJpeAPlh9h5XJKo8MMfRe0DF`, raíz api, framework Hono, región de ejecución `gru1` (São Paulo).
-- Producción: https://movi-kodo-lab.vercel.app ; despliegue de código verificado `dpl_GbKo9bpLwwBzieHsbVsgS5irwYQc`, commit `2001197`, READY/gru1.
-- Preview: https://movi-git-codex-integration-kodo-lab.vercel.app ; despliegue verificado `dpl_CZQyjnLqstQL4nw5uDyvzKNFXWxQ`, commit `2001197`, READY/gru1, target null (preview), rama codex/integration.
+- Producción: https://movi-kodo-lab.vercel.app ; despliegue de código verificado `dpl_GbKo9bpLwwBzieHsbVsgS5irwYQc`, commit `fee1bfc`, READY/gru1.
+- Preview: https://movi-git-codex-integration-kodo-lab.vercel.app ; despliegue verificado `dpl_CZQyjnLqstQL4nw5uDyvzKNFXWxQ`, commit `fee1bfc`, READY/gru1, target null (preview), rama codex/integration.
 - Neon: proyecto `bitter-dream-52726858`, región aws-sa-east-1. Main `br-delicate-haze-b6a07lom`, base movi; integración `br-cool-bonus-b6r8tnag`, base nueva movi_test.
 
 ## Configuración efectiva
@@ -75,7 +75,7 @@ Contratos y divergencias: [API](API.md). Inventario: [API-ROUTES](API-ROUTES.md)
 
 CON-01 a CON-06 tienen sus rutas y acciones conectadas. [CONDUCTOR](CONDUCTOR.md) registra el recorrido real en navegador, fixtures limpiadas, capturas, comandos y límites. No se cierran todavía los criterios que dependen de API-04/05 o pruebas físicas. El prefijo telefónico compacto se corrigió en el componente fuente de Pasajero y se sincronizó a Conductor.
 
-Código de esta entrega guardado y publicado en main/codex/integration como `2001197`. API desplegada en ambas ramas: READY/gru1, salud 200; historial de preview sin sesión 401. No se publicó una app en tiendas ni se alojó la interfaz web de Conductor en Vercel: la vista de QA es local.
+Código de esta entrega guardado y publicado en main/codex/integration como `fee1bfc`. API desplegada en ambas ramas: READY/gru1, salud 200; historial de preview sin sesión 401. No se publicó una app en tiendas ni se alojó la interfaz web de Conductor en Vercel: la vista de QA es local.
 
 Próxima etapa: consistencia y seguridad de API (API-01 a API-06 / QA-01), para cerrar transiciones, concurrencia, pagos y privacidad antes de integraciones reales.
 
@@ -92,7 +92,7 @@ API de operación implementada sin alta pública ni operadores productivos. Logs
 Se conservaron los cambios simultáneos de Claude en la app, scripts de interfaz, UX, AGENTS/.gitignore y reparto. Esta entrega no modifica mobile/, codemagic.yaml, IOS.md ni UX.md. Sin push ni cambios de variables/DB productivas.
 
 Codex, cierre R-015/R-016 (18/10/2026): smoke conductor final OK, con borrado de las cuentas sintéticas. Las doce pruebas de consistencia y las 24 unitarias pasan; API-03/04 y OPS-01 tienen backend y evidencia parcial, no habilitación operativa. REL-01 conserva como pendientes restauración/rollback remotos y alertas. Próxima etapa técnica: completar API-01/05/06 y negativos entre clientes; Claude verifica la actualización de ganancias y el recorrido MP de interfaz desde el snapshot del commit informado en COORDINACION/B-007. No se habilita el demo sin aprobación de Santino.
-Commit de backend/documentación de R-014–016: 598a04e, solo local; producción conserva la versión documentada anteriormente.
+Commit de backend/documentación de R-014–016: 47f3db7, solo local; producción conserva la versión documentada anteriormente.
 
 Codex, 18/10/2026, R-020: paquete visual local en design/ASSETS.md, 30 SVG/PNG, cuatro piezas de tienda marcadas como borrador web. Ícono opaco negro/amarillo y palabra negra/blanca. Recursos candidatos de integración; no incorporados en mobile/ ni enviados a tiendas.
 
@@ -100,9 +100,9 @@ Codex, 18/10/2026, R-019: backend de borrado/propiedad y tracking reforzado; 26 
 
 API-06: 001–006 reconstruidas en schema vacío temporal de movi_test; aplicación concurrente única y rollback de DDL/registro comprobados. Auditoría del schema público actual pasó (7 columnas, 3 índices, 3 cascadas, vista). Metadata checksum preparada; seis migraciones históricas sin checksum se conservan y necesitan baseline revisado. No se aplicaron 005/006 a producción, ni hubo restore de Neon.
 
-Arte entregado en design/ASSETS.md (1c8fe17) y ya integrado en web por Claude según R-022; su integración/permisos/splash en dispositivo no se certifican aquí. Capturas de tienda siguen siendo borradores web. Plan de demo listo, incluyendo el viaje sintético propuesto y su problema de GPS fuera de Oberá, sin crear/desplegar ni activar variables. Próxima etapa: QA web de B-013/B-014 por Claude desde commit estable, decisiones de retención/borrado conjunto y ensayo de recuperación aislado al autorizar destino.
+Arte entregado en design/ASSETS.md (1d493ee) y ya integrado en web por Claude según R-022; su integración/permisos/splash en dispositivo no se certifican aquí. Capturas de tienda siguen siendo borradores web. Plan de demo listo, incluyendo el viaje sintético propuesto y su problema de GPS fuera de Oberá, sin crear/desplegar ni activar variables. Próxima etapa: QA web de B-013/B-014 por Claude desde commit estable, decisiones de retención/borrado conjunto y ensayo de recuperación aislado al autorizar destino.
 
-Commit de API/QA R-019: 2a753b6, local. Arte R-020: 1c8fe17; integración web hecha por Claude en de54f0a, con límites de R-022. Buzón actualizado para QA del snapshot nuevo, sin push ni despliegue.
+Commit de API/QA R-019: e8d7e59, local. Arte R-020: 1d493ee; integración web hecha por Claude en 22edaea, con límites de R-022. Buzón actualizado para QA del snapshot nuevo, sin push ni despliegue.
 
 ## Codex — pedido de revisión preparado localmente (18/10/2026, R-028)
 
@@ -110,11 +110,11 @@ B-010 implementado y probado solo en movi_test: al conectar la cuenta privada is
 
 27 unitarias, cuatro grupos del runner review (Hono), doce de consistencia y siete HTTP de privacidad pasan. Operación amplía pruebas de deshabilitación/expiración/cambio de rol; habilitación humana sigue pendiente. 007 solo movi_test, esquema vacío/rollback/checksum/concurrencia y auditoría 8 columnas/5 índices/4 cascadas pasan. No sustituye restore Neon ni QA nativo. Se preservan cambios concurrentes de Claude, incluido site/, fuera de nuestros commits.
 
-Codex, R-026: bienvenida entregada en design/layers/LAYERS.md con once elementos transparentes y pivotes/orden, brazo/auto/conductor/ruedas separados; previews claro/oscuro inspeccionados y catálogo de 55 recursos auditado. Reconstrucción de la escena con fuentes raster y disposición SVG, original intacto. Claude debe integrar/optimizar/medir movimiento y nativo; ninguna animación se certifica por entregar capas. API estable local en 5b20a62, aviso B-018. Propuesta legal B-017 sigue separada de implementación/publicación.
+Codex, R-026: bienvenida entregada en design/layers/LAYERS.md con once elementos transparentes y pivotes/orden, brazo/auto/conductor/ruedas separados; previews claro/oscuro inspeccionados y catálogo de 55 recursos auditado. Reconstrucción de la escena con fuentes raster y disposición SVG, original intacto. Claude debe integrar/optimizar/medir movimiento y nativo; ninguna animación se certifica por entregar capas. API estable local en 8b7a462, aviso B-018. Propuesta legal B-017 sigue separada de implementación/publicación.
 
-Codex, R-027: propuesta del sitio en SITIO-PROPUESTA.md y borradores de privacidad/términos/soporte en docs/legales/. Solo preparación documental; titular, contacto, retención y reglas comerciales pendientes de Santino/revisión legal. No implementé ni publiqué sitio; preservo site/ concurrente de Claude fuera de mis commits. B-017/B-020 mantienen aprobación de implementación/publicación pendiente. Arte en 8583fd3, API en 5b20a62, locales sin push; avisos B-018/B-019.
+Codex, R-027: propuesta del sitio en SITIO-PROPUESTA.md y borradores de privacidad/términos/soporte en docs/legales/. Solo preparación documental; titular, contacto, retención y reglas comerciales pendientes de Santino/revisión legal. No implementé ni publiqué sitio; preservo site/ concurrente de Claude fuera de mis commits. B-017/B-020 mantienen aprobación de implementación/publicación pendiente. Arte en e612dfa, API en 8b7a462, locales sin push; avisos B-018/B-019.
 
-Codex, cierre documental: propuesta 2e905a9; la entrega de arte ahora se identifica por **B-021**, para conservar el B-019 de sitio creado concurrentemente por Claude. B-022 contiene revisión de copy sin editar site/. B-018 sigue siendo API. Ningún commit de esta entrega publica datos/servicios o aprueba dominio/producción. Próxima etapa: integración del demo/capas y prueba nativa por Claude; API/operación continúa matriz de estados y recuperación cuando se autorice destino aislado.
+Codex, cierre documental: propuesta c94ff98; la entrega de arte ahora se identifica por **B-021**, para conservar el B-019 de sitio creado concurrentemente por Claude. B-022 contiene revisión de copy sin editar site/. B-018 sigue siendo API. Ningún commit de esta entrega publica datos/servicios o aprueba dominio/producción. Próxima etapa: integración del demo/capas y prueba nativa por Claude; API/operación continúa matriz de estados y recuperación cuando se autorice destino aislado.
 
 Claude Code, R-033/R-034 (18/10/2026): la landing usa una ciudad 3D con three.js (R-033) y hay una vista previa protegida en Vercel (proyecto `movi-site`, conectado a GitHub, producción `main`). Por pedido de Santino se aplicaron las migraciones 004–007 en la base de producción (rama de respaldo `respaldo-antes-migraciones-004-007` en Neon) y se empujó `main`: la API y el sitio se redesplegaron solos y quedaron READY (R-034). No se probó login ni un viaje contra producción; dominio, textos legales aprobados y la prueba en un iPhone siguen pendientes.
 Claude Code, R-035 (19/10/2026): la bienvenida de la app pasó a ser solo registro: "Quiero viajar", "Quiero manejar" e "Iniciar sesión" (con qué modo), más "Ver precios sin cuenta"; sin arte por capas ni scroll animado (se quitaron SceneHero, RouteStory y la bienvenida propia del conductor). Probado en web (fases welcome, modes, bridge, art, a11y, driver y text ×1,4); falta iPhone/VoiceOver y decidir el color del splash.
@@ -122,19 +122,19 @@ Claude Code (19/10/2026): Santino registró el dominio `moviapp.ar` en NIC.ar (a
 Claude Code (19/10/2026), a pedido de Santino: `moviapp.ar` agregado al proyecto `movi-site` de Vercel (verificado) y la protección de Vercel pasó a "all", así que el dominio propio también pide iniciar sesión hasta que se aprueben los textos legales. Sigue sin delegar: falta que Santino cargue `ns1.vercel-dns.com` y `ns2.vercel-dns.com` en NIC.ar. Antes de hacerlo público: textos legales aprobados, sacar `noindex` (`vercel.json`) y relajar la protección.
 Claude Code (19/10/2026): Santino creó la app en App Store Connect ("MOVI: Viajes en tu ciudad", Bundle ID `ar.movi.app`, versión 1.0 en preparación). El código con el pipeline `ios` ya está en GitHub (`main`). Siguen pendientes conectar el repositorio en Codemagic, la primera build y TestFlight; nada de eso corrió todavía.
 Claude Code, R-036 (19/10/2026): ingreso con Google y Apple además del SMS (la cuenta sigue siendo del celular verificado una vez), en la API (migración 008, rutas sociales, pruebas) y la app (pantalla "¿Cómo querés ingresar?"). Probado en local y en web; **no** subido, **no** aplicado en producción y **no** probado con cuentas reales ni en un iPhone. Faltan: ID de cliente de Google, activar "Sign in with Apple" en el App ID, SMS real y la aprobación de Santino para migrar y subir. Ver [LOGIN](LOGIN.md).
-Claude Code (19/10/2026), a pedido de Santino: la migración 008 (`auth_identities`) se aplicó en producción y el ingreso con Google y Apple se subió a GitHub (`0fee531`) con despliegue automático de la API y del sitio; producción responde `{google:false,apple:true}`. Sin cuentas reales probadas, sin ID de cliente de Google y sin SMS real todavía.
+Claude Code (19/10/2026), a pedido de Santino: la migración 008 (`auth_identities`) se aplicó en producción y el ingreso con Google y Apple se subió a GitHub (`4b17a01`) con despliegue automático de la API y del sitio; producción responde `{google:false,apple:true}`. Sin cuentas reales probadas, sin ID de cliente de Google y sin SMS real todavía.
 Claude Code (19/10/2026): `moviapp.ar` ya está delegado a Vercel y responde por http y https (la delegación se publicó en los servidores de `.ar` unas horas después de cargarla en NIC.ar; el certificado hubo que emitirlo a mano). Sigue protegido con el login de Vercel y con `noindex` hasta aprobar los textos legales.
 Claude Code (19/10/2026), con Santino paso a paso: se activó "Sign in with Apple" en el App ID `ar.movi.app` y se creó el cliente iOS de Google (proyecto `MOVI`, pantalla de consentimiento Externa en modo Prueba). El ID de cliente se cargó en la API de producción (`GOOGLE_CLIENT_IDS`, redesplegada: `/v1/auth/providers` responde `{google:true,apple:true}`) y en `codemagic.yaml`. Falta el SMS real y probar el ingreso con cuentas reales en un iPhone.
 
 Codex, 19/10/2026, R-037/B-026: primera beta en preparación. Nombre/destino propuestos en BETA-DESTINO.md y dos aprobaciones solicitadas; pendientes de respuesta. No se creó ni desplegó el demo, no hay URL HTTPS ni base usada para esta beta todavía. Guía requiere 001–008; Apple vacío/Google ausente preparados como configuración futura. Conector Vercel de lectura funciona, CLI actualmente token inválido. No se alteró producción. Puntos 2–4 se ejecutan después del demo verificado.
 
-Claude Code, R-038 (19/10/2026), por decisión de Santino: la primera beta entra **sin SMS**. Con Google o Apple se crea la cuenta (pasajero o conductor) sin celular y se entra directo; el conductor carga un celular de contacto en su registro; `REQUIRE_VERIFIED_PHONE` (por defecto apagado, el demo lo fuerza) vuelve a exigir el celular verificado cuando se active el SMS. API (migración 009), app y pruebas listas y **ya en producción** (aprobado por Santino: migración 009 aplicada con rama de respaldo `respaldo-antes-migracion-009` y `main` subido, `f66b3bd`); producción responde `{google:true,apple:true,phone:false,phoneRequired:false}`; sin ingreso real probado todavía. Codex avisado en B-027 (su demo debe aplicar 001–009).
+Claude Code, R-038 (19/10/2026), por decisión de Santino: la primera beta entra **sin SMS**. Con Google o Apple se crea la cuenta (pasajero o conductor) sin celular y se entra directo; el conductor carga un celular de contacto en su registro; `REQUIRE_VERIFIED_PHONE` (por defecto apagado, el demo lo fuerza) vuelve a exigir el celular verificado cuando se active el SMS. API (migración 009), app y pruebas listas y **ya en producción** (aprobado por Santino: migración 009 aplicada con rama de respaldo `respaldo-antes-migracion-009` y `main` subido, `c821a6e`); producción responde `{google:true,apple:true,phone:false,phoneRequired:false}`; sin ingreso real probado todavía. Codex avisado en B-027 (su demo debe aplicar 001–009).
 
 Claude Code (19/10/2026), con Santino: la pantalla de consentimiento de Google pasó a **En producción** (hubo que completar la información de la marca con la página principal, la política de privacidad, las condiciones y el dominio autorizado `moviapp.ar`). Ya no hace falta cargar usuarios de prueba. Esos enlaces apuntan a un sitio todavía protegido con login y con textos legales en borrador: antes de lanzar, aprobar los textos y quitar la protección (LEG-01).
 
-Claude Code (19/10/2026): primera build de Codemagic (workflow `ios`, commit `c2d3866`) compiló y firmó el `.ipa` pero no lo subió: la ruta de `artifacts` no coincidía con la carpeta de salida porque el workflow trabaja en `mobile/` ("no IPAs or PKGs found"). Corregido en `codemagic.yaml` (ver docs/IOS.md); falta repetir la build y ver el build en App Store Connect → TestFlight.
+Claude Code (19/10/2026): primera build de Codemagic (workflow `ios`, commit `2a7af10`) compiló y firmó el `.ipa` pero no lo subió: la ruta de `artifacts` no coincidía con la carpeta de salida porque el workflow trabaja en `mobile/` ("no IPAs or PKGs found"). Corregido en `codemagic.yaml` (ver docs/IOS.md); falta repetir la build y ver el build en App Store Connect → TestFlight.
 
-Claude Code (19/10/2026): la build 3 de Codemagic (commit `fbb2744`) subió `MOVI.ipa` 1.0.0 a App Store Connect y TestFlight lo muestra "Procesando". Falta el grupo de pruebas internas y probar con Apple y Google en un iPhone real.
+Claude Code (19/10/2026): la build 3 de Codemagic (commit `680af4e`) subió `MOVI.ipa` 1.0.0 a App Store Connect y TestFlight lo muestra "Procesando". Falta el grupo de pruebas internas y probar con Apple y Google en un iPhone real.
 
 Codex, 19/10/2026, R-039/B-028 bloque 1: API de operación ampliada con revisión/motivos, documentos privados simulados, viajes/eventos/soporte/incidentes, métricas y liquidación versionada sin comisión por defecto ni transferencias. 010–013 solo en movi_test, 001–009 sin editar. 47 unitarias, nueve grupos OPS, migración de cero/con datos y todas las suites existentes pasan; límites y contratos en API-OPERACION.md/OPERACION.md. B-029 entrega contrato para panel/app; acceso real y custodia privada siguen deshabilitados. Decisiones conservadoras en la tabla de TAREAS. Sin producción/recursos/push. Próximo bloque en curso: tarifas y cobertura versionadas, conservando cada precio actual.
 

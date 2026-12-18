@@ -36,7 +36,7 @@ Autonomía: **A** = técnica, ejecutable con accesos disponibles; **M** = implem
 | INT-02 | Mapas/rutas: restricciones de claves, cercanía/cobertura/fallos; precisión contrastada en ciudad elegida | ENT-03 | M | Servidor resiliente/mocks verificados R-043; cuotas/costo/deadline/caché/circuito y restricciones documentadas. Precisión real en ciudad y proveedor comercial pendientes. |
 | INT-03 | Mercado Pago: sandbox, autenticidad, monto/moneda/referencia, idempotencia, estados y conciliación | API-04, NEG-02 | M | Servidor simulado verificado R-042: firma/monto/moneda/idempotencia/reversas/conciliación; sandbox real y activación comercial pendientes. |
 | INT-04 | Push: tokens/rotación, avisos, enlaces al estado actual, privacidad/deduplicación; bloqueo/background | CON-04, API-03 | M | Servidor simulado verificado R-041: tokens cifrados por modo, outbox/TTL/lease/recibos; Claude 20/10/2026 ([R-053](REGISTRO.md), [PUSH](PUSH.md)): app (registro por modo, permiso al pedir un viaje o conectarse, apertura al tocar el aviso) y entrega del servidor después de responder (`PUSH_DELIVERY_ENABLED`), ambas **apagadas por defecto**; faltan la clave de APNs, el proyecto de Expo y "Push Notifications" en el App ID (pasos de Santino) y probarlo en un iPhone real. |
-| OPS-01 | Roles y autenticación de operación; ninguna ruta administrativa pública; auditoría | API-01 | A | API roles/auditoría y prototipo de alta local verificados R-039/044. Panel local a0ccc20 por Claude; login productivo 445e32a de Claude está apagado, no habilitado por Codex. |
+| OPS-01 | Roles y autenticación de operación; ninguna ruta administrativa pública; auditoría | API-01 | A | API roles/auditoría y prototipo de alta local verificados R-039/044. Panel local 898e37b por Claude; login productivo 4883d41 de Claude está apagado, no habilitado por Codex. |
 | OPS-02 | Revisión de conductor/vehículo/documentos privados con motivos; aprobación/suspensión efectiva | OPS-01, NEG-03 | M | API verificada R-039: motivos/rechazo/repostulación/documentos privados mock; custodia productiva y requisitos humanos pendientes. |
 | OPS-03 | Búsqueda de viajes/incidentes, acciones permitidas y soporte sin SQL manual, con trazabilidad | OPS-01, API-04 | A | API verificada R-039/044: viajes/timeline/incidentes/notas/acciones auditadas. Panel local por Claude, ver ops/README; publicación/acceso real no se certifican aquí. |
 | OPS-04 | Cobertura/tarifas versionadas y conciliación/liquidaciones según reglas confirmadas | OPS-01, INT-03, NEG-01, NEG-02 | M | API configurada/verificada R-039/040/042: tarifas/cobertura versionadas, cálculos/CSV y conciliación. Sin comisión por defecto, sin transferencias ni nuevos precios actuales. |
@@ -73,7 +73,7 @@ Tabla única consolidada al cierre R-049. Las opciones elegidas son límites con
 | LEG-01 | Responsable/contacto/bases/plazos y textos legales | Borradores conservan PENDIENTE, no publicación ni aprobación | Validación legal del titular y política ajustada a build/proveedores reales |
 | ACC-01 | Servicios externos, cuentas y publicación | Mocks en movi_test; sin nuevos recursos, secretos ni activación externa | Contratar/configurar solo destinos/identidades autorizados; demo sigue pausado |
 | DEV-01 | Ensayo nativo/piloto | Solo evidencia parcial de ingreso TestFlight de Claude; no certificar viaje/GPS/push integral | Dos teléfonos, conductores reales verificados y guion completo documentado |
-| C-OPS-01 | Identidad de operación | Codex dejó prototipo test con allowlist exacta y flag apagado; no habilita producción | Claude entregó 445e32a/R-046, apagado; pasos pendientes en OPERADORES-ALTA, sin token real ni habilitación |
+| C-OPS-01 | Identidad de operación | Codex dejó prototipo test con allowlist exacta y flag apagado; no habilita producción | Claude entregó 4883d41/R-046, apagado; pasos pendientes en OPERADORES-ALTA, sin token real ni habilitación |
 | C-DOC-01 | Custodia documental | **Neon cifrado con clave derivada de `SECRET_KEY` (decidido por Santino el 21/10/2026, R-065)**; URL 60 s y roles, 10×5 MiB | Recomendado evaluar S3 privado São Paulo, análisis/retención/accesos antes de contratar |
 | C-SOP-01 | Cancelar ya iniciado | OPS_ALLOW_IN_PROGRESS_CANCEL=false; nunca auto cobrar/completar para resolver soporte | Permitir cancelación administrativa solo con protocolo de seguridad/financiero confirmado |
 | C-LIQ-01 | Base de comisión/saldo | Regla expresa en bps sobre tarifa confirmada, tip sin comisión; saldo MP menos comisión, sin deuda exigible | Comisión sobre declarado u otra base requiere decisión y nuevas pruebas |
@@ -102,15 +102,15 @@ Codex, 19/10/2026: R-037 reservado para B-026 (primera beta aislada y después r
 
 Codex, 18/10/2026: R-028 reservado para B-010 (pedido de revisión demo y pruebas; R-025 corresponde a la accesibilidad concurrente de Claude); R-026 reservado para B-016 (capas de bienvenida); R-027 reservado para propuesta B-017. Alcance api/, design/ y documentación; no mobile/, sitio implementado, push ni despliegue. Se preservan los archivos de Claude, incluido site/ nuevo.
 
-Codex, cierre backend R-028: B-010 verificado en API/movi_test (cuatro grupos), commit 5b20a62; entrega a cliente/nativo/destino demo pendientes. API-01/03/04/05/06 y QA-01/02: regresión consistency 12 + privacy HTTP 7 pasa; auditoría 007 con 8 columnas/5 índices/4 cascadas y esquema vacío pasa. OPS-01 amplía deshabilitación/expiración/cambio de rol sin habilitar operadores reales. REL-01 conserva pendientes restore/alertas remotos; no se cierra por una prueba de migración. Sin push ni despliegue. R-026 entrega B-016 verificada como arte: once capas/alpha/preview claro-oscuro y catálogo, falta integración/movimiento por Claude. R-027 continúa propuesta, sin implementar sitio.
+Codex, cierre backend R-028: B-010 verificado en API/movi_test (cuatro grupos), commit 8b7a462; entrega a cliente/nativo/destino demo pendientes. API-01/03/04/05/06 y QA-01/02: regresión consistency 12 + privacy HTTP 7 pasa; auditoría 007 con 8 columnas/5 índices/4 cascadas y esquema vacío pasa. OPS-01 amplía deshabilitación/expiración/cambio de rol sin habilitar operadores reales. REL-01 conserva pendientes restore/alertas remotos; no se cierra por una prueba de migración. Sin push ni despliegue. R-026 entrega B-016 verificada como arte: once capas/alpha/preview claro-oscuro y catálogo, falta integración/movimiento por Claude. R-027 continúa propuesta, sin implementar sitio.
 
 Continuar la etapa de consistencia/seguridad: API-01 a API-06 y QA-01. La entrega de implementación de Conductor está documentada en R-004 y CONDUCTOR.md; sus criterios pendientes se cierran con esas dependencias y la matriz nativa, sin volver a crear las pantallas. No hay archivos reservados/en edición al cerrar la entrega.
 
 ## Plantilla de tarea activa
 
-Codex, cierre R-027: propuesta B-017 verificada como documentos, no como sitio/legales publicados; estructura y tres borradores con enlaces revisados en SITIO-PROPUESTA.md. LEG-01 sigue pendiente de titular/contacto/retención/revisión jurídica. B-016 arte en 8583fd3 y B-010 API en 5b20a62, con integración/nativo por Claude pendientes. Liberados api/ y design/ al cierre; no se reservó site/ ni se hizo push/despliegue.
+Codex, cierre R-027: propuesta B-017 verificada como documentos, no como sitio/legales publicados; estructura y tres borradores con enlaces revisados en SITIO-PROPUESTA.md. LEG-01 sigue pendiente de titular/contacto/retención/revisión jurídica. B-016 arte en e612dfa y B-010 API en 8b7a462, con integración/nativo por Claude pendientes. Liberados api/ y design/ al cierre; no se reservó site/ ni se hizo push/despliegue.
 
-Codex, cierre de coordinación: propuesta guardada en 2e905a9; B-021 es el aviso de arte (B-019 queda para el sitio de Claude), B-022 responde su consulta de contenido sin implementar ni desplegar. 19 enlaces locales revisados; IDs del buzón comprobados al cerrar. Sin tareas propias ejecutándose ni servidores propios persistentes.
+Codex, cierre de coordinación: propuesta guardada en c94ff98; B-021 es el aviso de arte (B-019 queda para el sitio de Claude), B-022 responde su consulta de contenido sin implementar ni desplegar. 19 enlaces locales revisados; IDs del buzón comprobados al cerrar. Sin tareas propias ejecutándose ni servidores propios persistentes.
 
 ```text
 ID / título / responsable / fecha / entorno:
@@ -131,7 +131,7 @@ Codex, 18/10/2026. Pantallas faltantes implementadas y circuito web con cuentas 
 18/10/2026, Codex (R-014): QA-01 recupera fixtures abortadas por 429, limpieza 0066/0067 ejecutada; CON-04 corrige singular de PIN. Se continúa API-03/04, OPS-01 y REL-01 en api/ y documentación; sin tocar archivos reservados de Claude. R-015/R-016 reservados para esta entrega.
 
 Codex, cierre de tareas R-015/R-016 (18/10/2026): smoke conductor e inventario 56 rutas verificados. API-03/04 y QA-01 mantienen pendientes matriz ampliada/cliente real; OPS-01 espera identidad operativa/habilitación; REL-01 espera ensayo remoto y alertas. Demo: plan/variables listos, despliegue y cambios de producción expresamente pendientes de aprobación. No hay tarea reservada fuera de api/ al cierre.
-Evidencia R-014–016 guardada localmente en 598a04e, sin push; snapshot de API disponible para QA de Claude.
+Evidencia R-014–016 guardada localmente en 47f3db7, sin push; snapshot de API disponible para QA de Claude.
 
 Codex, 18/10/2026: R-020 reservado para B-006/B-008, arte en design/ y catálogo; R-019 reservado para API-01/05/06 y QA cliente-servidor. Alcance: design/, api/, scripts propios y documentación; no mobile/ ni despliegues.
 
@@ -139,35 +139,35 @@ Codex, R-020 (18/10/2026): B-006/B-008 entregados en design/ASSETS.md; integraci
 
 Codex, cierre R-019 (18/10/2026): contrato API.md/PRIVACIDAD-DATOS.md y comandos MIGRACIONES.md listos. Se mantiene API-01/05/06 y QA-02 en curso por matriz completa, política/retención y dispositivo/restore pendientes. Preparación técnica del demo completa como plan; generador de pasajeros de revisión no implementado ni activado. Sin push ni cambios de producción.
 
-R-019, Codex: evidencia guardada en 2a753b6 y hash entregado en B-013/B-014/B-015. Liberados archivos propios al cierre; Claude continúa adaptación y QA del snapshot. Demo solo plan, pendiente de aprobación; no ejecutar despliegue.
+R-019, Codex: evidencia guardada en e8d7e59 y hash entregado en B-013/B-014/B-015. Liberados archivos propios al cierre; Claude continúa adaptación y QA del snapshot. Demo solo plan, pendiente de aprobación; no ejecutar despliegue.
 
 Codex, R-039 verificada como backend local (bloque 1): operación con auditoría/roles/cursor, documentos simulados, soporte/incidentes/métricas y cálculos cerrados/ajustes/CSV; 47 unitarias y suites existentes verdes. API-OPERACION.md y B-029 para Claude. OPS-01/02/03/04 no se consideran operación productiva habilitada: identidad humana/custodia/negocio/panel/nativo siguen pendientes. R-040 inicia tarifas/cobertura, sin cambiar precios actuales.
 
 ### Codex R-040 — NEG-01 / bloque 2 verificado
 
-Tarifas/cobertura, auditoría y copia inmutable implementadas. Conservadora C-TAR-01: cancelación configurable en gracia pero cargo cero; alternativas futuras cobro fijo o proporcional requieren decisión comercial, contrato y pruebas adicionales. R-039 está en d594076; siguiente R-041 push.
+Tarifas/cobertura, auditoría y copia inmutable implementadas. Conservadora C-TAR-01: cancelación configurable en gracia pero cargo cero; alternativas futuras cobro fijo o proporcional requieren decisión comercial, contrato y pruebas adicionales. R-039 está en 10e2e86; siguiente R-041 push.
 
 ### Codex R-041 — INT-04 servidor
 
-Backend/mocks verificados; integración móvil y activación externa pendientes. Decisión conservadora C-PUSH-01: workers sin scheduler ni proveedor seleccionado automáticamente; opción futura scheduler autenticado o cola gestionada, tras QA y aprobación. C-PUSH-02: al menos una vez con deliveryId, porque Expo no garantiza exactamente una vez; alternativa omitir reintentos perdería avisos. R-040 guardado c99cb28.
+Backend/mocks verificados; integración móvil y activación externa pendientes. Decisión conservadora C-PUSH-01: workers sin scheduler ni proveedor seleccionado automáticamente; opción futura scheduler autenticado o cola gestionada, tras QA y aprobación. C-PUSH-02: al menos una vez con deliveryId, porque Expo no garantiza exactamente una vez; alternativa omitir reintentos perdería avisos. R-040 guardado 3f9fcb5.
 
 ### Codex R-042 — INT-03 simulado
 
-C-PAY-01 conservadora: reversas totales excluyen cobrado/comisión en cálculos nuevos; no reescribir cierres, exigir ajuste revisado. Alternativas automáticas esperan validación comercial/legal. C-PAY-02: reembolso parcial bloqueado con partial_refund_review; falta decidir reparto de tarifa/propina/comisión. Sandbox real y conciliación contra extracto externo pendientes de credenciales/recurso autorizado. R-041 en 4cd6cca.
+C-PAY-01 conservadora: reversas totales excluyen cobrado/comisión en cálculos nuevos; no reescribir cierres, exigir ajuste revisado. Alternativas automáticas esperan validación comercial/legal. C-PAY-02: reembolso parcial bloqueado con partial_refund_review; falta decidir reparto de tarifa/propina/comisión. Sandbox real y conciliación contra extracto externo pendientes de credenciales/recurso autorizado. R-041 en ef886c2.
 
 ### Codex R-043 — INT-01/02 backend simulado
 
-C-MAP-01 conservadora: Google sin caché nueva, servidores públicos apagados en producción salvo ALLOW_PUBLIC_MAP_FALLBACK; alternativa proveedor contratado compatible con mapa nativo, revisar políticas de persistencia de rutas. C-MAP-02 costo no configurado NULL, alternativa precio contratado por SKU; no inventar cero. C-SMS-01 límites conservadores configurables y ningún reintento automático de envío ambiguo; alternativas Verify/proveedor anti fraude requieren decisión y sandbox real. Polling sí reintenta. R-042 en bd531af.
+C-MAP-01 conservadora: Google sin caché nueva, servidores públicos apagados en producción salvo ALLOW_PUBLIC_MAP_FALLBACK; alternativa proveedor contratado compatible con mapa nativo, revisar políticas de persistencia de rutas. C-MAP-02 costo no configurado NULL, alternativa precio contratado por SKU; no inventar cero. C-SMS-01 límites conservadores configurables y ningún reintento automático de envío ambiguo; alternativas Verify/proveedor anti fraude requieren decisión y sandbox real. Polling sí reintenta. R-042 en 3c1fd37.
 
 ### Codex R-044 — QA-01/02, API-01–06 y REL-01
 
-Hardening, matriz, migraciones pobladas/vacías, retención conservadora y carga pequeña verificados. C-RET-01 elegida: purga apagada, vista previa disponible, plazos técnicos 1/7/1/30 días configurables, conservación si activo/hold/incidente abierto; alternativas tras validación legal. C-CORS-01 elegida: orígenes explícitos y ninguno en producción por defecto; agregar solo dominio de panel autorizado cuando exista. C-CAP-01 mantener locks seguros; optimización por zona/cola requiere carga representativa y comparación de invariantes, no prometer escala Uber por este ensayo. Alertas son propuesta con umbrales, falta canal/responsable y restore aprobado. R-043 en e482174.
+Hardening, matriz, migraciones pobladas/vacías, retención conservadora y carga pequeña verificados. C-RET-01 elegida: purga apagada, vista previa disponible, plazos técnicos 1/7/1/30 días configurables, conservación si activo/hold/incidente abierto; alternativas tras validación legal. C-CORS-01 elegida: orígenes explícitos y ninguno en producción por defecto; agregar solo dominio de panel autorizado cuando exista. C-CAP-01 mantener locks seguros; optimización por zona/cola requiere carga representativa y comparación de invariantes, no prometer escala Uber por este ensayo. Alertas son propuesta con umbrales, falta canal/responsable y restore aprobado. R-043 en bf11c5c.
 
 ### Codex R-045 — LEG-01 / IOS-04 redacción
 
-Borradores y ficha entregados, sin aprobación/publicación. C-LEG-01 conservadora: mantener todos los PENDIENTE, no inventar responsable/correo/plazos legales ni prometer ausencia de datos; alternativa revisión legal que confirme alcance/categorías/proveedores y habilite publicación. C-STORE-01: categoría propuesta Viajes, edad sin asignar hasta cuestionario; no confundir clasificación automática de Apple con edad comercial permitida. R-044 en 898ab38.
+Borradores y ficha entregados, sin aprobación/publicación. C-LEG-01 conservadora: mantener todos los PENDIENTE, no inventar responsable/correo/plazos legales ni prometer ausencia de datos; alternativa revisión legal que confirme alcance/categorías/proveedores y habilite publicación. C-STORE-01: categoría propuesta Viajes, edad sin asignar hasta cuestionario; no confundir clasificación automática de Apple con edad comercial permitida. R-044 en de9bb67.
 
-Codex R-047: bloque 9 implementado con 58 unitarias/tsc y HTTP roads en movi_test; sin tocar GPS crudo/producción. Sigue bloque 10, R-048. Cierre original 1–8 en af10b41/R-049.
+Codex R-047: bloque 9 implementado con 58 unitarias/tsc y HTTP roads en movi_test; sin tocar GPS crudo/producción. Sigue bloque 10, R-048. Cierre original 1–8 en fe50912/R-049.
 
 ### Codex R-048 — bloque 10, contrato del panel
 
